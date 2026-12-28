@@ -49,6 +49,7 @@ That staging folder also holds older drafts of skills that already exist at the 
 - [`flutter-logic-cubit`](#flutter-logic-cubit) - Build and change Flutter Cubit logic safely.
 - [`flutter-mobile-design`](#flutter-mobile-design) - Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs. Use whenever creating new F...
 - [`flutter-motion-design`](#flutter-motion-design) - Design and build distinctive, professional Flutter screens with deliberate motion, in three intensity modes (calm, mediu...
+- [`flutter-native-google-signin`](#flutter-native-google-signin) - Implement or migrate Native Google Sign-In (`google_sign_in` v7+) in Flutter apps. Use when integrating Google login wit...
 - [`flutter-page-reviewer`](#flutter-page-reviewer) - مراجعة شاملة لصفحة Flutter بدءاً من Widget محدد. استخدم هذه السكيل عندما يطلب المستخدم مراجعة صفحة Flutter أو Widget معي...
 - [`flutter-performance`](#flutter-performance) - | Comprehensive Flutter performance optimization covering build optimization, rendering performance, memory management, ...
 - [`flutter-pilot`](#flutter-pilot) - Drive a running Flutter app (debug) from the shell - see the screen, tap, type, swipe, back, keys, batch steps - through...
@@ -200,6 +201,15 @@ Design and build distinctive, professional Flutter screens with deliberate motio
 
 - **Invoke:** picked up from its description when the task matches; it has no command line of its own.
 - **Limits:** Do not use it for pure logic, data, or infrastructure work.
+- **Standalone:** yes, nothing else in this repo has to be installed for it to work.
+
+### `flutter-native-google-signin`
+
+Implement or migrate Native Google Sign-In (`google_sign_in` v7+) in Flutter apps. Use when integrating Google login with Supabase (`signInWithIdToken`), integrating Google login with Firebase Auth (`signInWithCredential`), migrating from browser OAuth to native account picker, or troubleshooting Android `[16] Account reauth failed` and SHA-1 mismatches.
+
+- **Invoke:** picked up from its description when the task matches; it has no command line of its own.
+- **Requires:** `google_sign_in` v7+, a Web OAuth 2.0 Client ID from Google Cloud Console (used as `serverClientId`), and Debug/Release/Play App Signing SHA-1 Android OAuth clients matching the app's `applicationId`; Supabase or Firebase Auth as the backend.
+- **Limits:** Never invent OAuth client IDs and never put the Web Client Secret in Flutter code or git. `[16] Account reauth failed.` almost always means a signing SHA-1 is missing from the Android OAuth clients, the Google account is not a test user, or another Google Cloud project holds a conflicting Android client.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-page-reviewer`
