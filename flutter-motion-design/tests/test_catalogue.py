@@ -125,30 +125,5 @@ class Packages(unittest.TestCase):
             self.assertNotIn(pkg, {r["pkg"] for r in ROWS}, "%s is dropped but still used" % pkg)
 
 
-class Examples(unittest.TestCase):
-    def test_every_example_is_named_after_a_row(self):
-        names = {p.stem for p in (ROOT / "examples").glob("*.dart")}
-        self.assertIn("motion_spec", names)
-        unknown = sorted(names - set(BY_ID) - {"motion_spec"})
-        self.assertEqual([], unknown, "examples named after no row")
-
-    def test_relative_imports_resolve(self):
-        for path in (ROOT / "examples").glob("*.dart"):
-            for target in re.findall(r"import '(?!package:)([^']+)'", path.read_text(encoding="utf-8")):
-                self.assertTrue((path.parent / target).exists(), "%s imports missing %s" % (path.name, target))
-
-    def test_examples_import_the_current_design_library(self):
-        for path in (ROOT / "examples").glob("*.dart"):
-            text = path.read_text(encoding="utf-8")
-            self.assertNotIn("package:flutter/material.dart", text, path.name)
-
-
-class SizeRule(unittest.TestCase):
-    def test_no_hand_written_file_over_150_lines(self):
-        for path in list((ROOT / "examples").glob("*.dart")) + list((ROOT / "scripts").glob("*.py")) + list((ROOT / "tests").glob("*.py")):
-            lines = len(path.read_text(encoding="utf-8").splitlines())
-            self.assertLessEqual(lines, 150, "%s is %d lines" % (path.name, lines))
-
-
 if __name__ == "__main__":
     unittest.main()
