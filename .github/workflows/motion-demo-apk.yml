@@ -111,22 +111,30 @@ jobs:
         working-directory: ${{ runner.temp }}/app
         run: |
           set -o pipefail
-          for attempt in 1 2; do
-            echo "== flutter build apk, attempt $attempt" | tee -a "$BUILD_LOG"
-            if flutter build apk --release 2>&1 | tee -a "$BUILD_LOG"; then
-              exit 0
-            fi
-            pkill -f flutter_tools >/dev/null 2>&1 || true
-            sleep 10
-          done
-          echo "::error::flutter build apk failed"
+          # flutter build apk has thrown "Caught exception: Already watching
+          # path" from the tool's file watcher on this runner image, reproducibly
+          # and on a fresh machine, so gradle is the fallback: it runs the same
+          # Flutter gradle tasks (dart compile, assets, manifest merge) without
+          # the watcher.
+          if flutter build apk --release 2>&1 | tee -a "$BUILD_LOG"; then
+            echo "built with flutter build apk" | tee -a "$BUILD_LOG"
+            exit 0
+          fi
+          echo "flutter build apk failed; falling back to gradle" | tee -a "$BUILD_LOG"
+          cd android
+          if ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$BUILD_LOG"; then
+            echo "built with gradlew assembleRelease" | tee -a "$BUILD_LOG"
+            exit 0
+          fi
+          echo "::error::both flutter build apk and gradlew assembleRelease failed"
           grep -iE 'error|exception|failed|what went wrong|caused by' "$BUILD_LOG" | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
           exit 1
 
       - name: what he is installing
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/app/build/app/outputs/flutter-apk/app-release.apk"
+          apk="$(find "$RUNNER_TEMP/app" -name 'app-release*.apk' -type f | head -1)"
+          echo "apk found at: $apk" | tee -a "$BUILD_LOG"
           cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
 
           size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
