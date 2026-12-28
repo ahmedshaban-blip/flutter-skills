@@ -105,10 +105,7 @@ jobs:
           echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - name: the fp skill's own suite
         working-directory: flutter-pilot
-        run: |
-          # tracked without the exec bit, so a fresh checkout cannot run them
-          chmod +x test/fake_marionette.py scripts/flutter_pilot.py
-          python3 -m unittest discover -s test -p "test_*.py"
+        run: python3 -m unittest discover -s test -p "test_*.py"
 
   samples:
     name: the code samples an agent copies into an app

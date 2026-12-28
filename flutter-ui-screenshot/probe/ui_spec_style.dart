@@ -29,8 +29,9 @@ String? specTextOf(Element element) {
     return widget.data ?? widget.textSpan?.toPlainText();
   }
   if (widget is EditableText) {
-    final text = widget.controller.text;
-    return text.isEmpty ? widget.placeholder ?? '' : text;
+    // EditableText has no placeholder: a hint is drawn by the decorator around
+    // it (a separate element the probe measures on its own).
+    return widget.controller.text;
   }
   return null;
 }
