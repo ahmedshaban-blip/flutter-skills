@@ -10,9 +10,9 @@ The mode is a pace dial the user chooses, not a style the agent invents.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | calm | reserved, still seen | 250 | 200 | 220 | 8 | 0.96 | 0 | 1 | none | 2.5 | 0 | no |
 | medium | the product default | 600 | 400 | 320 | 16 | 0.92 | 35 | 5 | 1.01 on small controls | 3 | 0.15 | yes |
-| bold | expressive, once per flow | 950 | 500 | 450 | 26 | 0.85 | 55 | 6 | 1.05 on small elements | 4 | 0.3 | yes |
+| bold | expressive, once per flow | 1200 | 800 | 640 | 32 | 0.80 | 70 | 6 | 1.05 on small elements | 4 | 0.3 | yes |
 
-Durations are milliseconds. Caps: one enter sequence finishes inside 450 (calm), 950 (medium) or 1400 (bold). Default to medium when the user has no opinion.
+Durations are milliseconds. Caps: one enter sequence finishes inside 450 (calm), 950 (medium) or 1800 (bold). Default to medium when the user has no opinion.
 
 Ask for the pace once, before building, in the user's language:
 

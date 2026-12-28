@@ -66,7 +66,7 @@ const List<String> modeNames = <String>['calm', 'medium', 'bold'];
 const Map<String, ModeTokens> modeTokens = <String, ModeTokens>{
   'calm': ModeTokens(name: 'calm', enterMs: 250, exitMs: 200, moveMs: 220, travel: 8, scaleFrom: 0.96, staggerMs: 0, maxStaggered: 1, hero: false),
   'medium': ModeTokens(name: 'medium', enterMs: 600, exitMs: 400, moveMs: 320, travel: 16, scaleFrom: 0.92, staggerMs: 35, maxStaggered: 5, hero: true),
-  'bold': ModeTokens(name: 'bold', enterMs: 950, exitMs: 500, moveMs: 450, travel: 26, scaleFrom: 0.85, staggerMs: 55, maxStaggered: 6, hero: true),
+  'bold': ModeTokens(name: 'bold', enterMs: 1200, exitMs: 800, moveMs: 640, travel: 32, scaleFrom: 0.80, staggerMs: 70, maxStaggered: 6, hero: true),
 };
 
 /// The pace for a mode name. Unknown names fall back to the product default.

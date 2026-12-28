@@ -150,7 +150,9 @@ jobs:
 
           size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1 || true)"
           sha="$(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1 || true)"
-          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" 2>/dev/null | sed -n '1p' || true)"
+          # the generated project says minSdk = flutter.minSdkVersion, so the number
+          # lives in the Flutter SDK's gradle plugin, not in the project
+          sdk="$(grep -rhoE 'minSdkVersion[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" "${FLUTTER_ROOT:-/nonexistent}/packages/flutter_tools/gradle" 2>/dev/null | sed -n '1p' || true)"
           abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ' || true)"
 
           signer="signer not readable"

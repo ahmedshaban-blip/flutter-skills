@@ -40,15 +40,15 @@ class MotionRowTokens {
 
 /// Every row this screen animates, one line each, in catalogue order.
 const List<MotionRowTokens> motionRows = <MotionRowTokens>[
-  MotionRowTokens(id: 'nav.push', calmMs: 250, mediumMs: 600, boldMs: 950, curve: 'outCubic', reduced: 'instant'),
-  MotionRowTokens(id: 'nav.pop', calmMs: 200, mediumMs: 400, boldMs: 500, curve: 'inCubic', reduced: 'instant'),
-  MotionRowTokens(id: 'list.stagger', calmMs: 0, mediumMs: 450, boldMs: 700, curve: 'outCubic', reduced: 'fade'),
-  MotionRowTokens(id: 'overlay.sheet', calmMs: 260, mediumMs: 600, boldMs: 950, curve: 'outCubic', reduced: 'instant'),
-  MotionRowTokens(id: 'overlay.dialog', calmMs: 250, mediumMs: 600, boldMs: 950, curve: 'outBack', reduced: 'fade'),
-  MotionRowTokens(id: 'overlay.menu', calmMs: 100, mediumMs: 150, boldMs: 200, curve: 'outCubic', reduced: 'instant'),
-  MotionRowTokens(id: 'button.press', calmMs: 80, mediumMs: 120, boldMs: 160, curve: 'outCubic', reduced: 'none'),
-  MotionRowTokens(id: 'state.success', calmMs: 150, mediumMs: 220, boldMs: 320, curve: 'outBack', reduced: 'instant'),
-  MotionRowTokens(id: 'media.image-fade', calmMs: 150, mediumMs: 220, boldMs: 300, curve: 'outCubic', reduced: 'instant'),
+  MotionRowTokens(id: 'nav.push', calmMs: 250, mediumMs: 600, boldMs: 1200, curve: 'outCubic', reduced: 'instant'),
+  MotionRowTokens(id: 'nav.pop', calmMs: 200, mediumMs: 400, boldMs: 800, curve: 'inCubic', reduced: 'instant'),
+  MotionRowTokens(id: 'list.stagger', calmMs: 0, mediumMs: 450, boldMs: 900, curve: 'outCubic', reduced: 'fade'),
+  MotionRowTokens(id: 'overlay.sheet', calmMs: 260, mediumMs: 600, boldMs: 1200, curve: 'outCubic', reduced: 'instant'),
+  MotionRowTokens(id: 'overlay.dialog', calmMs: 250, mediumMs: 600, boldMs: 1200, curve: 'outBack', reduced: 'fade'),
+  MotionRowTokens(id: 'overlay.menu', calmMs: 100, mediumMs: 150, boldMs: 300, curve: 'outCubic', reduced: 'instant'),
+  MotionRowTokens(id: 'button.press', calmMs: 80, mediumMs: 120, boldMs: 240, curve: 'outCubic', reduced: 'none'),
+  MotionRowTokens(id: 'state.success', calmMs: 150, mediumMs: 220, boldMs: 440, curve: 'outBack', reduced: 'instant'),
+  MotionRowTokens(id: 'media.image-fade', calmMs: 150, mediumMs: 220, boldMs: 440, curve: 'outCubic', reduced: 'instant'),
 ];
 
 /// The row for [id]. A row the app animates but did not list is a bug, not a
