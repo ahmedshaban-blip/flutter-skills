@@ -1,30 +1,6 @@
 # Cache strategies
 
-Read this when the promise for the screen is settled and you need the policy behind it: which strategy, how fresh, how it is invalidated, how big it may grow, what the key looks like, what must be encrypted, and which tests prove it.
-
-## Should this screen be cached at all?
-
-Three questions about the data the trace found, asked before the promise. The verdict is one of three, stated with its reason:
-
-| Question | Yes means | Why |
-| --- | --- | --- |
-| Would a stale value make the user take a wrong action? | balance, price, stock or availability, order state, ETA, roles and permissions | the user acts on the number, so a minute-old number is a wrong answer |
-| Does it change faster than a session? | chat, live tracking, collaborative editing, trading | the cached copy is out of date before it is painted |
-| Is it user-specific and sensitive? | tokens, OTPs, payment data, health records | a copy on disk is a second copy of a secret |
-
-- **Cache it.** Either promise is available, subject to the rest of this file.
-- **Cache for speed only.** Revalidate on open, and keep every action that depends on the value blocked until the fresh result arrives: pay, confirm order, transfer, book. The cached value may paint the screen; it may not authorise anything.
-- **Do not cache.** Say so, and say what you would do instead: fetch on open with a loading state, or fix the real problem (a slow query, a missing index, too much payload) instead of hiding it behind a cache.
-
-Outright no, with no workaround invented:
-
-- Live or collaborative screens: chat, presence, live tracking, co-editing, trading.
-- Anything carrying a one-time token: OTP, payment intent, signed URL, password reset link.
-- Balances, payments, stock and prices, unless it is the speed-only verdict with the actions blocked until fresh.
-- Heavy media with no reuse: a video played once, a document opened once. The cache costs space and buys nothing.
-- Write-heavy forms and editors: the problem there is offline writes and conflict resolution, which is the sync layer at the end of this file, not a read cache.
-
-A "do not cache" answer is a complete result. Report it with the reason and the alternative. A screen that should not be cached is a finding, not a failed task.
+Read this when the verdict and the promise are settled (see [decisions.md](decisions.md)) and you need the policy behind them: which strategy, how fresh, how it is invalidated, how big it may grow, what the key looks like, what must be encrypted, and which tests prove it.
 
 ## The four strategies
 

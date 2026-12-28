@@ -25,25 +25,19 @@ v1|supabase|<table>|<select>|<filters>|<order>|<range>|<userId>
 ## Read-through flow
 
 ```dart
-enum Screen { offline, onlineWithCache }
-
-Future<void> orders(Screen promise) async {
+Future<void> orders(Promise promise) async {
   final key = cacheKey('orders', userId: uid, page: 0);
-  final hit = await store.read(key);              // {json, at}
-  if (hit != null) emit(OrdersLoaded(parse(hit.json), at: hit.at, fromCache: true));
-
+  final hit = await store.read(key);            // {json, at}
+  if (hit != null) emit(Loaded(parse(hit.json), at: hit.at, fromCache: true));
   try {
     final rows = await supabase.from('orders').select().order('created_at');
     if (hit == null || hash(rows) != hash(hit.json)) {
       await store.write(key, rows);
-      emit(OrdersLoaded(parse(rows), at: now, fromCache: false));
+      emit(Loaded(parse(rows), at: now, fromCache: false));
     }
   } catch (e) {
-    if (hit != null && promise == Screen.offline) {
-      emit(OrdersLoaded(parse(hit.json), at: hit.at, fromCache: true));  // normal state
-    } else {
-      emit(OrdersFailed(e));                    // online with cache: the ordinary error
-    }
+    final usable = hit != null && promise == Promise.offline;
+    emit(usable ? Loaded(parse(hit!.json), at: hit.at, fromCache: true) : Failed(e));
   }
 }
 ```
