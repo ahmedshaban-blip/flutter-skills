@@ -21,6 +21,7 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/fp-live-check.yml` - drives a real Flutter app with `flutter-pilot` on a Linux runner (needs `live-check/`, also here)
 - `.github/workflows/hillclimb-ci.yml` - runs the `flutter-hillclimb` test suite on Python 3.9-3.12, plus a run without Pillow
 - `.github/workflows/uispec-ci.yml` - runs the `flutter-ui-screenshot` measuring pipeline: spec format, diff tolerance, pixel measurer
+- `.github/workflows/flutter-caching-ci.yml` - checks the `flutter-caching` skill's frontmatter, links, reference routing and file sizes on Python 3.9-3.12
 
 ## Where these skills came from
 
@@ -41,7 +42,7 @@ That staging folder also holds older drafts of skills that already exist at the 
 - [`flutter-app-audit`](#flutter-app-audit) - Audits Flutter apps for correctness, security, performance, accessibility, testing, and release readiness. Use when revi...
 - [`flutter-backend-integrations`](#flutter-backend-integrations) - Integrate Flutter apps with secure backend services.
 - [`flutter-bloc-development`](#flutter-bloc-development) - Build Flutter features using BLoC state management, clean architecture layers, and the project's design system. Apply wh...
-- [`flutter-caching`](#flutter-caching) - Create robust Flutter caching systems using stale-while-revalidate, cache-first network-background data flow, Clean Arch...
+- [`flutter-caching`](#flutter-caching) - Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Traces where the data actually co...
 - [`flutter-clean-architecture`](#flutter-clean-architecture) - Build Flutter features with clean architecture and Cubit.
 - [`flutter-debugging`](#flutter-debugging) - Debug Flutter defects with reproducible root-cause fixes.
 - [`flutter-existing-screen-redesign`](#flutter-existing-screen-redesign) - Redesign an existing Flutter screen while preserving its current data source, state management, navigation, callbacks, A...
@@ -132,10 +133,10 @@ Build Flutter features using BLoC state management, clean architecture layers, a
 
 ### `flutter-caching`
 
-Create robust Flutter caching systems using stale-while-revalidate, cache-first network-background data flow, Clean Architecture, Repository Pattern, LocalDataSource and RemoteDataSource, Hive or shared_preferences, Dio or http, and flutter_bloc Cubit states. Use when implementing, refactoring, or generating Flutter screen-level or partial-screen caching code, especially when the user asks for cached UI data, background refresh, offline-safe reads, local storage, repository abstraction, or Cubit-based cache state management.
+Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Traces where the screen's data actually comes from (REST, Firestore, Supabase, GraphQL) from pubspec entries and call sites, names the file and line of every source before proposing anything, asks whether this screen must work offline or only paint from cache, then puts the cache at the nearest owner of the read and write. Six references carry the per-source detail: `api.md`, `firebase.md`, `supabase.md`, `graphql.md`, `strategies.md` and `media.md`.
 
 - **Invoke:** picked up from its description when the task matches; it has no command line of its own.
-- **Requires:** Local Storage: Use `hive` or `shared_preferences` for fast local data retrieval. 2. Network: Use `dio` or the `http` package for API calls. 3.
+- **Requires:** packages the project does not already have: `dio_cache_interceptor` for a REST source, `cached_network_image` for images, one storage package (`hive_ce`, `sqflite` or `drift`). Firestore and Supabase need none: Firestore persistence is enabled instead, and a Supabase query result is cached in the storage package. None of them goes into `pubspec.yaml` until the user approves the list.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-clean-architecture`
