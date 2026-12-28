@@ -65,7 +65,7 @@ hc state add "save-sheet" --tap "Save|حفظ" --reset back                      
 
 **Interactive state safety & reliability (enforced at 0 tokens):** `--pre-tap` works for **any** nested UI (sheets, dialogs, drawers, popup menus, tabs, sub-screens) and accepts `rel:X,Y`, `X,Y`, `#N`, or multi-locale `|` aliases (`"Save|حفظ"`). Relative coordinates mirror automatically across LTR/RTL locales, frames wait until visually settled (preventing blank async PDF/animation captures), unchanged taps retry once and skip fake captures, `back:N` stops early as soon as the base screen returns, and a failed reset aborts remaining states so wrong screens are never tapped. For buttons whose label matches a destructive keyword (`Delete`, `Logout`, `Sign Out`, `حذف`, `خروج`), `hc state add` **blocks** `--reset none` / `--reset tap_again` and requires a safe dismiss (`--reset back`, `--reset back:2`, or `--reset "tap:Cancel"`). Always confirm the button opens a confirmation dialog/sheet first — never automate a direct delete/logout action.
 
-**Transient / auto-navigating screens (any screen that navigates away on a timer, countdown, or animation completion — e.g. splash, intro, OTP redirect, or success screen):** `hc preflight` flags timed navigation with `[transient-screen]`. Always detect this before capturing the baseline and hold the screen frozen using whichever path fits the active session:
+**Transient / auto-navigating screens (any screen that navigates away on a timer, countdown, or animation completion — e.g. splash, intro, OTP redirect, or success screen):** `hc preflight` flags timed navigation with `[transient-screen]`, and `hc shots --src <lib>` catches it at runtime too. The timer and the navigation usually live in different files (a Cubit arms the timer, the widget navigates on the emitted state), so detection indexes every `.dart` file in the scan, collects the timer sites (`Future.delayed`, `await Future.delayed`, `Timer`, `Timer.periodic`, `addPostFrameCallback`, `.then(`, `AnimationStatus.completed`) and the navigation sites (`pushReplacement`, `pushAndRemoveUntil`, `pushNamedAndRemoveUntil`, `goNamed`, `context.go`, `shouldNavigate`), and connects them through one call hop (a method called in one file and defined in the other, either direction) or a symbol both files share inside one feature folder. Each finding names the timer's `file:line`, the navigation's `file:line`, and the link between them — so a timer in a Cubit and a `context.go` in the widget are reported as one screen, not two unrelated warnings. A spinner turning into content is not transient: nothing navigates. Hold the screen frozen using whichever path fits the active session:
 1. **Active normal session (default — zero restart from IDE, works without `--dart-define`):**
    - Temporarily guard the timed navigation callback inside the target screen (with `package:flutter/foundation.dart`):
      ```dart
@@ -73,12 +73,14 @@ hc state add "save-sheet" --tap "Save|حفظ" --reset back                      
      ```
    - Push the change with **`hc reload` first** (`reloadSources`, compiles the new guard into the running session), **then** run **`hc reload --restart`** (`hotRestart`) so the screen restarts into the held state. (Always run both in that order — calling `hotRestart` alone can restart the previously compiled kernel without the guard. If the target screen is not the app's `initialRoute`, navigate back to it via `hook` or `nav-steps` after restart.)
    - Always inspect the captured baseline image before sending it to the reviewer to confirm the held screen (and not the destination route) is actually shown.
-   - **Mandatory cleanup:** Immediately after the final round (or if the climb stops early), remove the temporary `if (kDebugMode) return;` line and any unused `foundation.dart` import, then run `hc reload` once so timed navigation works normally again.
+   - **Mandatory cleanup:** Immediately after the final round (or if the climb stops early), remove the temporary `if (kDebugMode) return;` line and any unused `foundation.dart` import (`hc hold <run_dir> --revert` removes the ones this run inserted), then run `hc reload` once so timed navigation works normally again.
 2. **Fresh `flutter-run` launch (optional zero-revert path):** guard the navigation with a compile-time define that compiles out in release builds:
    ```dart
    if (const bool.fromEnvironment('HILLCLIMB_HOLD')) return;
    ```
    Then launch with `flutter run --dart-define=HILLCLIMB_HOLD=true` during the climb so the screen stays frozen with zero code reverts needed afterward.
+3. **Runtime confirmation (automatic, 0 tokens):** after the baseline capture `hc shots` takes a second frame about 1.5s later, compares it with the same status-bar masking the script already uses, and dumps the hierarchy once. A frame that moved but kept the same widget tree, or kept half its labels, is a change inside the screen (a spinner turning into content) and is left alone; a frame whose labels are gone, or whose tree changed after an unlabelled first frame, is a different screen. When that happens the capture stops instead of photographing the destination: pass `--src lib` (or the screen's own folder) and the script locates the timed callback, inserts `if (kDebugMode) return;` in front of it, records it in `<run>/transient_hold.json`, and tells you to run `hc reload` then `hc reload --restart`. If it cannot place a safe guard, or more than one timed navigation matches, it stops with the timer's and the navigation's `file:line` and changes nothing. `--no-hold-check` turns the second frame off; `--allow-transient` keeps the capture anyway.
+4. **Cleanup is a command, not a note:** `hc hold <run_dir>` lists the guards this run inserted, and `hc hold <run_dir> --revert` removes them (and the import it added) once the climb is done. `hc status` reminds you while any hold is still in the source.
 
 **In-app theme, locale & generic return-to-screen hooks (0 tokens, works on any Flutter app):** `hc start` / `hc nav run` / `hc reload` automatically look for debug-only Dart VM Service extensions:
 - `ext.hillclimb.setTheme` (`mode`: `light` | `dark` | `system`) — switches themes inside the running app on any screen (even Login or Splash).
@@ -148,7 +150,8 @@ prints the single command that comes next.
 Preferred: the `hc` wrapper in the skill folder, which knows the python path and the run dir (`hc` on macOS/Linux, `hc.cmd` on Windows).
 
 ```sh
-hc preflight lib/features/<screen>/        # 0-token static Flutter UI check before capturing
+hc preflight lib/features/<screen>/        # 0-token static Flutter UI check before capturing (repo-wide: links a timer in a Cubit to a navigation in a widget)
+hc hold <run_dir> [--revert]                # list / remove the transient-screen guards a run inserted
 hc lint [--path lib] [--strict]            # 0-token design lint; reports before the judge sees anything
 hc discover [--emu|--device] [--limit 25]  # 0-token Accessibility XML discovery of interactive widgets
 hc state list | add | remove | clear       # register BottomSheet / Dialog / inline UI states
@@ -156,6 +159,7 @@ hc nav list | add | remove | clear | run   # 0-token return-to-screen steps (hoo
 hc reload [--restart] [--reload-method flutter-run|dds|manual] [--vm-service-uri <URI>] [--emu|--device]  # recompile + Hot Reload + return to screen/tab
 hc start --screen "<screen>" --criteria "a,b,c" --themes light,dark   # first time only (auto-scrolls long screens)
 hc start --scroll 0                        # disable auto-scroll (capture top viewport only)
+hc start --src lib                         # let a self-navigating screen be held instead of captured wrong
 hc start --scroll N [--stitch]             # force up to N exact 0px-overlap pages (+ optional stitched preview)
 hc start --resume --scroll [N]             # continue scrolling from last saved position
 hc start --strict-delta | --all-states     # override default delta filter (changed states + base screen context)
