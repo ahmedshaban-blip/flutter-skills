@@ -65,7 +65,7 @@ class _PressScaleState extends State<PressScale> {
                     curve: curve,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.06),
+                        color: const Color.fromRGBO(0, 0, 0, 0.06),
                         borderRadius: widget.borderRadius,
                       ),
                     ),

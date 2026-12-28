@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'src/design/design_tokens.dart';
-import 'src/features/tasks/tasks_screen.dart';
-import 'src/motion/motion_controller.dart';
-import 'src/motion/motion_scope.dart';
+import 'design/design_tokens.dart';
+import 'features/tasks/tasks_screen.dart';
+import 'motion/motion_controller.dart';
+import 'motion/motion_scope.dart';
 
 /// The app shell: one controller above everything, and one MediaQuery override
 /// so the skill's own gate - `MediaQuery.disableAnimations` - is what every

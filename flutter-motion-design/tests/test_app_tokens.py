@@ -108,6 +108,17 @@ class AppTokens(unittest.TestCase):
                 offenders.append(path.relative_to(APP).as_posix())
         self.assertEqual(offenders, [], "these files hold a duration outside the token file")
 
+    def test_every_relative_import_resolves(self):
+        broken = []
+        for path in sorted(APP.rglob("*.dart")):
+            text = path.read_text(encoding="utf-8")
+            for target in re.findall(r"import '([^']+)'", text):
+                if target.startswith(("package:", "dart:")):
+                    continue
+                if not (path.parent / target).resolve().exists():
+                    broken.append("%s -> %s" % (path.relative_to(APP).as_posix(), target))
+        self.assertEqual(broken, [], "these imports point at nothing")
+
     def test_no_hand_written_app_file_is_over_150_lines(self):
         for path in sorted(APP.rglob("*.dart")):
             lines = len(path.read_text(encoding="utf-8").splitlines())

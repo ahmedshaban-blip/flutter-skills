@@ -32,7 +32,7 @@ Future<bool> showDeleteDialog(BuildContext context, String title) async {
         builder: (BuildContext context, Widget? child) {
           final double value = curved.value.clamp(0.0, 1.0);
           return ColoredBox(
-            color: Colors.black.withOpacity(0.5 * value),
+            color: Color.fromRGBO(0, 0, 0, 0.5 * value),
             child: Center(
               child: Opacity(
                 opacity: value,
