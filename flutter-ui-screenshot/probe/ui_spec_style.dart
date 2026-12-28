@@ -3,7 +3,7 @@
 // Everything comes from the widget and its render object: a resolved
 // DefaultTextStyle for text, the BoxDecoration a Container or DecoratedBox
 // carries for a surface. Nothing is guessed from a screenshot.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 /// The text style actually used by a text element, resolved against the
@@ -29,8 +29,9 @@ String? specTextOf(Element element) {
     return widget.data ?? widget.textSpan?.toPlainText();
   }
   if (widget is EditableText) {
-    final text = widget.controller.text;
-    return text.isEmpty ? widget.placeholder ?? '' : text;
+    // EditableText has no placeholder: a hint is drawn by the decorator around
+    // it (a separate element the probe measures on its own).
+    return widget.controller.text;
   }
   return null;
 }

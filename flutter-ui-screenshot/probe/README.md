@@ -35,8 +35,13 @@ accuracy test for this skill; run it after changing anything in the probe.
 
 ## What it needs
 
-- Flutter 3.16 or newer (for `TextScaler` in the harness).
-- Nothing else. `flutter test` needs no device.
+- Flutter 3.47 or newer for the probe as it ships: the design libraries are
+  standalone packages there, and the probe classifies their widgets.
+- On a project older than 3.47, change the three `package:material_ui/...`
+  imports back to `package:flutter/material.dart` when you copy the probe in.
+  Those three lines are the only difference, and `package:flutter/material.dart`
+  is what still compiles there.
+- `flutter test` needs no device.
 
 ## What it does not do
 

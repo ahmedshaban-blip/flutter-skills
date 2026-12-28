@@ -61,7 +61,13 @@ class UiSpecProbe {
       int depth, int siblingIndex) {
     if (out.length >= maxNodes) return;
     final render = element.renderObject;
-    final parentRender = element.parent?.renderObject;
+    // Element.parent is private in the current API; the nearest ancestor's
+    // render object is what the identity check below needs.
+    RenderObject? parentRender;
+    element.visitAncestorElements((ancestor) {
+      parentRender = ancestor.renderObject;
+      return false;
+    });
     // An element whose render object is the one its parent already reports is
     // a composition wrapper, not something on screen: it would duplicate the
     // rect of the element below it.
@@ -156,7 +162,9 @@ class UiSpecProbe {
   }
 
   bool _visible(RenderBox render, List<double> rect) {
-    final view = render.owner?.semanticBounds;
+    // PipelineOwner no longer exposes semanticBounds; its root node's paint
+    // bounds are the area the pipeline occupies.
+    final view = render.owner?.rootNode?.paintBounds;
     if (view == null) return true;
     return view.overlaps(Rect.fromLTWH(rect[0], rect[1], rect[2], rect[3]));
   }

@@ -144,8 +144,9 @@ plus a report, not a test file.
   (`marionette native-connect --platform android`).
 - A tap is a real pointer event at the widget's centre: what a finger would
   hit is what gets hit. `pilot_flutter` is a renamed fork of LeanCode's
-  `marionette_flutter` 1.1.0; an app on `material_ui` or `cupertino_ui` would
-  need those integrations forked too (`packages/pilot_flutter/NOTICE`).
+  `marionette_flutter` 1.1.0 and matches the framework's own widget types; an
+  app on `material_ui` or `cupertino_ui` would need those integrations forked
+  too (`packages/pilot_flutter/NOTICE`, `references/setup.md` section 4).
 
 ## Files
 

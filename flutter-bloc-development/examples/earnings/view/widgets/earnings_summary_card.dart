@@ -1,7 +1,7 @@
 // Example: Earnings Feature - Summary Card Widget
 // Path: lib/earnings/view/widgets/earnings_summary_card.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../data/models/earnings_summary.dart';
 
 // Shared design system imports

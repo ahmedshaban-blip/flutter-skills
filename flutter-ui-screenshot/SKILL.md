@@ -136,3 +136,20 @@ Say this out loud rather than guessing:
 - Keep the theme, architecture and state management the project already uses.
 - Do not add packages to make measurement easier. The probe needs none.
 - Work locally: no push, publish or deploy as part of this skill.
+
+## Design-library imports: read the Flutter version first
+
+`package:flutter/material.dart` and `package:flutter/cupertino.dart` are
+deprecated from Flutter 3.50; from 3.47 the design libraries are standalone
+packages. Before writing an import, read the project's version: the
+`environment:` constraint in `pubspec.yaml`, `flutter --version`, or `.fvmrc`
+when the project has one.
+
+- **3.47 or newer**: `import 'package:material_ui/material_ui.dart';`, and
+  `package:cupertino_ui/cupertino_ui.dart` for Cupertino widgets.
+- **Older than 3.47**: keep `import 'package:flutter/material.dart';`.
+  `material_ui` is not part of the SDK there and its own constraint
+  (`flutter: >=3.47.0`) refuses to resolve, so the code would not compile.
+- **Never migrate a project unless the user asks.** When they ask, the
+  migration is `dart fix --apply --code=migrate_design_widgets`, not a hand
+  edit of the imports.

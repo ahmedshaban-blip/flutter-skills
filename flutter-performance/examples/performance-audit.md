@@ -548,7 +548,7 @@ find . -type f -size +500k -exec ls -lh {} \;
 ```dart
 // test/performance/performance_test.dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('Performance audit', (tester) async {

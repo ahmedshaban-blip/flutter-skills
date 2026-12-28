@@ -24,7 +24,7 @@ Nothing else. No `pubspec.yaml` change, no dependency, no code in `lib/`.
 ## Run it from a widget test
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_app/main.dart';
 import 'uispec/spec_harness.dart';
