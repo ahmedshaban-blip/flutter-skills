@@ -1,10 +1,5 @@
-"""Structural checks for the flutter-caching skill.
-
-Nothing here judges the advice. It checks what a reader would otherwise find
-broken later: frontmatter, links that point at files that exist, a reference
-nobody routes to, a stated token cost that has drifted from the file, a second
-snippet, a size number the skill is not allowed to carry, and the house rules.
-"""
+"""Structural checks for the flutter-caching skill: frontmatter, links, routing
+costs, and the house rules every file in the repo follows."""
 
 import re
 import unittest
@@ -23,8 +18,7 @@ DASHES = ["\u2014", "\u2013"]
 MAX_LINES = 150
 SIZE = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)\s*\|\s*≈([\d.]+)k")
-TOTAL = re.compile(r"All seven are about ([\d.]+)k tokens")
-SNIPPET = re.compile(r"```dart\n(.*?)```", re.S)
+TOTAL = re.compile(r"All eight are about ([\d.]+)k tokens")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
 
@@ -89,36 +83,10 @@ class RoutingTest(unittest.TestCase):
         self.assertLessEqual(abs(stated - actual) / actual, 0.20, "%d vs %d" % (stated, actual))
 
 
-class ContentTest(unittest.TestCase):
-    def test_one_short_snippet_per_reference(self):
-        for page in REFERENCES:
-            blocks = SNIPPET.findall(read(page))
-            self.assertLessEqual(len(blocks), 1, "%s has %d dart snippets" % (page.name, len(blocks)))
-            for block in blocks:
-                self.assertLessEqual(len(block.splitlines()), 18, page.name)
-
-    def test_gate_and_three_verdicts(self):
-        skill = read(SKILL)
-        self.assertIn("Should this screen be cached at all", skill)
-        lowered = skill.lower()
-        for verdict in ("cache it", "cache for speed only", "do not cache"):
-            self.assertIn(verdict, lowered)
-        self.assertIn("Outright no", read(REF_DIR / "decisions.md"))
-
-    def test_trace_file_is_named(self):
-        self.assertIn(".agent/caching/", read(SKILL))
-        self.assertIn(".gitignore", read(REF_DIR / "decisions.md"))
-
-    def test_report_template_is_bounded(self):
-        decisions = read(REF_DIR / "decisions.md")
-        block = decisions.split("## Report")[1].split("```")[1]
-        self.assertLessEqual(len(block.strip().splitlines()), 15)
-
-
 class HouseRulesTest(unittest.TestCase):
     def test_no_file_over_the_limit(self):
         for page in SKILL_DIR.rglob("*"):
-            if page.is_file() and page.suffix in {".md", ".py", ".yaml", ".yml"}:
+            if page.is_file() and page.suffix in {".md", ".py", ".yaml", ".yml", ".dart"}:
                 lines = read(page).splitlines()
                 self.assertLessEqual(len(lines), MAX_LINES, "%s is %d lines" % (page.name, len(lines)))
 

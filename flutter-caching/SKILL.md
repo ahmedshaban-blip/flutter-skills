@@ -23,8 +23,8 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 3. **Name every source.** A Firestore list and a REST image host on one screen is two sources. Say both.
 4. **One promise per screen:** offline, or online with cache. Ask, with your reading attached.
 5. **No Repository requirement.** Use what the project has ([decisions.md](references/decisions.md)).
-6. **No second cache.** If the SDK already caches (Firestore), enable that instead of mirroring it.
-7. **Every key carries the user id,** and sign-out clears that user's entries.
+6. **No second cache.** Look for one the project already has (a store, an interceptor, a persistence flag) before adding anything, and if the SDK caches (Firestore), enable that instead of mirroring it.
+7. **Every key carries the user id and a schema version,** and sign-out clears that user's entries in a named file.
 8. **No number of your own.** No default TTL, no default size cap. Measure, then ask.
 9. **Sensitive data is encrypted, always,** and you list what you classified as sensitive so the user can correct it. Tokens, one-time codes and expiring signed URLs are not cached at all.
 10. **No package without approval.** Present the exact list, version and reason, and wait before touching `pubspec.yaml`.
@@ -41,7 +41,7 @@ rg -n "class .*Cubit|class .*Repository|class .*Service" lib/features/orders
 rg -n "dio|http\.|supabase|firestore|graphql|Image\.network" lib/features/orders
 ```
 
-Write the project facts block and the screen trace to `.agent/caching/<screen>.md`, in the two shapes [decisions.md](references/decisions.md) gives, and reuse them: a second screen in the same project starts from that file instead of re-reading anything. Signals: `dio`, `http`, `retrofit`, `chopper` are REST; `cloud_firestore`, `firebase_database`, `firebase_storage` are Firebase; `supabase_flutter` is Supabase; `graphql_flutter`, `graphql`, `ferry` are GraphQL. A package is not proof, the call site decides, and one screen can have more than one source.
+Write the project facts block and the screen trace to `.agent/caching/<screen>.md`, in the two shapes [decisions.md](references/decisions.md) gives, and reuse them: a second screen in the same project starts from that file instead of re-reading anything. Signals: `dio`, `http`, `retrofit`, `chopper` are REST; `cloud_firestore`, `firebase_database`, `firebase_storage` are Firebase; `supabase_flutter` is Supabase; `graphql_flutter`, `graphql`, `ferry` are GraphQL. A package is not proof, the call site decides, and one screen can have more than one source. Two rounds of `rg` without a decision means stop and ask the user; digging further costs more than the question.
 
 **2. Should this screen be cached at all?** Three questions about the data the trace found:
 
@@ -66,10 +66,11 @@ State one verdict and why: **cache it**, **cache for speed only** (revalidate on
 | Supabase (`supabase_flutter`) | [supabase.md](references/supabase.md) | ≈0.7k |
 | GraphQL (`graphql_flutter`, `graphql`, `ferry`) | [graphql.md](references/graphql.md) | ≈0.7k |
 | Network images, avatars, thumbnails, files | [media.md](references/media.md) | ≈0.9k |
+| Web, desktop, or more than one platform | [platforms.md](references/platforms.md) | ≈0.8k |
 | Strategy, freshness, eviction, keys, isolation, encryption, tests | [strategies.md](references/strategies.md) | ≈1.8k |
-| Gate reasoning, promises, placement, report template, done when | [decisions.md](references/decisions.md) | ≈1.4k |
+| Gate reasoning, promises, placement, sign-out, report, done when | [decisions.md](references/decisions.md) | ≈1.6k |
 
-A normal task is the source row plus `strategies.md`: about 2.6k tokens. All seven are about 7.1k tokens, so they are never all opened.
+A normal task is the source row plus `strategies.md`: about 2.6k tokens. All eight are about 8.0k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
 
 **6. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md). Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
 
@@ -77,7 +78,7 @@ A normal task is the source row plus `strategies.md`: about 2.6k tokens. All sev
 
 **8. Write the tests.** In the project's own setup, with the transport faked: hit, miss, failure with a cache, failure without ([strategies.md](references/strategies.md)).
 
-**9. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first. Then the report, exactly the template in [decisions.md](references/decisions.md): fifteen lines, decisions and `file:line`, no code blocks.
+**9. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first. Close the self-check in [decisions.md](references/decisions.md): the four tests pass, the offline check ran, no second cache exists, the key carries the user id and a version, and sign-out clears it. Then the report, exactly the template there: fifteen lines, decisions and `file:line`, no code blocks.
 
 ## Cheap by design
 

@@ -1,0 +1,101 @@
+"""Content checks: the rules this skill promises, and where each one lives.
+
+Each test names a rule the skill would be wrong without: the gate and its three
+verdicts, the platform promises, the example that is never loaded by default,
+the trace file, the sign-out contract, and the bounded report.
+"""
+
+import re
+import unittest
+from pathlib import Path
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+SKILL = SKILL_DIR / "SKILL.md"
+REF_DIR = SKILL_DIR / "references"
+SNIPPET = re.compile(r"```dart\n(.*?)```", re.S)
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+class GateTest(unittest.TestCase):
+    def test_gate_and_three_verdicts(self):
+        skill = read(SKILL)
+        self.assertIn("Should this screen be cached at all", skill)
+        lowered = skill.lower()
+        for verdict in ("cache it", "cache for speed only", "do not cache"):
+            self.assertIn(verdict, lowered)
+        self.assertIn("Outright no", read(REF_DIR / "decisions.md"))
+
+
+class PlatformTest(unittest.TestCase):
+    def test_web_never_promises_a_disk_cache(self):
+        body = read(REF_DIR / "platforms.md")
+        self.assertIn("Never promise a disk cache on web", body)
+        self.assertIn("IndexedDB", body)
+
+    def test_desktop_directory_is_resolved(self):
+        body = read(REF_DIR / "platforms.md")
+        for name in ("path_provider", "getTemporaryDirectory", "getApplicationSupportDirectory"):
+            self.assertIn(name, body)
+
+    def test_community_fork_needs_approval(self):
+        body = read(REF_DIR / "platforms.md")
+        self.assertIn("cached_network_image_ce", body)
+        self.assertIn("ask", body.lower())
+
+
+class ExampleTest(unittest.TestCase):
+    def test_one_example_and_never_default(self):
+        examples = sorted((SKILL_DIR / "examples").glob("*.dart"))
+        self.assertEqual(len(examples), 1, "one full screen implementation")
+        skill = read(SKILL)
+        self.assertIn("examples/orders_cache_screen.dart", skill)
+        self.assertIn("opened only then", skill)
+
+    def test_the_example_says_it_is_a_shape(self):
+        example = read(SKILL_DIR / "examples" / "orders_cache_screen.dart")
+        self.assertIn("shape to copy, not a drop-in", example)
+
+
+class RuleTest(unittest.TestCase):
+    def test_existing_cache_is_checked_first(self):
+        self.assertIn("Look for one the project already has", read(SKILL))
+
+    def test_exploration_is_bounded(self):
+        self.assertIn("Two rounds of `rg` without a decision", read(SKILL))
+
+    def test_self_check_before_done(self):
+        self.assertIn("Close the self-check", read(SKILL))
+        decisions = read(REF_DIR / "decisions.md")
+        for item in ("tests pass", "offline check", "No second cache"):
+            self.assertIn(item, decisions)
+
+    def test_key_carries_user_and_version(self):
+        self.assertIn("user id and a schema version", read(SKILL))
+
+    def test_trace_file_is_named(self):
+        self.assertIn(".agent/caching/", read(SKILL))
+        self.assertIn(".gitignore", read(REF_DIR / "decisions.md"))
+
+    def test_sign_out_contract_exists(self):
+        decisions = read(REF_DIR / "decisions.md")
+        self.assertIn("## Sign-out contract", decisions)
+        self.assertIn("The report names that file and line", decisions)
+
+    def test_report_template_is_bounded(self):
+        decisions = read(REF_DIR / "decisions.md")
+        block = decisions.split("## Report")[1].split("```")[1]
+        self.assertLessEqual(len(block.strip().splitlines()), 15)
+
+    def test_one_short_snippet_per_reference(self):
+        for page in sorted(REF_DIR.glob("*.md")):
+            blocks = SNIPPET.findall(read(page))
+            self.assertLessEqual(len(blocks), 1, "%s has %d dart snippets" % (page.name, len(blocks)))
+            for block in blocks:
+                self.assertLessEqual(len(block.splitlines()), 18, page.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

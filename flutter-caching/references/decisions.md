@@ -82,6 +82,15 @@ A screen can mix: text offline, images speed only, or the reverse. Ask per conte
 
 Same logic repeated in a third screen? Say so, and suggest one shared class with whatever name the project uses. Do not require the name Repository, and do not move code the user did not ask you to move.
 
+## Sign-out contract
+
+A cache that outlives a session shows one account's data to the next. Write the contract down before the code, and name the file that owns it:
+
+- What is cleared: every key carrying the user id, the images that belong to that user, any in-flight entry, and the memory `ImageCache` when the images are private.
+- Where: the file that already owns sign-out or account switching (the auth cubit, the session service), in the same block as the session clear and before the navigation away.
+- How it is proven: a test that writes as user A, signs out, and asserts that user B reads nothing of A.
+- The report names that file and line.
+
 ## Report
 
 Fifteen lines at most, no code blocks, decisions and `file:line` only:
@@ -108,5 +117,6 @@ Anything longer is a diff, not a report.
 - The project facts and the trace are in `.agent/caching/<screen>.md`.
 - The gate verdict and the promise are stated, with reasons, and the numbers came from the user.
 - The sensitive list was shown, corrected if needed, and encrypted.
+- No second cache exists on the screen: the project's own store, interceptor or persistence flag was checked first.
 - The cache sits at one owner of the read and write, the four tests pass, and sign-out clears the user's entries.
 - The report fits the template above.
