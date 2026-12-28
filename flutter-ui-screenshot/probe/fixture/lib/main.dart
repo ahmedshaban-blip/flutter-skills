@@ -1,7 +1,7 @@
 // The known screen. Every number below is the truth the skill is measured
 // against: 390x844 at 3x, 16px page padding, 12px gaps, 20/16/13 type,
 // a #1E2026 card with a 12px radius and a 1px #2A2D34 border.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const Color kBackground = Color(0xFF0E0F12);
 const Color kCard = Color(0xFF1E2026);

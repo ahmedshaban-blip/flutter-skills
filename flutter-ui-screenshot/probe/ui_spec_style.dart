@@ -3,7 +3,7 @@
 // Everything comes from the widget and its render object: a resolved
 // DefaultTextStyle for text, the BoxDecoration a Container or DecoratedBox
 // carries for a surface. Nothing is guessed from a screenshot.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 
 /// The text style actually used by a text element, resolved against the

@@ -9,7 +9,7 @@
 // - All typography from AppTypography
 // - No hardcoded values anywhere
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Shared design system imports
 // import '../utils/colors.dart';
