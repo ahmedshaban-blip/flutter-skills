@@ -28,7 +28,9 @@ flutter-motion-design/
 │   └── accessibility.md        announcements, focus, flashing, contrast, RTL
 ├── examples/<id>.dart          code for a catalogue row, loaded only when implementing it
 ├── assets/
-│   ├── preview-template.html   the preview page: layout, controls, curve and spring solvers
+│   ├── preview-template.html   the preview page: layout and the selection layer
+│   ├── preview.css             the page's styles
+│   ├── preview.js              the page's engine: cards, groups, summary, solvers
 │   ├── example-spec.json       a worked example: one screen, six rows
 │   └── example-preview.html    the page that example builds
 ├── scripts/
@@ -156,6 +158,12 @@ proposed screen moving in it.
   can be watched.
 - Every card loops, with Replay, 1x / 0.5x / 0.25x and a reduced-motion toggle that does what the
   row's `reduced` column says.
+- The page is also how the user answers: a checkbox on every card and on every group header with a
+  live count, a `Calm | Medium | Bold` pace on each card that re-resolves that card's numbers and
+  motion from its own row, and a summary panel that lists the choices by area with `Copy` (and a
+  select-the-text fallback when the clipboard is blocked). Ticks survive mode, speed and theme
+  switches. The page never reads `prefers-reduced-motion`: it always opens with full motion, and
+  reduced motion is a manual, preview-only toggle.
 - Haptics, sound and cost tier C cannot be drawn, so they are side notes on the card.
 - The frame is drawn with the project's own colours, type scale and radii, and the script refuses a
   spec without them.

@@ -1,7 +1,9 @@
 """Validate a whole spec."""
 from .catalogue import MODES, load_catalogue
 from .errors import SpecError
-from .fields import PROPOSAL_KEYS, _num, _parse_state, _str, parse_curve
+from .fields import PROPOSAL_KEYS, _num, _str
+from .groups import group_of, order_of
+from .spec_exit import parse_exit
 from .spec_motion import _parse_motion
 from . import state
 from .tokens import parse_tokens
@@ -47,6 +49,8 @@ def normalize(raw, catalogue=None):
                 problems.add("%s.id" % path, "duplicate proposal id %r" % pid)
             seen_ids.add(pid)
         name = _str(problems, path, prop, "name")
+        group = group_of(problems, path, prop)
+        order = order_of(problems, path, prop, i)
         prop_mode = prop.get("mode") or mode
         if prop_mode not in MODES:
             problems.add("%s.mode" % path, "must be one of %s" % ", ".join(MODES))
@@ -80,25 +84,7 @@ def normalize(raw, catalogue=None):
             else:
                 row = state.CATALOGUE[row_id]
         motion = _parse_motion(problems, "%s.motion" % path, prop.get("motion"), targets, row, prop_mode)
-        exit_spec = None
-        if prop.get("exit") is not None:
-            raw_exit = prop["exit"]
-            if not isinstance(raw_exit, dict):
-                problems.add("%s.exit" % path, "must be an object with duration and curve")
-            else:
-                exit_curve = parse_curve(problems, "%s.exit.curve" % path, raw_exit.get("curve"))
-                exit_duration = _num(problems, "%s.exit" % path, raw_exit, "duration",
-                                     lo=0, hi=60000, required=False)
-                if exit_duration is None and exit_curve and exit_curve["kind"] == "spring":
-                    exit_duration = exit_curve["profile"]["settleMs"]
-                if exit_duration is None:
-                    problems.add("%s.exit.duration" % path, "missing the exit duration")
-                exit_spec = {
-                    "duration": exit_duration,
-                    "curve": exit_curve,
-                    "from": _parse_state(problems, "%s.exit.from" % path, raw_exit.get("from")),
-                    "to": _parse_state(problems, "%s.exit.to" % path, raw_exit.get("to")),
-                }
+        exit_spec = parse_exit(problems, "%s.exit" % path, prop)
 
         reduced = prop.get("reduced")
         if reduced is not None:
@@ -112,6 +98,8 @@ def normalize(raw, catalogue=None):
         proposals.append({
             "id": pid,
             "name": name,
+            "group": group,
+            "order": order,
             "interaction": prop.get("interaction"),
             "mode": prop_mode,
             "why": prop.get("why"),

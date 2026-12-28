@@ -147,7 +147,9 @@
           "y": 0
         },
         "holdMs": 1100
-      }
+      },
+      "group": "Navigation",
+      "order": 0
     },
     {
       "id": "rows-in",
@@ -171,7 +173,9 @@
         "stagger": 35,
         "staggerMax": 5,
         "holdMs": 900
-      }
+      },
+      "group": "Lists",
+      "order": 1
     },
     {
       "id": "sheet-up",
@@ -191,7 +195,9 @@
           "opacity": 1
         },
         "holdMs": 900
-      }
+      },
+      "group": "Overlays",
+      "order": 2
     },
     {
       "id": "dialog-in",
@@ -213,7 +219,9 @@
           "y": 0
         },
         "holdMs": 900
-      }
+      },
+      "group": "Overlays",
+      "order": 2
     },
     {
       "id": "photo-in",
@@ -231,7 +239,9 @@
           "opacity": 1
         },
         "holdMs": 800
-      }
+      },
+      "group": "Media",
+      "order": 3
     },
     {
       "id": "brand-in",
@@ -256,7 +266,9 @@
         "stagger": 220,
         "staggerMax": 3,
         "holdMs": 900
-      }
+      },
+      "group": "Brand",
+      "order": 4
     }
   ]
 }

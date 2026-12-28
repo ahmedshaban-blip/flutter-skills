@@ -48,7 +48,10 @@ The timing is **not** yours to write. A proposal names a row:
 {
   "id": "rows-in",
   "name": "The tasks land in reading order",
+  "group": "Lists",
+  "order": 1,
   "row": "list.stagger",
+  "mode": "medium",
   "why": "One screenful, 35 ms apart: the list assembles instead of appearing.",
   "targets": ["row1", "row2", "row3"],
   "motion": {
@@ -59,6 +62,10 @@ The timing is **not** yours to write. A proposal names a row:
   }
 }
 ```
+
+`group` is the area the proposal belongs to (Navigation, Lists, Overlays, Media) and `order` is where
+it sits inside that group; the page draws one section per group, in that order. `mode` is the pace
+this card opens in and the one its numbers are printed for.
 
 The script reads `references/catalogue.md` with the selector's own parser and takes the duration for
 the proposal's mode, the curve, and what reduced motion does from the row. It also reads the row's
@@ -79,6 +86,42 @@ Springs are drawn with the same `SpringDescription` the row describes: `spring(4
 `SpringDescription.withDurationAndBounce(duration: Duration(milliseconds: 400), bounce: 0.2)` in the
 Dart, and the page solves the equivalent mass, stiffness and damping so the bounce can be watched,
 printing what it solved and how far it overshoots.
+
+## Choosing
+
+The page is not a slideshow to watch; it is a form to fill in and hand back.
+
+* **A checkbox on every card**, and the chosen card says so on itself: accent border, accent wash.
+* **A checkbox on every group header**, with a live `2 / 4 chosen` count beside it. The group box goes
+  indeterminate when only some of its cards are chosen.
+* **A pace on every card**: `Calm | Medium | Bold` next to its checkbox. Switching it re-resolves the
+  card from its own catalogue row and rewrites the numbers and the Dart under it, so a `nav.push` card
+  set to Bold reads 950 ms and moves like 950 ms. The toolbar's `Calm | Medium | Bold` is the
+  apply-to-every-card control, not the card's own setting.
+* **A summary panel** that lists what was chosen, grouped by area, with the mode of each line and the
+  page's default mode and theme. `Copy` puts that list on the clipboard as plain text; when the
+  clipboard is blocked it selects the text instead and says to copy it with Ctrl/Cmd+C.
+* **Selections survive** mode switches, speed changes, replay and the reduced-motion toggle. Nothing
+  in the page rebuilds a card, so nothing can lose a tick.
+
+The list comes back looking like this, which is all the next turn needs:
+
+```
+Chosen motions - Tasks list (default medium, light)
+
+Navigation
+  nav.push | medium | 600 ms | outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1) - The screen arrives from the right
+```
+
+## Reduced motion on the page
+
+The page **never reads `prefers-reduced-motion`**. It is a preview of motion: a reviewer whose OS has
+animation turned off still has to see what he is choosing, so every card opens with full motion. The
+`Reduced motion` control is manual, per card and in the toolbar, and it is labelled preview only.
+
+The guidance in `references/accessibility.md` is unchanged: the code the skill writes gates every
+animation on `MediaQuery.disableAnimations` / `prefers-reduced-motion`, and the note under the card
+says which of `instant`, `fade` or `none` that row resolves to.
 
 ## What the page cannot draw
 
@@ -124,5 +167,9 @@ Use the real content of the screen. The point of the frame is that the user reco
 * **Name each card by what it does**, and keep the catalogue id visible on it.
 * **No card without its reduced-motion toggle**, and the note under it says what the row's `reduced`
   column actually does: `instant`, `fade` or `none`.
+* **Every proposal names its group**, or the page is one undifferentiated grid and the user has to
+  hold the structure in his head.
+* **The card's own mode wins.** The numbers, the Dart and the motion on a card all follow that card's
+  mode; never print one mode's numbers under another mode's motion.
 * **Do not hand-edit the page.** The script writes it, which is what keeps the numbers on the page
   and the numbers in the code identical.

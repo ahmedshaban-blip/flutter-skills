@@ -11,4 +11,10 @@ SKILL = os.path.dirname(os.path.dirname(HERE))
 TEMPLATE = os.path.join(SKILL, "assets", "preview-template.html")
 
 
+CSS = os.path.join(SKILL, "assets", "preview.css")
+
+
+JS = os.path.join(SKILL, "assets", "preview.js")
+
+
 EXIT_BAD_SPEC = 2

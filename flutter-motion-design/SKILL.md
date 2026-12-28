@@ -62,7 +62,7 @@ python3 scripts/pick.py inventory.txt --plan-json plan.json
 
 Read the plan, not the catalogue. The plan names each motion with its duration, curve, cost tier and exclusion. If it excluded something you expected, that is a decision: the exclusion is the answer, or the inventory is wrong.
 
-**5. Draw it, and let the user choose.** Write the plan's rows and the geometry of each one as JSON, then:
+**5. Draw it, and let the user choose.** Write the plan's rows and the geometry of each one as JSON, one `group` per area of the screen, then:
 
 ```sh
 ./mp check docs/motion/<screen>.json                 # resolves every row, prints the numbers
@@ -70,6 +70,8 @@ Read the plan, not the catalogue. The plan names each motion with its duration, 
 ```
 
 Hand over the page, not the path: attach the HTML in the chat, or send a URL to it. It makes no request of any kind, so it opens offline on a phone. Each card names the catalogue row it came from, draws the proposed screen moving in it, prints the duration, curve, travel and stagger the row resolves to, and carries a collapsible Dart block with the exact `Duration`, `Curves.*` and `SpringDescription`. Haptics, sound and cost tier C cannot be drawn, so they are side notes on the card. **Do not write motion Dart before the user has watched the page and picked a card.**
+
+The page is a form, not a slideshow. Every card has a checkbox and its own `Calm | Medium | Bold` pace, every group header has a checkbox and a live count, and the summary panel lists what was ticked, grouped by area, with a `Copy` button and a select-the-text fallback. A card's own pace decides its numbers, its Dart and its motion: switch a card to Bold and it prints Bold's numbers for its own row and moves that way, while its neighbours keep theirs. The page never honours `prefers-reduced-motion` (the reviewer's OS setting must not hide the thing he is judging); reduced motion is a manual, preview-only toggle on the card and in the toolbar. The code you write afterwards still gates every animation on the platform setting.
 
 **6. Build.** Use the implicit widget for one property change, and one controller for a sequence. Read `examples/<id>.dart` only for the rows you are actually implementing, and adapt it to the project's tokens. Register `MotionSpec` in the theme when the project has no motion tokens yet (`examples/motion_spec.dart`).
 
@@ -109,8 +111,8 @@ Match the project you are working in. If it still imports `package:flutter/mater
 | `mp` | Short wrapper: `./mp check spec.json`, `./mp build spec.json -o preview.html` |
 | `references/catalogue.md` | Data for the selector. Never read it into context |
 | `references/preview.md` | The mandatory preview page: when to generate it, the spec, the blocks, the commands, and what the page cannot draw |
-| `scripts/motion_preview.py` | The preview engine, as `check` and `build`. Python 3.9+, standard library only |
-| `assets/preview-template.html` | The page itself: layout, controls, and the curve and spring solvers |
+| `scripts/motion_preview.py`, `scripts/preview/` | The preview engine, as `check` and `build`, one module per job. Python 3.9+, standard library only |
+| `assets/preview-template.html`, `preview.css`, `preview.js` | The page itself: layout, the selection layer, and the curve and spring solvers |
 | `assets/example-spec.json`, `assets/example-preview.html` | A worked example and the page it builds |
 
 ## Scope

@@ -144,5 +144,6 @@ def _parse_state(problems, path, raw):
 
 
 PROPOSAL_KEYS = (
-    "id", "name", "row", "interaction", "mode", "why", "targets", "motion", "exit", "reduced",
+    "id", "name", "row", "group", "order", "interaction", "mode", "why", "targets", "motion",
+    "exit", "reduced",
 )

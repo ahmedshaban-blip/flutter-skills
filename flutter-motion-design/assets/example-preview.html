@@ -6,8 +6,8 @@
 <title>Tasks list - six motions from the catalogue, in medium</title>
 <link rel="icon" href="data:,">
 <style>
-/* Page chrome. Neutral on purpose: the colour that carries meaning on this page
-   is the project's accent, pulled from the app's own tokens. */
+/* The preview page. Neutral chrome on purpose: the colour that carries meaning
+   here is the project's own accent, pulled from the app's tokens. */
 :root{
   --page-bg:#0F1012; --panel:#16181B; --panel-2:#1C1F23;
   --line:#272B30; --ink:#ECEDEE; --muted:#8B9199;
@@ -18,37 +18,61 @@
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--page-bg);color:var(--ink);font-family:var(--font-page);-webkit-font-smoothing:antialiased}
+body{background:var(--page-bg);color:var(--ink);font-family:var(--font-page);
+  -webkit-font-smoothing:antialiased;padding-bottom:220px}
 
-.page{max-width:1400px;margin:0 auto;padding:40px 28px 26px}
+.page{max-width:1400px;margin:0 auto;padding:40px 28px 22px}
 .kicker{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-weight:600}
 .sub{margin:10px 0 0;max-width:70ch;color:var(--muted);font-size:13.5px;line-height:1.6}
-.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 0}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 0}
+.hint{color:var(--muted);font-size:11.5px}
 .swatches{display:flex;gap:6px;margin-left:auto}
 .sw{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.14)}
 
-.grid{max-width:1400px;margin:0 auto;padding:0 28px 70px;display:grid;gap:20px;
-  grid-template-columns:repeat(3,minmax(0,1fr))}
+main{max-width:1400px;margin:0 auto;padding:0 28px 40px}
 
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
-.card-head{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line);
-  min-height:64px}
+.group{border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.group-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.group-name{font:600 13px/1 var(--font-page);letter-spacing:-.01em}
+.count{font:500 11px/1 var(--mono);color:var(--muted)}
+.count b{color:var(--accent);font-weight:600}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;
+  display:flex;flex-direction:column;overflow:hidden;
+  transition-property:border-color,box-shadow,background-color;
+  transition-duration:160ms;transition-timing-function:ease-out}
+.card.chosen{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);
+  background:color-mix(in srgb, var(--accent) 7%, var(--panel))}
+.card-head{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;
+  border-bottom:1px solid var(--line);min-height:64px}
+.pick{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.pick input{appearance:none;width:16px;height:16px;margin:0;border:1px solid #3A4048;border-radius:4px;
+  background:var(--panel-2);cursor:pointer;flex:none;position:relative;
+  transition-property:background-color,border-color;transition-duration:140ms;transition-timing-function:ease-out}
+.pick input:checked{background:var(--accent);border-color:var(--accent)}
+.pick input:checked::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;
+  border:2px solid var(--accent-ink);border-top:0;border-left:0;transform:rotate(42deg)}
+.pick input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .idx{font:600 11px/1 var(--mono);color:var(--accent);letter-spacing:.06em}
 .card-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
 .tag{margin-left:auto;font:500 10px/1 var(--mono);color:var(--muted);border:1px solid var(--line);
   border-radius:999px;padding:5px 8px;white-space:nowrap}
 .why{margin:0;padding:12px 16px 0;color:var(--muted);font-size:12px;line-height:1.55;min-height:58px}
+.side{margin:10px 16px 0;padding:9px 11px;border-left:2px solid var(--accent);color:var(--muted);
+  font-size:11.5px;line-height:1.5}
+.warn{margin:10px 16px 0;padding:9px 11px;border:1px solid var(--accent);border-radius:9px;
+  color:var(--ink);font-size:11.5px;line-height:1.5;
+  background:color-mix(in srgb, var(--accent) 10%, transparent)}
 
 .stage{display:flex;justify-content:center;padding:16px 16px 8px}
-.slot{position:relative;overflow:hidden;
-  width:calc(412px * var(--s));height:calc(915px * var(--s))}
+.slot{position:relative;overflow:hidden;width:calc(412px * var(--s));height:calc(915px * var(--s))}
 .frame{position:relative;width:412px;height:915px;
   transform:scale(var(--s));transform-origin:top left;
   background:var(--surface);color:var(--text);
   border-radius:34px;border:1px solid rgba(0,0,0,.28);overflow:hidden;
   box-shadow:0 18px 40px rgba(0,0,0,.45)}
-
 .statusbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;
   justify-content:space-between;padding:0 26px;font:600 12.5px/1 "Inter", ui-sans-serif, system-ui, sans-serif;color:var(--text)}
 .statusbar .right{display:flex;gap:4px;align-items:center}
@@ -56,21 +80,17 @@ h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-we
 .statusbar .right i:nth-child(1){height:5px}
 .statusbar .right i:nth-child(2){height:8px}
 .statusbar .right i:nth-child(3){height:11px}
-
 .screen{position:absolute;top:46px;left:0;right:0;bottom:26px;padding:0 20px;
   display:flex;flex-direction:column;gap:calc(var(--unit) * 3)}
 .homebar{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);
   width:128px;height:4px;border-radius:2px;background:currentColor;opacity:.28}
 
-/* ---- the app's own type scale ---- */
 .t-display{font:var(--w-display) var(--size-display)/var(--lh-display) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-display)}
 .t-title{font:var(--w-title) var(--size-title)/var(--lh-title) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-title)}
 .t-body{font:var(--w-body) var(--size-body)/var(--lh-body) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-body)}
 .t-label{font:var(--w-label) var(--size-label)/var(--lh-label) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-label)}
 
-/* ---- blocks ---- */
-.b-bar{display:flex;align-items:baseline;gap:10px;padding-bottom:calc(var(--unit) * 3);
-  border-bottom:1px solid var(--border)}
+.b-bar{display:flex;align-items:baseline;gap:10px;padding-bottom:calc(var(--unit) * 3);border-bottom:1px solid var(--border)}
 .b-bar .spacer{flex:1}
 .b-bar .trail{color:var(--muted)}
 .b-heading{margin:0}
@@ -82,13 +102,10 @@ h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-we
 .b-card .hd{display:flex;align-items:baseline;gap:8px}
 .b-card .hd .spacer{flex:1}
 .b-card .meta{color:var(--muted)}
-.b-card .kv{display:flex;justify-content:space-between;gap:12px;padding-top:calc(var(--unit) * 2);
-  border-top:1px solid var(--border)}
+.b-card .kv{display:flex;justify-content:space-between;gap:12px;padding-top:calc(var(--unit) * 2);border-top:1px solid var(--border)}
 .b-card .kv .k{color:var(--muted)}
-.b-row{display:flex;align-items:center;gap:calc(var(--unit) * 3);
-  padding:calc(var(--unit) * 3) 0;border-bottom:1px solid var(--border)}
-.b-row .dot{width:30px;height:30px;border-radius:999px;background:var(--surface-alt);
-  border:1px solid var(--border);flex:none}
+.b-row{display:flex;align-items:center;gap:calc(var(--unit) * 3);padding:calc(var(--unit) * 3) 0;border-bottom:1px solid var(--border)}
+.b-row .dot{width:30px;height:30px;border-radius:999px;background:var(--surface-alt);border:1px solid var(--border);flex:none}
 .b-row .col{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
 .b-row .col .sub{color:var(--muted)}
 .b-row .val{color:var(--text);white-space:nowrap}
@@ -104,6 +121,7 @@ h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-we
   font:var(--w-label) 15px/1 "Inter", ui-sans-serif, system-ui, sans-serif}
 .b-button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
 .b-divider{height:1px;background:var(--border)}
+.b-grow{flex:1}
 .b-image{width:100%;border-radius:var(--r-card);border:1px solid var(--border);overflow:hidden;
   position:relative;background:
     radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 60%),
@@ -115,24 +133,18 @@ h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-we
 .b-logo{position:relative;margin:0 auto}
 .b-logo i{position:absolute;inset:0;border-radius:26%;background:var(--accent)}
 .b-logo b{position:absolute;inset:26%;border-radius:50%;background:var(--surface)}
-.side{margin:10px 16px 0;padding:9px 11px;border-left:2px solid var(--accent);color:var(--muted);
-  font-size:11.5px;line-height:1.5}
-.b-grow{flex:1}
 
-/* ---- numbers ---- */
 .nums{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;padding:14px 16px 4px;
   border-top:1px solid var(--line);font-size:12px}
 .nums dt{color:var(--muted);white-space:nowrap}
 .nums dd{margin:0;font:11.5px/1.5 var(--mono);color:var(--ink);word-break:break-word}
 .nums dd b{color:var(--accent);font-weight:600}
-
 details.dart{margin:8px 16px 14px;border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font:500 11px/1.7 var(--mono);color:var(--muted);outline-offset:2px}
 summary::marker{color:var(--accent)}
 pre{margin:8px 0 0;padding:11px 12px;background:var(--panel-2);border:1px solid var(--line);
   border-radius:9px;overflow-x:auto;font:11.5px/1.65 var(--mono);color:#D9DCE0}
 
-/* ---- controls ---- */
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;
   padding:12px 16px;border-top:1px solid var(--line)}
 button{font:600 11px/1 var(--mono);color:var(--ink);background:var(--panel-2);
@@ -143,32 +155,40 @@ button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:7px 9px}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .seg button + button{border-left:1px solid var(--line)}
-[aria-pressed="true"].toggle{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-.warn{margin:10px 16px 0;padding:9px 11px;border:1px solid var(--accent);border-radius:9px;
-  color:var(--ink);font-size:11.5px;line-height:1.5;background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.toggle[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .note{margin:0;padding:0 16px 14px;color:var(--muted);font-size:11.5px;line-height:1.5;display:none}
 .card.reduced .note{display:block}
 
-footer.page{max-width:1400px;margin:0 auto;padding:0 28px 60px;color:var(--muted);font-size:12px;line-height:1.7}
+/* The chosen panel: what he picked, grouped, ready to paste back. */
+.summary{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,16,18,.96);
+  border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+.summary-in{max-width:1400px;margin:0 auto;padding:12px 28px 14px;display:grid;
+  grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:start}
+.summary-head{display:flex;align-items:center;gap:10px;grid-column:1/-1}
+.summary-body{font:11.5px/1.6 var(--mono);color:var(--ink);max-height:110px;overflow:auto;white-space:pre-wrap}
+.summary-body .empty{color:var(--muted)}
+.summary-body .grp{color:var(--accent);font-weight:600}
+.summary-actions{display:flex;gap:8px;align-items:flex-start}
+#summary-text{grid-column:1/-1;display:none;width:100%;min-height:74px;resize:vertical;
+  background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  font:11.5px/1.6 var(--mono);padding:9px 11px}
+#summary-text.show{display:block}
+.summary.as-text .summary-body{display:none}
+#copy-note{margin:0;grid-column:1/-1;color:var(--muted);font-size:11px}
 
-@media(max-width:1199px){
-  :root{--s:.72}
-  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-@media(max-width:899px){
-  :root{--s:.62}
-  .grid{grid-template-columns:1fr}
-  .page{padding:28px 18px 20px}
-  h1{font-size:24px}
-}
+footer.page{max-width:1400px;margin:0 auto;padding:0 28px 40px;color:var(--muted);font-size:12px;line-height:1.7}
+
+@media(max-width:1199px){:root{--s:.72}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:899px){:root{--s:.62}.grid{grid-template-columns:1fr}.page{padding:28px 18px 20px}h1{font-size:24px}}
 @media(max-width:600px){
   :root{--s:.8}
-  .grid{padding:0 12px 48px;gap:14px}
-  .page{padding:22px 14px 16px}
-  .swatches{margin-left:0}
+  main{padding:0 12px 30px}.page{padding:22px 14px 16px}
+  .grid{gap:14px}.swatches{margin-left:0}
+  .summary-in{padding:10px 14px 12px}
+  body{padding-bottom:250px}
 }
 @media(max-width:380px){:root{--s:.66}}
-@media(prefers-reduced-motion:reduce){.card{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
@@ -176,68 +196,99 @@ footer.page{max-width:1400px;margin:0 auto;padding:0 28px 60px;color:var(--muted
 <header class="page">
   <div class="kicker">Motion preview</div>
   <h1>Tasks list - six motions from the catalogue, in medium</h1>
-  <p class="sub">Tasks list · 412 × 915 · medium · 6 proposals. Each card loops one proposal; the numbers under a frame are the values that go into the Dart code.</p>
+  <p class="sub">Tasks list · 412 × 915 · 6 proposals in 5 groups. Each card carries its own pace, so two cards can be compared across modes; tick what you want and copy the list back.</p>
   <div class="toolbar">
     <button id="replay-all" type="button">Replay all</button>
+    <div class="seg" role="group" aria-label="Apply one mode to every card">
+      <button type="button" data-global-mode="calm" aria-pressed="false">Calm</button>
+      <button type="button" data-global-mode="medium" aria-pressed="true">Medium</button>
+      <button type="button" data-global-mode="bold" aria-pressed="false">Bold</button>
+    </div>
+    <span class="hint">applies to every card</span>
+    <button id="reduced-all" class="toggle" type="button" aria-pressed="false">Reduced motion (preview only)</button>
     <div class="swatches" aria-label="The project's palette"><span class="sw" style="background:#FAFAF9" title="surface #FAFAF9"></span><span class="sw" style="background:#F1F0EC" title="surfaceAlt #F1F0EC"></span><span class="sw" style="background:#2B5CE6" title="accent #2B5CE6"></span><span class="sw" style="background:#17181A" title="text #17181A"></span><span class="sw" style="background:#6B6E73" title="muted #6B6E73"></span><span class="sw" style="background:#E3E2DE" title="border #E3E2DE"></span></div>
   </div>
 </header>
 
-<main class="grid">
-<section class="card" data-proposal="arrives"><div class="card-head"><span class="idx">01</span><span class="card-title">The screen arrives from the right</span><span class="tag">nav.push</span></div><p class="why">The whole route moves as one, so the eye lands on the title before anything else.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>nav.push</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// arrives - medium
+<main>
+<section class="group" data-group="Navigation"><div class="group-head"><label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group"><span class="group-name">Navigation</span></label><span class="count" data-group-count><b>0</b> / 1 chosen</span></div><div class="grid"><article class="card" data-proposal="arrives" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">01</span></label><span class="card-title">The screen arrives from the right</span><span class="tag">nav.push</span></div><p class="why">The whole route moves as one, so the eye lands on the title before anything else.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>nav.push</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// arrives - medium
 const Duration enter = Duration(milliseconds: 600);
 const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
 const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="rows-in"><div class="card-head"><span class="idx">02</span><span class="card-title">The tasks land in reading order</span><span class="tag">list.stagger</span></div><p class="why">One screenful, 35 ms apart: the list assembles instead of appearing.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>list.stagger</b> · medium · cost A</dd><dt>Duration</dt><dd><b>450 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>35 ms</b> between items, max 5 (3 items, 70 ms spread)</dd><dt>Total</dt><dd>520 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// rows-in - medium
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></article></div></section><section class="group" data-group="Lists"><div class="group-head"><label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group"><span class="group-name">Lists</span></label><span class="count" data-group-count><b>0</b> / 1 chosen</span></div><div class="grid"><article class="card" data-proposal="rows-in" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">02</span></label><span class="card-title">The tasks land in reading order</span><span class="tag">list.stagger</span></div><p class="why">One screenful, 35 ms apart: the list assembles instead of appearing.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>list.stagger</b> · medium · cost A</dd><dt>Duration</dt><dd><b>450 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>35 ms</b> between items, max 5 (3 items, 70 ms spread)</dd><dt>Total</dt><dd>520 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// rows-in - medium
 const Duration enter = Duration(milliseconds: 450);
 const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
 const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
 const Duration stagger = Duration(milliseconds: 35); // max 5 items
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section><section class="card" data-proposal="sheet-up"><div class="card-head"><span class="idx">03</span><span class="card-title">New task comes up as a sheet</span><span class="tag">overlay.sheet</span></div><p class="why">The sheet is the nearest surface, so it travels the least and the barrier holds the screen behind it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>overlay.sheet</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>240 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// sheet-up - medium
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only, no travel, no scale. With no reduced duration in the spec this card lands in its final state at once; give it reduced.duration to preview the fade itself.</p></article></div></section><section class="group" data-group="Overlays"><div class="group-head"><label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group"><span class="group-name">Overlays</span></label><span class="count" data-group-count><b>0</b> / 2 chosen</span></div><div class="grid"><article class="card" data-proposal="sheet-up" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">03</span></label><span class="card-title">New task comes up as a sheet</span><span class="tag">overlay.sheet</span></div><p class="why">The sheet is the nearest surface, so it travels the least and the barrier holds the screen behind it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>overlay.sheet</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>240 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// sheet-up - medium
 const Duration enter = Duration(milliseconds: 600);
 const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
 const double rise = 240; // Offset(0, 240) -&gt; Offset.zero
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="dialog-in"><div class="card-head"><span class="idx">04</span><span class="card-title">Deleting asks in a dialog</span><span class="tag">overlay.dialog</span></div><p class="why">A scale from 0.92 plus a 16 px rise, with the barrier fading under it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>overlay.dialog</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outBack · Curves.easeOutBack · Cubic(0.175, 0.885, 0.32, 1.275)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Scale</dt><dd>0.92 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// dialog-in - medium
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></article><article class="card" data-proposal="dialog-in" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">04</span></label><span class="card-title">Deleting asks in a dialog</span><span class="tag">overlay.dialog</span></div><p class="why">A scale from 0.92 plus a 16 px rise, with the barrier fading under it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>overlay.dialog</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outBack · Curves.easeOutBack · Cubic(0.175, 0.885, 0.32, 1.275)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Scale</dt><dd>0.92 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// dialog-in - medium
 const Duration enter = Duration(milliseconds: 600);
 const Curve enterCurve = Curves.easeOutBack; // Cubic(0.175, 0.885, 0.32, 1.275)
 const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
 const double scaleFrom = 0.92; // -&gt; 1
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section><section class="card" data-proposal="photo-in"><div class="card-head"><span class="idx">05</span><span class="card-title">The attachment fades in once decoded</span><span class="tag">media.image-fade</span></div><p class="why">The placeholder holds the space, so nothing jumps when the image arrives.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>media.image-fade</b> · medium · cost A</dd><dt>Duration</dt><dd><b>220 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>220 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// photo-in - medium
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only, no travel, no scale. With no reduced duration in the spec this card lands in its final state at once; give it reduced.duration to preview the fade itself.</p></article></div></section><section class="group" data-group="Media"><div class="group-head"><label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group"><span class="group-name">Media</span></label><span class="count" data-group-count><b>0</b> / 1 chosen</span></div><div class="grid"><article class="card" data-proposal="photo-in" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">05</span></label><span class="card-title">The attachment fades in once decoded</span><span class="tag">media.image-fade</span></div><p class="why">The placeholder holds the space, so nothing jumps when the image arrives.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>media.image-fade</b> · medium · cost A</dd><dt>Duration</dt><dd><b>220 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>220 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// photo-in - medium
 const Duration enter = Duration(milliseconds: 220);
 const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="brand-in"><div class="card-head"><span class="idx">06</span><span class="card-title">The mark, then the title</span><span class="tag">splash.staged</span></div><p class="why">Two stages on one timeline: the mark settles, the title follows it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>splash.staged</b> · medium · cost B, hero</dd><dt>Duration</dt><dd><b>1400 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>8 px rise</dd><dt>Scale</dt><dd>0.9 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>220 ms</b> between items, max 3 (2 items, 220 ms spread)</dd><dt>Total</dt><dd>1620 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// brand-in - medium
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></article></div></section><section class="group" data-group="Brand"><div class="group-head"><label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group"><span class="group-name">Brand</span></label><span class="count" data-group-count><b>0</b> / 1 chosen</span></div><div class="grid"><article class="card" data-proposal="brand-in" data-mode="medium"><div class="card-head"><label class="pick"><input type="checkbox" data-card-check aria-label="Choose this motion"><span class="idx">06</span></label><span class="card-title">The mark, then the title</span><span class="tag">splash.staged</span></div><p class="why">Two stages on one timeline: the mark settles, the title follows it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums" data-nums><dt>Row</dt><dd><b>splash.staged</b> · medium · cost B, hero</dd><dt>Duration</dt><dd><b>1400 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>8 px rise</dd><dt>Scale</dt><dd>0.9 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>220 ms</b> between items, max 3 (2 items, 220 ms spread)</dd><dt>Total</dt><dd>1620 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre data-dart>// brand-in - medium
 const Duration enter = Duration(milliseconds: 1400);
 const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
 const double rise = 8; // Offset(0, 8) -&gt; Offset.zero
 const double scaleFrom = 0.9; // -&gt; 1
 const Duration stagger = Duration(milliseconds: 220); // max 3 items
 // gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
-//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section>
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><div class="seg" role="group" aria-label="This card's pace"><button type="button" data-mode="calm" aria-pressed="false" disabled title="">Calm</button><button type="button" data-mode="medium" aria-pressed="true" disabled title="">Medium</button><button type="button" data-mode="bold" aria-pressed="false" disabled title="">Bold</button></div><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only, no travel, no scale. With no reduced duration in the spec this card lands in its final state at once; give it reduced.duration to preview the fade itself.</p></article></div></section>
 </main>
 
 <footer class="page">
   Every frame is drawn with this project's own colours, type and radii, and every number under a
-  frame is the value that goes into the Dart code: a cubic curve here is Flutter's <code>Cubic</code>
-  with the same four numbers, and a spring is solved with the same <code>SpringDescription</code>.
-  This file makes no network requests, so it opens anywhere, offline.
+  frame is the value that goes into the Dart code: a cubic here is Flutter's <code>Cubic</code> with
+  the same four control points, and a spring is solved from the same <code>SpringDescription</code>.
+  A card's own mode decides its numbers, so two cards can be compared across paces. This file makes
+  no network requests, so it opens anywhere, offline.
 </footer>
 
-<script type="application/json" id="spec">{"screen":"Tasks list","frame":{"width":412,"height":915},"proposals":[{"id":"arrives","name":"The screen arrives from the right","targets":["screen"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":1100},"exit":null,"reduced":null},{"id":"rows-in","name":"The tasks land in reading order","targets":["row1","row2","row3"],"motion":{"duration":450,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":35,"staggerMax":5,"holdMs":900},"exit":null,"reduced":null},{"id":"sheet-up","name":"New task comes up as a sheet","targets":["sheet"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"y":240.0,"opacity":0.0},"to":{"y":0.0,"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"dialog-in","name":"Deleting asks in a dialog","targets":["sheet"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutBack","points":[0.175,0.885,0.32,1.275]},"from":{"opacity":0.0,"scale":0.92,"y":16.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"photo-in","name":"The attachment fades in once decoded","targets":["photo"],"motion":{"duration":220,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0},"to":{"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":800},"exit":null,"reduced":null},{"id":"brand-in","name":"The mark, then the title","targets":["logo","wordmark"],"motion":{"duration":1400,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"scale":0.9,"y":8.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":220,"staggerMax":3,"holdMs":900},"exit":null,"reduced":null}]}</script>
+<aside class="summary" aria-label="What you chose">
+  <div class="summary-in">
+    <div class="summary-head">
+      <span class="kicker">Chosen</span>
+      <span class="count" id="summary-count"><b>0</b> chosen</span>
+      <div class="summary-actions">
+        <button id="copy" type="button">Copy</button>
+        <button id="select-text" type="button">Select the text</button>
+      </div>
+    </div>
+    <div class="summary-body" id="summary-body"></div>
+    <textarea id="summary-text" readonly rows="5" spellcheck="false"
+              aria-label="What you chose, as text"></textarea>
+    <p id="copy-note"></p>
+  </div>
+</aside>
+
+<script type="application/json" id="spec">{"screen":"Tasks list","theme":"light","defaultMode":"medium","frame":{"width":412,"height":915},"proposals":[{"id":"arrives","name":"The screen arrives from the right","row":"nav.push","group":"Navigation","mode":"medium","targets":["screen"],"modes":{"calm":{"duration":250,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>nav.push<\/b> \u00b7 calm \u00b7 cost A"],["Duration","<b>250 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","16 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","250 ms"]],"dart":"// arrives - calm\nconst Duration enter = Duration(milliseconds: 250);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"medium":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>nav.push<\/b> \u00b7 medium \u00b7 cost A"],["Duration","<b>600 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","16 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","600 ms"]],"dart":"// arrives - medium\nconst Duration enter = Duration(milliseconds: 600);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":950,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>nav.push<\/b> \u00b7 bold \u00b7 cost A"],["Duration","<b>950 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","16 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","950 ms"]],"dart":"// arrives - bold\nconst Duration enter = Duration(milliseconds: 950);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":1100},"exit":null,"reduced":null},{"id":"rows-in","name":"The tasks land in reading order","row":"list.stagger","group":"Lists","mode":"medium","targets":["row1","row2","row3"],"modes":{"calm":{"unavailable":"row: row 'list.stagger' changes state without animating in calm mode (there is nothing to watch; drop it from the preview)"},"medium":{"duration":450,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>list.stagger<\/b> \u00b7 medium \u00b7 cost A"],["Duration","<b>450 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","16 px rise"],["Opacity","0 to 1"],["Stagger","<b>35 ms<\/b> between items, max 5 (3 items, 70 ms spread)"],["Total","520 ms"]],"dart":"// rows-in - medium\nconst Duration enter = Duration(milliseconds: 450);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\nconst Duration stagger = Duration(milliseconds: 35); // max 5 items\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":700,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>list.stagger<\/b> \u00b7 bold \u00b7 cost A"],["Duration","<b>700 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","16 px rise"],["Opacity","0 to 1"],["Stagger","<b>35 ms<\/b> between items, max 5 (3 items, 70 ms spread)"],["Total","770 ms"]],"dart":"// rows-in - bold\nconst Duration enter = Duration(milliseconds: 700);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\nconst Duration stagger = Duration(milliseconds: 35); // max 5 items\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":35,"staggerMax":5,"holdMs":900},"exit":null,"reduced":null},{"id":"sheet-up","name":"New task comes up as a sheet","row":"overlay.sheet","group":"Overlays","mode":"medium","targets":["sheet"],"modes":{"calm":{"duration":260,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>overlay.sheet<\/b> \u00b7 calm \u00b7 cost A"],["Duration","<b>260 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","240 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","260 ms"]],"dart":"// sheet-up - calm\nconst Duration enter = Duration(milliseconds: 260);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 240; // Offset(0, 240) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"medium":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>overlay.sheet<\/b> \u00b7 medium \u00b7 cost A"],["Duration","<b>600 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","240 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","600 ms"]],"dart":"// sheet-up - medium\nconst Duration enter = Duration(milliseconds: 600);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 240; // Offset(0, 240) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":950,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>overlay.sheet<\/b> \u00b7 bold \u00b7 cost A"],["Duration","<b>950 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","240 px rise"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","950 ms"]],"dart":"// sheet-up - bold\nconst Duration enter = Duration(milliseconds: 950);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 240; // Offset(0, 240) -> Offset.zero\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"y":240.0,"opacity":0.0},"to":{"y":0.0,"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"dialog-in","name":"Deleting asks in a dialog","row":"overlay.dialog","group":"Overlays","mode":"medium","targets":["sheet"],"modes":{"calm":{"duration":250,"curve":{"kind":"cubic","name":"easeOutBack","points":[0.175,0.885,0.32,1.275]},"curveLabel":"outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)","numbers":[["Row","<b>overlay.dialog<\/b> \u00b7 calm \u00b7 cost A"],["Duration","<b>250 ms<\/b>"],["Curve","outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)"],["Travel","16 px rise"],["Scale","0.92 to 1"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","250 ms"]],"dart":"// dialog-in - calm\nconst Duration enter = Duration(milliseconds: 250);\nconst Curve enterCurve = Curves.easeOutBack; // Cubic(0.175, 0.885, 0.32, 1.275)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\nconst double scaleFrom = 0.92; // -> 1\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"medium":{"duration":600,"curve":{"kind":"cubic","name":"easeOutBack","points":[0.175,0.885,0.32,1.275]},"curveLabel":"outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)","numbers":[["Row","<b>overlay.dialog<\/b> \u00b7 medium \u00b7 cost A"],["Duration","<b>600 ms<\/b>"],["Curve","outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)"],["Travel","16 px rise"],["Scale","0.92 to 1"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","600 ms"]],"dart":"// dialog-in - medium\nconst Duration enter = Duration(milliseconds: 600);\nconst Curve enterCurve = Curves.easeOutBack; // Cubic(0.175, 0.885, 0.32, 1.275)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\nconst double scaleFrom = 0.92; // -> 1\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":950,"curve":{"kind":"cubic","name":"easeOutBack","points":[0.175,0.885,0.32,1.275]},"curveLabel":"outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)","numbers":[["Row","<b>overlay.dialog<\/b> \u00b7 bold \u00b7 cost A"],["Duration","<b>950 ms<\/b>"],["Curve","outBack \u00b7 Curves.easeOutBack \u00b7 Cubic(0.175, 0.885, 0.32, 1.275)"],["Travel","16 px rise"],["Scale","0.92 to 1"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","950 ms"]],"dart":"// dialog-in - bold\nconst Duration enter = Duration(milliseconds: 950);\nconst Curve enterCurve = Curves.easeOutBack; // Cubic(0.175, 0.885, 0.32, 1.275)\nconst double rise = 16; // Offset(0, 16) -> Offset.zero\nconst double scaleFrom = 0.92; // -> 1\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"opacity":0.0,"scale":0.92,"y":16.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"photo-in","name":"The attachment fades in once decoded","row":"media.image-fade","group":"Media","mode":"medium","targets":["photo"],"modes":{"calm":{"duration":150,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>media.image-fade<\/b> \u00b7 calm \u00b7 cost A"],["Duration","<b>150 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","150 ms"]],"dart":"// photo-in - calm\nconst Duration enter = Duration(milliseconds: 150);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"medium":{"duration":220,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>media.image-fade<\/b> \u00b7 medium \u00b7 cost A"],["Duration","<b>220 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","220 ms"]],"dart":"// photo-in - medium\nconst Duration enter = Duration(milliseconds: 220);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":300,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>media.image-fade<\/b> \u00b7 bold \u00b7 cost A"],["Duration","<b>300 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Opacity","0 to 1"],["Stagger","none, one element"],["Total","300 ms"]],"dart":"// photo-in - bold\nconst Duration enter = Duration(milliseconds: 300);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"opacity":0.0},"to":{"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":800},"exit":null,"reduced":null},{"id":"brand-in","name":"The mark, then the title","row":"splash.staged","group":"Brand","mode":"medium","targets":["logo","wordmark"],"modes":{"calm":{"duration":900,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>splash.staged<\/b> \u00b7 calm \u00b7 cost B, hero"],["Duration","<b>900 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","8 px rise"],["Scale","0.9 to 1"],["Opacity","0 to 1"],["Stagger","<b>220 ms<\/b> between items, max 3 (2 items, 220 ms spread)"],["Total","1120 ms"]],"dart":"// brand-in - calm\nconst Duration enter = Duration(milliseconds: 900);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 8; // Offset(0, 8) -> Offset.zero\nconst double scaleFrom = 0.9; // -> 1\nconst Duration stagger = Duration(milliseconds: 220); // max 3 items\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"medium":{"duration":1400,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>splash.staged<\/b> \u00b7 medium \u00b7 cost B, hero"],["Duration","<b>1400 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","8 px rise"],["Scale","0.9 to 1"],["Opacity","0 to 1"],["Stagger","<b>220 ms<\/b> between items, max 3 (2 items, 220 ms spread)"],["Total","1620 ms"]],"dart":"// brand-in - medium\nconst Duration enter = Duration(milliseconds: 1400);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 8; // Offset(0, 8) -> Offset.zero\nconst double scaleFrom = 0.9; // -> 1\nconst Duration stagger = Duration(milliseconds: 220); // max 3 items\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"},"bold":{"duration":1900,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"curveLabel":"outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)","numbers":[["Row","<b>splash.staged<\/b> \u00b7 bold \u00b7 cost B, hero"],["Duration","<b>1900 ms<\/b>"],["Curve","outCubic \u00b7 Curves.easeOutCubic \u00b7 Cubic(0.215, 0.61, 0.355, 1)"],["Travel","8 px rise"],["Scale","0.9 to 1"],["Opacity","0 to 1"],["Stagger","<b>220 ms<\/b> between items, max 3 (2 items, 220 ms spread)"],["Total","2120 ms"]],"dart":"// brand-in - bold\nconst Duration enter = Duration(milliseconds: 1900);\nconst Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)\nconst double rise = 8; // Offset(0, 8) -> Offset.zero\nconst double scaleFrom = 0.9; // -> 1\nconst Duration stagger = Duration(milliseconds: 220); // max 3 items\n// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false\n//       -> jump to the end state, no movement"}},"motion":{"from":{"opacity":0.0,"scale":0.9,"y":8.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":220,"staggerMax":3,"holdMs":900},"exit":null,"reduced":null}]}</script>
 <script>
+/* The preview engine. One file, no imports, no network: it reads the spec the
+   builder wrote into the page and drives everything from it.
+
+   The page always starts with full motion. It deliberately does NOT read
+   prefers-reduced-motion: this is a preview of motion, and a reviewer whose OS
+   has animation off still has to be able to see what he is choosing. The
+   Reduced motion control is a manual, preview-only toggle, and the skill's
+   implementation guidance still gates every animation on the platform setting. */
 (function () {
   "use strict";
   var spec = JSON.parse(document.getElementById("spec").textContent);
+  var MODES = ["calm", "medium", "bold"];
 
-  // -- solvers (the test suite extracts this block verbatim and checks it against
-  //    the Python solver, so the page and the script cannot drift apart) --
-  // ---- cubic-bezier: Flutter's Cubic(x1, y1, x2, y2) ----
-  // Flutter bisects the x polynomial to find the parameter for a given time
-  // fraction, then evaluates y at that parameter. This does the same, to 1e-6.
+  // -- solvers ------------------------------------------------------------
+  /* ---- Flutter's Cubic(x1, y1, x2, y2): bisect x, read y ---- */
   function bezier(a, b, u) {
     var m = 1 - u;
     return 3 * a * m * m * u + 3 * b * m * u * u + u * u * u;
@@ -258,13 +309,11 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
     };
   }
 
-  // ---- spring: Flutter's SpringSimulation, same three parameters ----
-  // Analytic solution of the damped oscillator, start 0 -> end 1, velocity 0.
+  /* ---- Flutter's SpringSimulation, same three parameters ---- */
   function spring(s) {
     var m = s.mass, k = s.stiffness, c = s.damping;
     var cmk = c * c - 4 * m * k;
-    var distance = -1;            // start - end
-    var velocity = 0;
+    var distance = -1, velocity = 0;
     if (Math.abs(cmk) < 1e-9) {
       var r0 = -c / (2 * m), c1 = distance, c2 = velocity - r0 * distance;
       return function (t) { return 1 + (c1 + c2 * t) * Math.exp(r0 * t); };
@@ -283,80 +332,109 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
     };
   }
 
-  // -- end solvers --
-
   function curveFor(curve) {
     if (!curve) return function (t) { return t; };
     if (curve.kind === "spring") return spring(curve);
     return cubic(curve.points);
   }
 
+  // -- end solvers --
   var clamp = function (v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); };
-
-  // An empty state means "not stated", so fall back to the other end of the move.
   var pick = function (a, b) { return (a && Object.keys(a).length) ? a : b; };
+  var $ = function (sel, root) { return root.querySelector(sel); };
+  var $$ = function (sel, root) {
+    return Array.prototype.slice.call(root.querySelectorAll(sel));
+  };
 
-  function Cards() {
-    var nodes = document.querySelectorAll(".card");
-    var cards = [];
-    for (var i = 0; i < nodes.length; i++) cards.push(new Card(nodes[i], spec.proposals[i]));
-    return cards;
-  }
-
+  /* ---------------------------------------------------------------- a card */
   function Card(root, proposal) {
     this.root = root;
     this.p = proposal;
+    this.mode = proposal.mode;
     this.speed = 1;
     this.reduced = false;
-    this.t0 = 0;
+    this.chosen = false;
     this.raf = null;
+    this.t0 = null;
     this.targets = [];
     for (var i = 0; i < proposal.targets.length; i++) {
-      var el = root.querySelector('[data-mid="' + proposal.targets[i] + '"]');
+      var el = $("[data-mid='" + proposal.targets[i] + "']", root);
       if (el) this.targets.push(el);
     }
-    this.enterCurve = curveFor(proposal.motion.curve);
-    this.exitCurve = proposal.exit ? curveFor(proposal.exit.curve) : this.enterCurve;
     this.bind();
-    this.play();
+    this.setMode(proposal.mode, true);
   }
+
+  Card.prototype.payload = function () { return this.p.modes[this.mode] || null; };
+
+  Card.prototype.line = function () {
+    var payload = this.payload() || {};
+    if (payload.unavailable || !payload.duration) {
+      return this.p.row + " | " + this.mode + " | not used in this mode - " + this.p.name;
+    }
+    return this.p.row + " | " + this.mode + " | " + payload.duration + " ms | " +
+           payload.curveLabel + " - " + this.p.name;
+  };
 
   Card.prototype.bind = function () {
     var self = this;
-    var replay = this.root.querySelector("[data-act='replay']");
+    $$("[data-mode]", this.root).forEach(function (b) {
+      b.addEventListener("click", function () { self.setMode(b.getAttribute("data-mode")); });
+    });
+    var replay = $("[data-act='replay']", this.root);
     if (replay) replay.addEventListener("click", function () { self.play(); });
-    var segs = this.root.querySelectorAll("[data-speed]");
-    for (var i = 0; i < segs.length; i++) {
-      (function (b) {
-        b.addEventListener("click", function () {
-          self.speed = parseFloat(b.getAttribute("data-speed"));
-          var all = self.root.querySelectorAll("[data-speed]");
-          for (var j = 0; j < all.length; j++) {
-            all[j].setAttribute("aria-pressed", all[j] === b ? "true" : "false");
-          }
-          self.play();
+    $$("[data-speed]", this.root).forEach(function (b) {
+      b.addEventListener("click", function () {
+        self.speed = parseFloat(b.getAttribute("data-speed"));
+        $$("[data-speed]", self.root).forEach(function (o) {
+          o.setAttribute("aria-pressed", o === b ? "true" : "false");
         });
-      })(segs[i]);
-    }
-    var red = this.root.querySelector("[data-act='reduced']");
+        self.play();
+      });
+    });
+    var red = $("[data-act='reduced']", this.root);
     if (red) red.addEventListener("click", function () { self.setReduced(!self.reduced); });
+    var check = $("[data-card-check]", this.root);
+    if (check) check.addEventListener("change", function () { self.setChosen(check.checked); });
+  };
+
+  Card.prototype.setChosen = function (on) {
+    this.chosen = on;
+    this.root.classList.toggle("chosen", on);
+    var check = $("[data-card-check]", this.root);
+    if (check && check.checked !== on) check.checked = on;
+    App.refreshSummary();
+  };
+
+  Card.prototype.setMode = function (mode, silent) {
+    var payload = this.p.modes[mode];
+    if (!payload) return false;
+    this.mode = mode;
+    this.root.setAttribute("data-mode", mode);
+    $$("[data-mode]", this.root).forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === mode ? "true" : "false");
+    });
+    var nums = $("[data-nums]", this.root);
+    if (nums) {
+      nums.innerHTML = payload.numbers.map(function (row) {
+        return "<dt>" + row[0] + "</dt><dd>" + row[1] + "</dd>";
+      }).join("");
+    }
+    var dart = $("[data-dart]", this.root);
+    if (dart) dart.textContent = payload.dart;
+    this.curve = curveFor(payload.curve);
+    this.duration = payload.duration;
+    if (!silent) this.play();
+    App.refreshSummary();
+    return true;
   };
 
   Card.prototype.setReduced = function (on) {
     this.reduced = on;
     this.root.classList.toggle("reduced", on);
-    var red = this.root.querySelector("[data-act='reduced']");
+    var red = $("[data-act='reduced']", this.root);
     if (red) red.setAttribute("aria-pressed", on ? "true" : "false");
     this.play();
-  };
-
-  // The state a user who disabled animation arrives at: no movement at all.
-  Card.prototype.settle = function () {
-    var m = this.p.motion;
-    var to = m.to || {};
-    for (var i = 0; i < this.targets.length; i++) {
-      this.apply(this.targets[i], to);
-    }
   };
 
   Card.prototype.apply = function (el, state) {
@@ -368,12 +446,11 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
   };
 
   Card.prototype.mix = function (from, to, p) {
-    var out = {};
-    var keys = ["y", "x", "scale", "opacity"];
+    var out = {}, keys = ["y", "x", "scale", "opacity"];
     for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var a = from[k] === undefined ? (k === "scale" || k === "opacity" ? 1 : 0) : from[k];
-      var b = to[k] === undefined ? (k === "scale" || k === "opacity" ? 1 : 0) : to[k];
+      var k = keys[i], dflt = (k === "scale" || k === "opacity") ? 1 : 0;
+      var a = from[k] === undefined ? dflt : from[k];
+      var b = to[k] === undefined ? dflt : to[k];
       out[k] = a + (b - a) * p;
     }
     return out;
@@ -381,16 +458,34 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
 
   Card.prototype.timeline = function () {
     var m = this.p.motion;
-    var stagger = m.stagger || 0;
-    var spread = Math.min(this.targets.length - 1, (m.staggerMax || 1) - 1) * stagger;
+    var spread = Math.min(this.targets.length - 1, (m.staggerMax || 1) - 1) * (m.stagger || 0);
     if (spread < 0) spread = 0;
-    var phases = [{ name: "enter", dur: m.duration + spread, spread: spread, stagger: stagger }];
+    var phases = [{ name: "enter", dur: this.duration + spread, stagger: m.stagger || 0 }];
     phases.push({ name: "hold", dur: m.holdMs });
     if (this.p.exit) {
-      phases.push({ name: "exit", dur: this.p.exit.duration, spread: 0, stagger: 0 });
+      phases.push({ name: "exit", dur: this.p.exit.duration });
       phases.push({ name: "hold", dur: m.holdMs });
     }
     return phases;
+  };
+
+  Card.prototype.play = function () {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = null;
+    if (this.reduced) { this.playReduced(); return; }
+    if (!this.duration) { this.settle(); return; }
+    var self = this;
+    this.phases = this.timeline();
+    this.total = 0;
+    for (var i = 0; i < this.phases.length; i++) this.total += this.phases[i].dur;
+    if (this.total <= 0) this.total = 1;
+    this.t0 = null;
+    var step = function (now) {
+      if (self.t0 === null) self.t0 = now;
+      self.render(((now - self.t0) * self.speed) % self.total);
+      self.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
   };
 
   Card.prototype.playReduced = function () {
@@ -398,8 +493,7 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
     var dur = r.duration || 0;
     var to = this.p.motion.to || {};
     if (!dur) { this.settle(); return; }
-    var self = this;
-    var t0 = null;
+    var self = this, t0 = null;
     var step = function (now) {
       if (t0 === null) t0 = now;
       var p = clamp((now - t0) / (dur / self.speed), 0, 1);
@@ -413,23 +507,9 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
     this.raf = requestAnimationFrame(step);
   };
 
-  Card.prototype.play = function () {
-    if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = null;
-    if (this.reduced) { this.playReduced(); return; }
-    var self = this;
-    this.phases = this.timeline();
-    this.total = 0;
-    for (var i = 0; i < this.phases.length; i++) this.total += this.phases[i].dur;
-    if (this.total <= 0) this.total = 1;
-    this.t0 = null;
-    var step = function (now) {
-      if (self.t0 === null) self.t0 = now;
-      var elapsed = (now - self.t0) * self.speed;
-      self.render(elapsed % self.total);
-      self.raf = requestAnimationFrame(step);
-    };
-    this.raf = requestAnimationFrame(step);
+  Card.prototype.settle = function () {
+    var to = this.p.motion.to || {};
+    for (var i = 0; i < this.targets.length; i++) this.apply(this.targets[i], to);
   };
 
   Card.prototype.render = function (t) {
@@ -441,32 +521,174 @@ const Duration stagger = Duration(milliseconds: 220); // max 3 items
     }
     var local = t - at;
     var from = m.from || {}, to = m.to || {};
-    var n = this.targets.length;
-    for (var j = 0; j < n; j++) {
+    for (var j = 0; j < this.targets.length; j++) {
       var el = this.targets[j];
       if (phase.name === "enter") {
         var delay = Math.min(j, (m.staggerMax || 1) - 1) * phase.stagger;
-        var p = clamp((local - delay) / m.duration, 0, 1);
-        this.apply(el, this.mix(from, to, this.enterCurve(p)));
+        var p = clamp((local - delay) / this.duration, 0, 1);
+        this.apply(el, this.mix(from, to, this.curve(p)));
       } else if (phase.name === "exit") {
         var ex = this.p.exit;
-        var efrom = pick(ex.from, to);
-        var eto = pick(ex.to, from);
         var q = clamp(local / ex.duration, 0, 1);
-        this.apply(el, this.mix(efrom, eto, this.exitCurve(q)));
+        this.apply(el, this.mix(pick(ex.from, to), pick(ex.to, from), curveFor(ex.curve)(q)));
       } else {
         this.apply(el, to);
       }
     }
   };
 
-  var cards = Cards();
+  /* ---------------------------------------------------------------- the page */
+  var App = {
+    cards: [],
+    groups: [],
 
-  var all = document.getElementById("replay-all");
-  if (all) all.addEventListener("click", function () {
-    for (var i = 0; i < cards.length; i++) cards[i].play();
-  });
+    start: function () {
+      var self = this;
+      var byId = {};
+      spec.proposals.forEach(function (p) { byId[p.id] = p; });
+      this.cards = $$(".card", document).map(function (root) {
+        return new Card(root, byId[root.getAttribute("data-proposal")]);
+      });
+      this.groups = $$(".group", document).map(function (root) {
+        var ids = $$(".card", root).map(function (c) { return c.getAttribute("data-proposal"); });
+        return { root: root, ids: ids, name: root.getAttribute("data-group") };
+      });
+      this.groups.forEach(function (g) {
+        var box = $("[data-group-check]", g.root);
+        if (box) {
+          box.addEventListener("change", function () {
+            var on = box.checked;
+            self.cards.forEach(function (c) {
+              if (g.ids.indexOf(c.p.id) >= 0) c.setChosen(on);
+            });
+          });
+        }
+      });
+      var all = document.getElementById("replay-all");
+      if (all) all.addEventListener("click", function () {
+        self.cards.forEach(function (c) { c.play(); });
+      });
+      $$("[data-global-mode]", document).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var mode = b.getAttribute("data-global-mode");
+          $$("[data-global-mode]", document).forEach(function (o) {
+            o.setAttribute("aria-pressed", o === b ? "true" : "false");
+          });
+          self.cards.forEach(function (c) { c.setMode(mode); });
+        });
+      });
+      var redAll = document.getElementById("reduced-all");
+      if (redAll) redAll.addEventListener("click", function () {
+        var on = redAll.getAttribute("aria-pressed") !== "true";
+        redAll.setAttribute("aria-pressed", on ? "true" : "false");
+        self.cards.forEach(function (c) { c.setReduced(on); });
+      });
+      var copy = document.getElementById("copy");
+      if (copy) copy.addEventListener("click", function () { self.copy(); });
+      var sel = document.getElementById("select-text");
+      if (sel) sel.addEventListener("click", function () { self.showText(); });
+      this.refreshSummary();
+      this.cards.forEach(function (c, i) {
+        window.setTimeout(function () { c.play(); }, i * 90);
+      });
+    },
+
+    chosenCards: function () {
+      return this.cards.filter(function (c) { return c.chosen; });
+    },
+
+    summaryText: function () {
+      var chosen = this.chosenCards();
+      var lines = ["Chosen motions - " + spec.screen + " (default " + spec.defaultMode +
+                   ", " + spec.theme + ")"];
+      if (!chosen.length) {
+        lines.push("Nothing chosen yet.");
+        return lines.join("\n");
+      }
+      var byGroup = {};
+      chosen.forEach(function (c) {
+        (byGroup[c.p.group] = byGroup[c.p.group] || []).push(c);
+      });
+      Object.keys(byGroup).forEach(function (name) {
+        lines.push("");
+        lines.push(name);
+        byGroup[name].forEach(function (c) { lines.push("  " + c.line()); });
+      });
+      lines.push("");
+      lines.push(chosen.length + " of " + this.cards.length + " chosen");
+      return lines.join("\n");
+    },
+
+    refreshSummary: function () {
+      this.groups.forEach(function (g) {
+        var chosen = g.ids.filter(function (id) {
+          var card = App.cards.filter(function (c) { return c.p.id === id; })[0];
+          return card && card.chosen;
+        }).length;
+        var box = $("[data-group-count]", g.root);
+        if (box) box.innerHTML = "<b>" + chosen + "</b> / " + g.ids.length + " chosen";
+        var check = $("[data-group-check]", g.root);
+        if (check) {
+          check.checked = chosen === g.ids.length && chosen > 0;
+          check.indeterminate = chosen > 0 && chosen < g.ids.length;
+        }
+      });
+      var body = document.getElementById("summary-body");
+      var count = document.getElementById("summary-count");
+      var chosen = this.chosenCards();
+      if (count) count.innerHTML = "<b>" + chosen.length + "</b> chosen";
+      if (!body) return;
+      if (!chosen.length) {
+        body.innerHTML = '<span class="empty">Tick a card to add it to what you are asking for.</span>';
+        return;
+      }
+      var out = [];
+      var byGroup = {};
+      chosen.forEach(function (c) { (byGroup[c.p.group] = byGroup[c.p.group] || []).push(c); });
+      Object.keys(byGroup).forEach(function (name) {
+        out.push('<span class="grp">' + name + "</span>");
+        byGroup[name].forEach(function (c) { out.push("  " + c.line()); });
+      });
+      body.innerHTML = out.join("\n");
+    },
+
+    showText: function () {
+      var ta = document.getElementById("summary-text");
+      if (!ta) return;
+      ta.value = this.summaryText();
+      ta.classList.add("show");
+      document.querySelector(".summary").classList.add("as-text");
+      ta.focus();
+      ta.select();
+      var note = document.getElementById("copy-note");
+      if (note) note.textContent = "The text is selected: copy it yourself with Ctrl/Cmd+C.";
+    },
+
+    copy: function () {
+      var self = this;
+      var text = this.summaryText();
+      var note = document.getElementById("copy-note");
+      var done = function (ok) {
+        if (ok) {
+          document.querySelector(".summary").classList.remove("as-text");
+          if (note) note.textContent = "Copied. Paste it back in the chat.";
+        } else {
+          self.showText();
+        }
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); },
+                                                 function () { done(false); });
+      } else {
+        done(false);
+      }
+    }
+  };
+
+  window.__preview = App;
+  App.start();
 })();
+
 </script>
 </body>
 </html>

@@ -42,6 +42,7 @@ def _parse_motion(problems, path, raw, targets, row=None, mode="medium"):
                            "\"to\": {\"opacity\": 1, \"y\": 0}}")
     motion = {
         "row": row["id"] if row else None,
+        "row_data": row,
         "row_target": row["target"] if row else None,
         "row_cost": row["cost"] if row else None,
         "row_tier": row["tier"] if row else None,

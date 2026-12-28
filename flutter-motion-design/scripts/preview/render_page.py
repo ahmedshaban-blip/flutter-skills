@@ -1,101 +1,59 @@
-"""The page around the frames."""
+"""The page around the cards: groups, the summary panel, and the payload."""
 import json
-from .numbers import dart_snippet, motion_numbers
-from .paths import TEMPLATE
-from .render_blocks import _e, render_scene
+
+from .modes import mode_payloads, wire_curve
+from .paths import CSS, JS, TEMPLATE
+from .render_blocks import _e
+from .render_card import render_card
 
 
-def render_card(index, prop, screen):
-    rows = "".join("<dt>%s</dt><dd>%s</dd>" % (label, value)
-                   for label, value in motion_numbers(prop))
-    side = ""
-    if (prop["motion"] or {}).get("side_note"):
-        side = '<p class="side">%s</p>' % _e(prop["motion"]["side_note"])
-    warnings = ""
-    motion = prop["motion"]
-    if motion and motion.get("warnings"):
-        warnings = ('<p class="warn">%s</p>'
-                    % "<br>".join(_e(w) for w in motion["warnings"]))
-    why = '<p class="why">%s</p>' % _e(prop["why"]) if prop.get("why") else ""
-    interaction = prop.get("interaction") or (prop["motion"] or {}).get("row") or prop["mode"]
-    reduced_note = ("Reduced motion: the screen arrives in its final state with no movement, "
-                    "so nothing here is lost when someone turns animation off.")
-    if prop.get("reduced") and prop["reduced"]["duration"]:
-        reduced_note = ("Reduced motion: one %d ms fade to the final state, no travel and no "
-                        "scale." % prop["reduced"]["duration"])
-    kind = (prop["motion"] or {}).get("reduced_kind")
-    if kind == "fade":
-        reduced_note = ("Reduced motion, as the catalogue says for this row: a fade only. "
-                        "The 120 ms fade under this card is that fade.")
-    elif kind == "none":
-        reduced_note = ("Reduced motion: nothing changes for this row. The catalogue marks it safe "
-                        "as it is: no travel, no flashing, nothing a user has to opt out of.")
-    elif kind == "instant":
-        reduced_note = ("Reduced motion, as the catalogue says for this row: instant. The change "
-                        "lands in one frame with no movement.")
-    return (
-        '<section class="card" data-proposal="%s">'
-        '<div class="card-head"><span class="idx">%02d</span>'
-        '<span class="card-title">%s</span><span class="tag">%s</span></div>'
-        '%s%s'
-        '<div class="stage"><div class="slot">%s</div></div>'
-        '<dl class="nums">%s</dl>%s'
-        '<details class="dart"><summary>Dart, exactly these values</summary>'
-        '<pre>%s</pre></details>'
-        '<div class="controls">'
-        '<button type="button" data-act="replay">Replay</button>'
-        '<div class="seg" role="group" aria-label="Speed">'
-        '<button type="button" data-speed="1" aria-pressed="true">1x</button>'
-        '<button type="button" data-speed="0.5" aria-pressed="false">0.5x</button>'
-        '<button type="button" data-speed="0.25" aria-pressed="false">0.25x</button>'
-        '</div>'
-        '<button type="button" class="toggle" data-act="reduced" aria-pressed="false">'
-        'Reduced motion</button>'
-        '</div>'
-        '<p class="note">%s</p>'
-        '</section>'
-        % (_e(prop["id"]), index + 1, _e(prop["name"]), _e(interaction), why, side,
-           render_scene(screen), rows, warnings, _e(dart_snippet(prop)), _e(reduced_note))
-    )
+def group_cards(spec):
+    """Cards in the order the spec asked for, grouped by the area they belong to."""
+    order, names = [], {}
+    for index, prop in enumerate(spec["proposals"]):
+        name = prop.get("group") or "Proposals"
+        if name not in names:
+            names[name] = {"name": name, "order": prop.get("order", index), "props": []}
+            order.append(name)
+        names[name]["props"].append((index, prop))
+    groups = [names[n] for n in order]
+    groups.sort(key=lambda g: (g["order"], g["name"]))
+    return groups
+
+
+def render_groups(spec, screen):
+    out = []
+    for group in group_cards(spec):
+        cards = "".join(render_card(index, prop, screen) for index, prop in group["props"])
+        out.append(
+            '<section class="group" data-group="%s">'
+            '<div class="group-head">'
+            '<label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group">'
+            '<span class="group-name">%s</span></label>'
+            '<span class="count" data-group-count><b>0</b> / %d chosen</span>'
+            '</div><div class="grid">%s</div></section>'
+            % (_e(group["name"]), _e(group["name"]), len(group["props"]), cards))
+    return "".join(out)
 
 
 def page_summary(spec):
-    screen = spec["screen"]
-    count = len(spec["proposals"])
-    modes = sorted({p["mode"] for p in spec["proposals"]})
     if spec.get("summary"):
         return spec["summary"]
-    return ("%s · %d × %d · %s · %d proposal%s. Each card loops one proposal; the numbers "
-            "under a frame are the values that go into the Dart code."
-            % (screen["name"], screen["frame"]["width"], screen["frame"]["height"],
-               " / ".join(modes), count, "" if count == 1 else "s"))
-
-
-def wire_curve(curve):
-    """The curve as the page's JavaScript reads it: the same shape the spec uses."""
-    if not curve:
-        return None
-    if curve["kind"] == "spring":
-        spring = curve["spring"]
-        return {"kind": "spring", "mass": spring["mass"],
-                "stiffness": spring["stiffness"], "damping": spring["damping"]}
-    return {"kind": "cubic", "name": curve["name"], "points": curve["points"]}
-
-
-def render(spec, template=None):
-    if template is None:
-        with open(TEMPLATE, "r", encoding="utf-8") as fh:
-            template = fh.read()
     screen = spec["screen"]
-    colors = screen["tokens"]["colors"]
-    swatches = "".join(
-        '<span class="sw" style="background:%s" title="%s %s"></span>'
-        % (colors[key], key, colors[key])
-        for key in ("surface", "surfaceAlt", "accent", "text", "muted", "border")
-    )
-    cards = "".join(render_card(i, prop, screen) for i, prop in enumerate(spec["proposals"]))
+    count = len(spec["proposals"])
+    groups = len(group_cards(spec))
+    return ("%s · %d × %d · %d proposal%s in %d group%s. Each card carries its own pace, so two "
+            "cards can be compared across modes; tick what you want and copy the list back."
+            % (screen["name"], screen["frame"]["width"], screen["frame"]["height"],
+               count, "" if count == 1 else "s", groups, "" if groups == 1 else "s"))
+
+
+def _payload(spec):
+    screen = spec["screen"]
     data = {
         "screen": screen["name"],
+        "theme": screen.get("surface") or "light",
+        "defaultMode": screen["mode"],
         "frame": screen["frame"],
         "proposals": [],
     }
@@ -112,10 +70,12 @@ def render(spec, template=None):
         data["proposals"].append({
             "id": prop["id"],
             "name": prop["name"],
+            "row": (motion or {}).get("row") or "",
+            "group": prop.get("group") or "Proposals",
+            "mode": prop["mode"],
             "targets": prop["targets"],
+            "modes": mode_payloads(prop),
             "motion": {
-                "duration": motion["duration"],
-                "curve": wire_curve(motion["curve"]),
                 "from": motion["from"],
                 "to": motion["to"],
                 "stagger": motion["stagger"],
@@ -125,13 +85,35 @@ def render(spec, template=None):
             "exit": exit_spec,
             "reduced": prop["reduced"],
         })
-    payload = json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    return data
+
+
+def render(spec, template=None, css=None, js=None):
+    if template is None:
+        with open(TEMPLATE, "r", encoding="utf-8") as fh:
+            template = fh.read()
+    if css is None:
+        with open(CSS, "r", encoding="utf-8") as fh:
+            css = fh.read()
+    if js is None:
+        with open(JS, "r", encoding="utf-8") as fh:
+            js = fh.read()
+    screen = spec["screen"]
+    colors = screen["tokens"]["colors"]
+    swatches = "".join(
+        '<span class="sw" style="background:%s" title="%s %s"></span>'
+        % (colors[key], key, colors[key])
+        for key in ("surface", "surfaceAlt", "accent", "text", "muted", "border")
+    )
+    payload = json.dumps(_payload(spec), separators=(",", ":")).replace("</", "<\\/")
     out = template
     for token, value in (
+        ("@@CSS@@", css),
+        ("@@JS@@", js),
         ("@@TITLE@@", _e(spec["title"])),
         ("@@SUMMARY@@", _e(page_summary(spec))),
         ("@@SWATCHES@@", swatches),
-        ("@@CARDS@@", cards),
+        ("@@CARDS@@", render_groups(spec, screen)),
         ("@@SPEC@@", payload),
         ("@@ACCENT@@", colors["accent"]),
         ("@@ACCENT_INK@@", colors["onAccent"]),
@@ -141,6 +123,3 @@ def render(spec, template=None):
     ):
         out = out.replace(token, value)
     return out
-
-
-# ---------------------------------------------------------------- cli
