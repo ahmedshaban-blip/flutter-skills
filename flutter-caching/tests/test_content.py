@@ -30,10 +30,16 @@ class GateTest(unittest.TestCase):
 
 
 class MenuTest(unittest.TestCase):
-    def test_menu_opens_the_skill(self):
+    def test_one_binary_question_opens_the_skill(self):
         skill = read(SKILL)
-        self.assertIn("Ask which cache types this screen gets", skill)
-        self.assertIn("Before the trace, mark nothing as recommended", skill)
+        self.assertIn("**0. Ask the promise, once.**", skill)
+        self.assertIn("Offline, or online for speed?", skill)
+        self.assertIn("Skip it when the prompt already answers it", skill)
+
+    def test_no_catalogue_before_the_trace(self):
+        skill = read(SKILL)
+        self.assertNotIn("Present the menu", skill)
+        self.assertIn("recommend only the ones this screen needs", skill)
 
     def test_all_eight_types_are_listed(self):
         skill = read(SKILL).lower()

@@ -17,7 +17,7 @@ On an online screen the cache is speed, nothing else: the cached copy paints, th
 
 ## Cache types to offer
 
-The menu the user picks from. The first two are the promise; the rest ride on top of it.
+The vocabulary you recommend from, once the trace is done. The first two are the promise, asked in step 0; the rest ride on top of it.
 
 | Type | Watch out |
 | --- | --- |

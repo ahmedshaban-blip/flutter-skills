@@ -1,6 +1,6 @@
 ---
 name: flutter-caching
-description: Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Opens by asking which cache types the screen gets, traces where the data actually comes from (REST, Firestore, Supabase, GraphQL) from pubspec entries and call sites, names the file and line of every source, decides whether the screen should be cached at all, then proposes the types that fit with evidence and implements exactly the ones picked. Use when a screen is slow to open, refetches what it already showed, flashes images, or has to work offline.
+description: Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Opens with one question, offline or online for speed, unless the prompt already says which, then traces where the data actually comes from (REST, Firestore, Supabase, GraphQL) from pubspec entries and call sites, names the file and line of every source, decides whether the screen should be cached at all, then proposes the types that fit with evidence and implements exactly the ones picked. Use when a screen is slow to open, refetches what it already showed, flashes images, or has to work offline.
 ---
 
 # Flutter caching
@@ -18,7 +18,7 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 
 ## Non-negotiables
 
-1. **Open with the menu.** On any invocation, before the trace, ask which cache types the screen gets and wait for the pick.
+1. **Open with the promise question.** Offline, or online for speed? Skip it when the prompt already says which, and state what you read.
 2. **Trace before you propose.** No cache code until you can name the file and line where this screen's data enters, and the backend behind it.
 3. **Say whether the screen should be cached at all,** with the reason. "Do not cache" is a complete answer.
 4. **Name every source.** A Firestore list and a REST image host on one screen is two sources. Say both.
@@ -33,20 +33,7 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 
 ## Workflow
 
-**0. Ask which cache types this screen gets.** Present the menu, multi-select, and wait. Before the trace, mark nothing as recommended and say the recommendation comes after it.
-
-| Type | One line |
-| --- | --- |
-| offline | the screen works with no network, and the last copy is normal state |
-| online for speed | the network is required, and the cache only removes the wait |
-| prefetch | warm the next screen or page before it is asked for |
-| single flight | many widgets on one key share one request |
-| negative cache | remember "not found" so a missing id stops hitting the server |
-| pagination | each page is its own key, so going back does not reload |
-| shared entity | one copy of a user or order, reused by every screen showing it |
-| computed | cache a derived value, a total or a filtered list, instead of refetching |
-
-Single flight and prefetch prevent real bugs and real traffic, so they belong on almost every screen. The offline write queue is out of scope here: it is a sync layer and gets scoped on its own.
+**0. Ask the promise, once.** One question, before anything else: does this screen have to work with no network, or is the cache only there to remove the wait? Skip it when the prompt already answers it ("make this screen work offline", "cache it so it opens fast"): say in one line what you read and continue. Everything else is your recommendation later, not a menu now. The offline write queue stays out of scope: it is a sync layer and gets scoped on its own.
 
 **1. Scope and trace.** Name the screen and the request. "Cache the orders screen" and "make it work offline" are different jobs; if the user was vague, state your reading in one line and continue. Then read `pubspec.yaml` for the project facts and find the call sites with `rg` instead of opening files:
 
@@ -67,7 +54,7 @@ Write the project facts block and the screen trace to `.agent/caching/<screen>.m
 
 State one verdict and why: **cache it**, **cache for speed only** (revalidate on open, no action on cached data until it is fresh), or **do not cache**. The reasoning, the outright no cases and what to offer instead are in [decisions.md](references/decisions.md). Do not invent a workaround for a no.
 
-**3. Propose what fits, with evidence.** One line per type you recommend, carrying what the trace actually found: "12 images in a scrolling list, so prefetch", "3 widgets reading the same endpoint, so single flight", "a paged list, so pagination", "detail screens refetching the same order, so shared entity". Name anything that looks sensitive in the same message. He picks one, two or all. The watch-outs, the two that belong on almost every screen, and the no-adding-no-dropping rule are in [strategies.md](references/strategies.md).
+**3. Propose the types that fit, with evidence.** From the eight types (offline, online for speed, prefetch, single flight, negative cache, pagination, shared entity, computed), recommend only the ones this screen needs, one line each, carrying what the trace actually found: "12 images in a scrolling list, so prefetch", "3 widgets reading the same endpoint, so single flight", "a paged list, so pagination", "detail screens refetching the same order, so shared entity". Name anything that looks sensitive in the same message. He picks one, two or all. The watch-outs, the two that belong on almost every screen, and the no-adding-no-dropping rule are in [strategies.md](references/strategies.md).
 
 **4. Ask the numbers.** With the measured sizes in hand: the freshness number per content type, the ceiling and what gets evicted first, and the sensitive list for confirmation. Wait for the answers; one word is enough. A question the code can answer is not asked.
 
