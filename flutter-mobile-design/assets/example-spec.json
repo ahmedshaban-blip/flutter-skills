@@ -1,0 +1,98 @@
+{
+  "title": "Halawa Roastery - order detail, three motion options",
+  "screen": {
+    "name": "Order detail",
+    "mode": "medium",
+    "surface": "light",
+    "tokens": {
+      "colors": {
+        "surface": "#FBF8F3",
+        "surfaceAlt": "#F2EDE4",
+        "text": "#1C1A17",
+        "muted": "#6E675E",
+        "accent": "#1F5E4A",
+        "onAccent": "#FFFFFF",
+        "border": "#E2DACD"
+      },
+      "type": {
+        "family": "Inter",
+        "display": {"size": 34, "weight": 600, "height": 1.05, "tracking": -0.8},
+        "title": {"size": 19, "weight": 600, "height": 1.25, "tracking": -0.2},
+        "body": {"size": 15, "weight": 400, "height": 1.5, "tracking": 0},
+        "label": {"size": 11, "weight": 600, "height": 1.2, "tracking": 0.9}
+      },
+      "radii": {"card": 22, "button": 16},
+      "unit": 4
+    },
+    "frame": {"width": 412, "height": 915},
+    "blocks": [
+      {"kind": "bar", "id": "bar", "title": "Order 2481", "trailing": "Today"},
+      {"kind": "space", "size": 4},
+      {"kind": "metric", "id": "total", "label": "Total due", "value": "EGP 1,248"},
+      {"kind": "text", "id": "note", "text": "Roasted Tuesday, at your door Thursday."},
+      {
+        "kind": "card", "id": "sub", "title": "Subscription", "meta": "Monthly",
+        "rows": [
+          {"label": "Origin", "value": "Yirgacheffe"},
+          {"label": "Roast", "value": "Light"},
+          {"label": "Weight", "value": "500 g"}
+        ]
+      },
+      {"kind": "chips", "id": "roast", "items": ["Light", "Medium", "Dark"], "active": 0},
+      {"kind": "row", "id": "row1", "title": "Yirgacheffe", "meta": "Ethiopia, washed", "value": "500 g"},
+      {"kind": "row", "id": "row2", "title": "Sidamo", "meta": "Ethiopia, natural", "value": "500 g"},
+      {"kind": "space", "grow": true},
+      {"kind": "button", "id": "cta", "label": "Place order"}
+    ]
+  },
+  "proposals": [
+    {
+      "id": "screen-arrival",
+      "name": "The order arrives as one move",
+      "interaction": "Screen push",
+      "mode": "medium",
+      "why": "One move for the whole route, so nothing competes with the total. The previous screen goes out on the pop.",
+      "targets": ["screen"],
+      "motion": {
+        "duration": 600,
+        "curve": "easeOutCubic",
+        "from": {"opacity": 0, "y": 16, "scale": 0.92},
+        "to": {"opacity": 1, "y": 0, "scale": 1},
+        "holdMs": 1100
+      },
+      "exit": {"duration": 400, "curve": "easeInCubic"}
+    },
+    {
+      "id": "rows-arrive",
+      "name": "The two bags land in reading order",
+      "interaction": "List item enter",
+      "mode": "medium",
+      "why": "35 ms apart, so the eye reads down the list instead of the whole block appearing at once.",
+      "targets": ["row1", "row2"],
+      "motion": {
+        "duration": 450,
+        "curve": "easeOutCubic",
+        "from": {"opacity": 0, "y": 16},
+        "to": {"opacity": 1, "y": 0},
+        "stagger": 35,
+        "staggerMax": 5,
+        "holdMs": 900
+      },
+      "reduced": {"duration": 120}
+    },
+    {
+      "id": "cta-settle",
+      "name": "Place order springs back after the tap",
+      "interaction": "Press",
+      "mode": "medium",
+      "why": "The button compresses 4% under the finger and the spring brings it back with a hair of overshoot. No duration: the spring decides when it is done.",
+      "targets": ["cta"],
+      "motion": {
+        "curve": {"kind": "spring", "mass": 1, "stiffness": 240, "damping": 26},
+        "from": {"scale": 0.96},
+        "to": {"scale": 1},
+        "holdMs": 700
+      }
+    }
+  ]
+}
