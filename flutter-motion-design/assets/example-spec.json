@@ -1,0 +1,274 @@
+{
+  "title": "Tasks list - six motions from the catalogue, in medium",
+  "screen": {
+    "name": "Tasks list",
+    "mode": "medium",
+    "tokens": {
+      "colors": {
+        "surface": "#FAFAF9",
+        "surfaceAlt": "#F1F0EC",
+        "text": "#17181A",
+        "muted": "#6B6E73",
+        "accent": "#2B5CE6",
+        "onAccent": "#FFFFFF",
+        "border": "#E3E2DE"
+      },
+      "type": {
+        "family": "Inter",
+        "display": {
+          "size": 32,
+          "weight": 600,
+          "height": 1.1,
+          "tracking": -0.7
+        },
+        "title": {
+          "size": 18,
+          "weight": 600,
+          "height": 1.25,
+          "tracking": -0.2
+        },
+        "body": {
+          "size": 15,
+          "weight": 400,
+          "height": 1.5,
+          "tracking": 0
+        },
+        "label": {
+          "size": 11,
+          "weight": 600,
+          "height": 1.2,
+          "tracking": 0.8
+        }
+      },
+      "radii": {
+        "card": 20,
+        "button": 14
+      },
+      "unit": 4
+    },
+    "frame": {
+      "width": 412,
+      "height": 915
+    },
+    "blocks": [
+      {
+        "kind": "logo",
+        "id": "logo",
+        "size": 36
+      },
+      {
+        "kind": "heading",
+        "id": "wordmark",
+        "text": "Today"
+      },
+      {
+        "kind": "chips",
+        "id": "filters",
+        "items": [
+          "All",
+          "Work",
+          "Home"
+        ],
+        "active": 0
+      },
+      {
+        "kind": "row",
+        "id": "row1",
+        "title": "Send the invoice",
+        "meta": "Work · 9:00",
+        "value": ""
+      },
+      {
+        "kind": "row",
+        "id": "row2",
+        "title": "Book the dentist",
+        "meta": "Home · 12:30",
+        "value": ""
+      },
+      {
+        "kind": "row",
+        "id": "row3",
+        "title": "Review the pull request",
+        "meta": "Work · 16:00",
+        "value": ""
+      },
+      {
+        "kind": "image",
+        "id": "photo",
+        "ratio": 2.4
+      },
+      {
+        "kind": "space",
+        "grow": true
+      },
+      {
+        "kind": "card",
+        "id": "sheet",
+        "title": "New task",
+        "meta": "Today",
+        "rows": [
+          {
+            "label": "List",
+            "value": "Work"
+          },
+          {
+            "label": "Repeat",
+            "value": "Never"
+          },
+          {
+            "label": "Reminder",
+            "value": "8:45"
+          }
+        ]
+      },
+      {
+        "kind": "button",
+        "id": "cta",
+        "label": "Add task"
+      }
+    ]
+  },
+  "proposals": [
+    {
+      "id": "arrives",
+      "name": "The screen arrives from the right",
+      "row": "nav.push",
+      "why": "The whole route moves as one, so the eye lands on the title before anything else.",
+      "targets": [
+        "screen"
+      ],
+      "motion": {
+        "from": {
+          "opacity": 0,
+          "y": 16
+        },
+        "to": {
+          "opacity": 1,
+          "y": 0
+        },
+        "holdMs": 1100
+      },
+      "group": "Navigation",
+      "order": 0
+    },
+    {
+      "id": "rows-in",
+      "name": "The tasks land in reading order",
+      "row": "list.stagger",
+      "why": "One screenful, 35 ms apart: the list assembles instead of appearing.",
+      "targets": [
+        "row1",
+        "row2",
+        "row3"
+      ],
+      "motion": {
+        "from": {
+          "opacity": 0,
+          "y": 16
+        },
+        "to": {
+          "opacity": 1,
+          "y": 0
+        },
+        "stagger": 35,
+        "staggerMax": 5,
+        "holdMs": 900
+      },
+      "group": "Lists",
+      "order": 1
+    },
+    {
+      "id": "sheet-up",
+      "name": "New task comes up as a sheet",
+      "row": "overlay.sheet",
+      "why": "The sheet is the nearest surface, so it travels the least and the barrier holds the screen behind it.",
+      "targets": [
+        "sheet"
+      ],
+      "motion": {
+        "from": {
+          "y": 240,
+          "opacity": 0
+        },
+        "to": {
+          "y": 0,
+          "opacity": 1
+        },
+        "holdMs": 900
+      },
+      "group": "Overlays",
+      "order": 2
+    },
+    {
+      "id": "dialog-in",
+      "name": "Deleting asks in a dialog",
+      "row": "overlay.dialog",
+      "why": "A scale from 0.92 plus a 16 px rise, with the barrier fading under it.",
+      "targets": [
+        "sheet"
+      ],
+      "motion": {
+        "from": {
+          "opacity": 0,
+          "scale": 0.92,
+          "y": 16
+        },
+        "to": {
+          "opacity": 1,
+          "scale": 1,
+          "y": 0
+        },
+        "holdMs": 900
+      },
+      "group": "Overlays",
+      "order": 2
+    },
+    {
+      "id": "photo-in",
+      "name": "The attachment fades in once decoded",
+      "row": "media.image-fade",
+      "why": "The placeholder holds the space, so nothing jumps when the image arrives.",
+      "targets": [
+        "photo"
+      ],
+      "motion": {
+        "from": {
+          "opacity": 0
+        },
+        "to": {
+          "opacity": 1
+        },
+        "holdMs": 800
+      },
+      "group": "Media",
+      "order": 3
+    },
+    {
+      "id": "brand-in",
+      "name": "The mark, then the title",
+      "row": "splash.staged",
+      "why": "Two stages on one timeline: the mark settles, the title follows it.",
+      "targets": [
+        "logo",
+        "wordmark"
+      ],
+      "motion": {
+        "from": {
+          "opacity": 0,
+          "scale": 0.9,
+          "y": 8
+        },
+        "to": {
+          "opacity": 1,
+          "scale": 1,
+          "y": 0
+        },
+        "stagger": 220,
+        "staggerMax": 3,
+        "holdMs": 900
+      },
+      "group": "Brand",
+      "order": 4
+    }
+  ]
+}

@@ -36,6 +36,80 @@ jobs:
         working-directory: flutter-motion-design
         run: python3 -m unittest discover -s tests -v
 
+  preview:
+    name: the preview page builds and asks for nothing
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: build the demo through the documented command
+        working-directory: flutter-motion-design
+        run: ./mp build assets/example-spec.json -o "$RUNNER_TEMP/preview.html"
+
+      - name: the committed demo is the page the script writes
+        working-directory: flutter-motion-design
+        run: |
+          ./mp build assets/example-spec.json -o "$RUNNER_TEMP/fresh.html" --quiet
+          diff -u assets/example-preview.html "$RUNNER_TEMP/fresh.html"
+
+      - name: no external reference of any kind
+        run: |
+          python - "$RUNNER_TEMP/preview.html" <<'PY'
+          import re, sys
+          page = open(sys.argv[1], encoding="utf-8").read()
+          problems = []
+          if "http" in page.lower():
+              problems.append("the page mentions http")
+          for value in re.findall(r'\b(?:href|src|srcset|action)\s*=\s*"([^"]*)"', page):
+              if value and not value.startswith("data:"):
+                  problems.append("external attribute: %r" % value)
+          for needle in ("<script src", "<img", "<iframe", "@font-face", "@import",
+                         "fetch(", "XMLHttpRequest", "integrity=", "crossorigin"):
+              if needle in page:
+                  problems.append("found %r" % needle)
+          for url in re.findall(r"url\(([^)]*)\)", page):
+              if not url.strip().strip("'\"").startswith("data:"):
+                  problems.append("css url: %r" % url)
+          if problems:
+              print("\n".join(problems))
+              raise SystemExit(1)
+          print("self-contained: %d bytes, %d cards" % (
+              len(page.encode("utf-8")), page.count('class="card"')))
+          PY
+
+      - name: a row the mode does not use fails with the reason
+        working-directory: flutter-motion-design
+        run: |
+          set +e
+          ./mp check assets/example-spec.json > /dev/null 2>&1
+          ok=$?
+          python - <<'PY'
+          import json
+          spec = json.load(open("assets/example-spec.json", encoding="utf-8"))
+          spec["screen"]["mode"] = "calm"
+          spec["proposals"] = [spec["proposals"][1]]
+          spec["proposals"][0]["row"] = "nav.hero"
+          json.dump(spec, open("/tmp/bad-row.json", "w", encoding="utf-8"))
+          PY
+          ./mp check /tmp/bad-row.json > /dev/null 2> /tmp/err.txt
+          bad=$?
+          set -e
+          cat /tmp/err.txt
+          test "$ok" -eq 0 || { echo "the valid spec failed"; exit 1; }
+          test "$bad" -eq 2 || { echo "a row the mode does not use must exit 2, got $bad"; exit 1; }
+          grep -q "not used in calm mode" /tmp/err.txt || { echo "the error did not name the reason"; exit 1; }
+
+      - name: upload the page
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: motion-preview-example
+          path: ${{ runner.temp }}/preview.html
+          if-no-files-found: warn
+
   packages:
     name: packages still match pub.dev
     runs-on: ubuntu-22.04

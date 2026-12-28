@@ -34,7 +34,7 @@ class Examples(unittest.TestCase):
 
 class SizeRule(unittest.TestCase):
     def test_no_hand_written_file_over_150_lines(self):
-        for path in list((ROOT / "examples").glob("*.dart")) + list((ROOT / "scripts").glob("*.py")) + list((ROOT / "tests").glob("*.py")):
+        for path in list((ROOT / "examples").glob("*.dart")) + list((ROOT / "scripts").rglob("*.py")) + list((ROOT / "tests").rglob("*.py")):
             lines = len(path.read_text(encoding="utf-8").splitlines())
             self.assertLessEqual(lines, 150, "%s is %d lines" % (path.name, lines))
 

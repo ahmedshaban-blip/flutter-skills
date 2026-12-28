@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<link rel="icon" href="data:,">
+<style>
+@@CSS@@
+</style>
+</head>
+<body>
+
+<header class="page">
+  <div class="kicker">Motion preview</div>
+  <h1>@@TITLE@@</h1>
+  <p class="sub">@@SUMMARY@@</p>
+  <div class="toolbar">
+    <button id="replay-all" type="button">Replay all</button>
+    <div class="seg" role="group" aria-label="Apply one mode to every card">
+      <button type="button" data-global-mode="calm" aria-pressed="false">Calm</button>
+      <button type="button" data-global-mode="medium" aria-pressed="true">Medium</button>
+      <button type="button" data-global-mode="bold" aria-pressed="false">Bold</button>
+    </div>
+    <span class="hint">applies to every card</span>
+    <button id="reduced-all" class="toggle" type="button" aria-pressed="false">Reduced motion (preview only)</button>
+    <div class="swatches" aria-label="The project's palette">@@SWATCHES@@</div>
+  </div>
+</header>
+
+<main>
+@@CARDS@@
+</main>
+
+<footer class="page">
+  Every frame is drawn with this project's own colours, type and radii, and every number under a
+  frame is the value that goes into the Dart code: a cubic here is Flutter's <code>Cubic</code> with
+  the same four control points, and a spring is solved from the same <code>SpringDescription</code>.
+  A card's own mode decides its numbers, so two cards can be compared across paces. This file makes
+  no network requests, so it opens anywhere, offline.
+</footer>
+
+<aside class="summary" aria-label="What you chose">
+  <div class="summary-in">
+    <div class="summary-head">
+      <span class="kicker">Chosen</span>
+      <span class="count" id="summary-count"><b>0</b> chosen</span>
+      <div class="summary-actions">
+        <button id="copy" type="button">Copy</button>
+        <button id="select-text" type="button">Select the text</button>
+      </div>
+    </div>
+    <div class="summary-body" id="summary-body"></div>
+    <textarea id="summary-text" readonly rows="5" spellcheck="false"
+              aria-label="What you chose, as text"></textarea>
+    <p id="copy-note"></p>
+  </div>
+</aside>
+
+<script type="application/json" id="spec">@@SPEC@@</script>
+<script>
+@@JS@@
+</script>
+</body>
+</html>
