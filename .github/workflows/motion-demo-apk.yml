@@ -121,8 +121,12 @@ jobs:
             exit 0
           fi
           echo "flutter build apk failed; falling back to gradle" | tee -a "$BUILD_LOG"
-          cd android
-          if ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$BUILD_LOG"; then
+          echo "pwd: $(pwd), android: $(ls -d android 2>&1), gradlew: $(ls -l android/gradlew 2>&1)" | tee -a "$BUILD_LOG"
+          set +e
+          ( cd android && sh ./gradlew assembleRelease --no-daemon --stacktrace ) 2>&1 | tee -a "$BUILD_LOG"
+          gradle_status=${PIPESTATUS[0]}
+          echo "gradlew exit status: $gradle_status" | tee -a "$BUILD_LOG"
+          if [ "$gradle_status" -eq 0 ]; then
             echo "built with gradlew assembleRelease" | tee -a "$BUILD_LOG"
             exit 0
           fi
@@ -178,7 +182,7 @@ jobs:
           echo "log: $BUILD_LOG"
           wc -l "$BUILD_LOG" || true
           if [ -f "$BUILD_LOG" ]; then
-            grep -inE 'error|exception|failed|cannot|undefined|not found|no such' "$BUILD_LOG" \
+            grep -inE 'error|exception|failed|cannot|undefined|not found|no such|permission denied|gradlew' "$BUILD_LOG" \
               | tail -n 40 \
               | while IFS= read -r line; do
                   echo "::error::$line"
