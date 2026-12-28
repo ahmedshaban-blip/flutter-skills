@@ -128,7 +128,7 @@ jobs:
             supabase_flutter intl dio google_mobile_ads
           # The samples are written for a real app's lib/ layout, so lay them
           # out the way the app they were taken from is laid out.
-          mkdir -p lib/data lib/services lib/widgets
+          mkdir -p lib/earnings lib/shared lib/data lib/services lib/widgets
           cp -r ../flutter-bloc-development/examples/earnings/* lib/earnings/
           cp -r ../flutter-bloc-development/examples/shared/* lib/shared/
           cp -r ../flutter-bloc-development/examples/earnings/data/* lib/data/
