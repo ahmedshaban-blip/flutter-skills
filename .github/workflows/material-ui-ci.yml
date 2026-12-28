@@ -52,7 +52,7 @@ jobs:
         run: flutter pub get
       - name: analyze the probe and the fixture
         working-directory: flutter-ui-screenshot/probe/fixture
-        run: flutter analyze --no-fatal-infos ../*.dart lib
+        run: flutter analyze --no-fatal-infos lib test
       - name: measure the known screen
         working-directory: flutter-ui-screenshot/probe/fixture
         run: flutter test --update-goldens
