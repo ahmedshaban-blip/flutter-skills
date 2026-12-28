@@ -60,7 +60,7 @@ The number cannot override either of these:
 ## Eviction and size
 
 - LRU is the mechanism. The budget and the eviction order are the user's.
-- Measure first, then ask: count the keys, sum the bytes, and weigh the media the screen actually loads. Ask with those numbers attached: "this will fill at some point; what goes first, the oldest screens, the biggest images, or everything not opened this week?"
+- Measure first, then ask two questions with those numbers attached: where the ceiling sits ("at the current rate this reaches about N entries or M bytes; where should it stop?"), and what goes first when it is reached ("the oldest screens, the biggest images, or everything not opened this week?").
 - Never quote a cap from memory. A round number you picked is a decision you took from him.
 - Clear user-scoped entries on sign-out regardless of the budget, and add a "clear cache" action if the app has a settings screen.
 - Print the measured size in debug, so the budget stays a number rather than a hope.

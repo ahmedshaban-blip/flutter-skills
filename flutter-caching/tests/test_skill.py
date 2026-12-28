@@ -93,6 +93,14 @@ class HouseRulesTest(unittest.TestCase):
             for word in BANNED:
                 self.assertNotIn(word, lowered, "%s uses '%s'" % (page.name, word))
 
+    def test_no_size_numbers(self):
+        pattern = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
+        for page in MARKDOWN:
+            for line in read(page).splitlines():
+                self.assertIsNone(
+                    pattern.search(line), "%s states a size: %s" % (page.name, line[:90])
+                )
+
     def test_agent_manifest_is_complete(self):
         manifest = read(SKILL_DIR / "agents" / "openai.yaml")
         for key in ("display_name", "short_description", "default_prompt"):
