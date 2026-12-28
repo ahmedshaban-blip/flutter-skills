@@ -1329,7 +1329,7 @@ def _wait_until_settled(target, min_wait=0.45, max_wait=2.5, interval=0.25):
 
 
 def _capture_interactive_states(states, target, theme, state_key, theme_dir, w, h, base_fp, taken,
-                                current_locale=None):
+                                current_locale=None, shot=None):
     """Open each configured interactive state (BottomSheet, Dialog, inline widget), capture it, and reset.
 
     Supports `scroll_before` (N swipes down before tapping, unwound after reset) for below-the-fold triggers,
@@ -1412,6 +1412,8 @@ def _capture_interactive_states(states, target, theme, state_key, theme_dir, w, 
 
         adb(["shell", "input", "tap", str(tx), str(ty)], target)
         st_bytes = _wait_until_settled(target, min_wait=wait_s, max_wait=max(2.0, wait_s + 1.5))
+        if shot is not None:
+            st_bytes = shot()
 
         # Verify the state actually opened (did not silently capture the base screen); retry once if unchanged
         if base_fp and _content_fingerprint(st_bytes) == base_fp:
@@ -2107,6 +2109,7 @@ def cmd_reload(args):
             method = "dds"
             cfg["reload_method"] = "dds"
         dump(cfg_path, cfg)
+        _remember_vm_service_uri(root, cfg["vm_service_uri"])
     vm_uri = cfg.get("vm_service_uri") or ""
 
     if method == "flutter-run":
@@ -2137,6 +2140,7 @@ def cmd_reload(args):
         key = "R" if want_restart else "r"
         action_name = "Hot Restart" if want_restart else "Hot Reload"
         print(f"reload_method=manual: press '{key}' (or the {action_name} icon in your IDE) before `hc start`.")
+        print(f"  next launch, let the skill find the VM Service itself: `{_launch_command(root)}`")
 
     if not getattr(args, "no_return", False):
         cmd_nav(argparse.Namespace(
@@ -2150,7 +2154,8 @@ def cmd_reload(args):
 
 def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                         use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=None,
-                        current_locale=None, src=None, hold_check=True, allow_transient=False):
+                        current_locale=None, src=None, hold_check=True, allow_transient=False,
+                        auto_hold=True, session=None, cfg=None):
     states = list(states or [])
     need_size = (scroll_mode == "auto") or (scroll_steps > 0) or resume or bool(states)
     w, h = _adb_size(target) if need_size else (1080, 2400)
@@ -2158,11 +2163,26 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
     cache_dir = os.path.join(root, ".scroll_cache", label, dev_prefix or "default")
     vm_base, vm_local_port = _discover_vm_service(target)
     used_vm_theme = False
+    paused_capture = False
+
+    def shot():
+        """One frame for the record: a plain screencap, or pause -> screencap -> resume once the run needs it."""
+        if paused_capture and vm_base:
+            data, _detail = _paused_screencap(target, vm_base)
+            if data:
+                return data
+        return _adb_screencap(target)
 
     for theme in themes:
         state_key = f"{dev_prefix}/{theme}" if dev_prefix else theme
         theme_dir = os.path.join(out_dir, dev_prefix, theme) if dev_prefix else os.path.join(out_dir, theme)
         os.makedirs(theme_dir, exist_ok=True)
+        if paused_capture:
+            # The app walked off after the paused frame; come back to this screen before switching theme.
+            ok, detail = _auto_hold_cycle(root, target, cfg or {}, vm_base, session=session, src=src)
+            if not ok:
+                print(f"{state_key}: cannot get back on the screen for this theme ({detail})", file=sys.stderr)
+                break
         mode_src = _switch_app_theme(target, theme, vm_base=vm_base)
         if mode_src == "vm-extension":
             used_vm_theme = True
@@ -2235,15 +2255,26 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
                 print(f"captured {path}")
                 if hold_check:
                     sys.stdout.flush()
-                    _transient_gate(root, target, prev_bytes, src=src, allow_transient=allow_transient,
-                                    shot_path=path)
+                    gate = _transient_gate(root, target, prev_bytes, src=src, allow_transient=allow_transient,
+                                           shot_path=path, auto_hold=auto_hold, session=session, cfg=cfg,
+                                           vm_base=vm_base)
+                    if gate.get("bytes"):
+                        prev_bytes = gate["bytes"]
+                        prev_fp = _content_fingerprint(prev_bytes)
+                        with open(path, "wb") as fh:
+                            fh.write(prev_bytes)
+                        print(f"re-captured {path} on the held screen")
+                    if gate.get("status") == "paused":
+                        paused_capture = True
+                        print(f"{state_key}: every shot from here is taken with the isolate paused, "
+                              "then resumed")
                 swipes_done = swipes_to_unwind = 0
 
             reached_end, last_step = False, start_step
             for i in range(1, effective_steps + 1):
                 step = start_step + i
                 _slow_drag_down(t_cx, t_y_bot, t_y_top, t_dur, target)
-                cur_bytes = _adb_screencap(target)
+                cur_bytes = shot()
                 cur_fp = _content_fingerprint(cur_bytes)
                 if cur_fp == prev_fp:
                     reached_end = True
@@ -2279,7 +2310,7 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
             if not resume and states:
                 _capture_interactive_states(
                     states, target, theme, state_key, theme_dir, w, h, base_fp, taken,
-                    current_locale=current_locale,
+                    current_locale=current_locale, shot=shot if paused_capture else None,
                 )
             continue
 
@@ -2331,8 +2362,19 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
             print(f"captured {path}")
             if hold_check:
                 sys.stdout.flush()
-                _transient_gate(root, target, first_bytes, src=src, allow_transient=allow_transient,
-                                shot_path=path)
+                gate = _transient_gate(root, target, first_bytes, src=src, allow_transient=allow_transient,
+                                       shot_path=path, auto_hold=auto_hold, session=session, cfg=cfg,
+                                       vm_base=vm_base)
+                if gate.get("bytes"):
+                    first_bytes = gate["bytes"]
+                    prev_im = Image.open(io.BytesIO(first_bytes)).convert("RGB")
+                    prev_fp = _content_fingerprint(first_bytes)
+                    with open(path, "wb") as fh:
+                        fh.write(first_bytes)
+                    print(f"re-captured {path} on the held screen")
+                if gate.get("status") == "paused":
+                    paused_capture = True
+                    print(f"{state_key}: every shot from here is taken with the isolate paused, then resumed")
             swipes_done = swipes_to_unwind = total_content_px = 0
             header_h, footer_y = locked_bounds if locked_bounds else (None, None)
             pending_strips, stitched_strips = [], []
@@ -2352,7 +2394,7 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
         while pages_emitted < effective_steps and raw_swipes < max_raw_swipes:
             _slow_drag_down(t_cx, t_y_bot, t_y_top, t_dur, target)
             raw_swipes += 1
-            cur_bytes = _adb_screencap(target)
+            cur_bytes = shot()
             cur_fp = _content_fingerprint(cur_bytes)
             if cur_fp == prev_fp:
                 reached_end = True
@@ -2477,7 +2519,7 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
         if not resume and states:
             _capture_interactive_states(
                 states, target, theme, state_key, theme_dir, im_w, im_h, base_fp, taken,
-                current_locale=current_locale,
+                current_locale=current_locale, shot=shot if paused_capture else None,
             )
 
     if used_vm_theme and vm_base:
@@ -2525,6 +2567,18 @@ def _detect_duplicate_dark_theme(light_path, dark_path, threshold=0.985):
 
 
 def cmd_shots(args):
+    """Capture, then put the project back exactly as it was, even when the capture stops early."""
+    session = _AutoHoldSession(args.run_dir)
+    try:
+        _capture_all(args, session)
+    finally:
+        if session.records:
+            session.revert_all()
+            print("auto-hold: the project is back as it was; run `hc reload` once so timed navigation "
+                  "works normally again.")
+
+
+def _capture_all(args, session):
     root, label = args.run_dir, args.label
     if not shutil.which("adb"):
         die("adb not found. Add platform-tools to PATH, or use `flutter screenshot` (see references/capture.md).")
@@ -2561,6 +2615,7 @@ def cmd_shots(args):
     src = getattr(args, "src", None)
     hold_check = not getattr(args, "no_hold_check", False)
     allow_transient = bool(getattr(args, "allow_transient", False))
+    auto_hold = not getattr(args, "no_auto_hold", False)
     scroll_mode, scroll_steps = _parse_scroll_arg(getattr(args, "scroll", "auto"))
     resume = bool(getattr(args, "resume", False))
     want_stitch = bool(getattr(args, "stitch", False))
@@ -2609,6 +2664,7 @@ def cmd_shots(args):
                         root, label, dev, loc_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                         use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=states,
                         current_locale=loc, src=src, hold_check=hold_check, allow_transient=allow_transient,
+                        auto_hold=auto_hold, session=session, cfg=cfg,
                     )
                 else:
                     print(
@@ -2622,6 +2678,7 @@ def cmd_shots(args):
                         _capture_for_device(
                             root, label, dev, base_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                             use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=states,
+                            auto_hold=auto_hold, session=session, cfg=cfg,
                         )
                     break
             if switched_any and vm_base:
@@ -2633,6 +2690,7 @@ def cmd_shots(args):
                 root, label, dev, base_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                 use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=states,
                 src=src, hold_check=hold_check, allow_transient=allow_transient,
+                auto_hold=auto_hold, session=session, cfg=cfg,
             )
 
     # 0-token fake-dark-mode detection: if app ignores system uimode, drop duplicate dark captures
@@ -3354,6 +3412,7 @@ def cmd_start(args):
             src=getattr(args, "src", None),
             no_hold_check=bool(getattr(args, "no_hold_check", False)),
             allow_transient=bool(getattr(args, "allow_transient", False)),
+            no_auto_hold=bool(getattr(args, "no_auto_hold", False)),
         ))
     print()
 
@@ -3887,8 +3946,12 @@ def _hold_path(root):
     return os.path.join(root, "transient_hold.json")
 
 
-def _apply_transient_guard(root, finding):
-    """Insert `if (kDebugMode) return;` in front of the timed navigation and record it for the cleanup."""
+def _apply_transient_guard(root, finding, fatal=True):
+    """Insert `if (kDebugMode) return;` in front of the timed navigation and record it for the cleanup.
+
+    With `fatal=False` a site that cannot take a guard returns None instead of stopping the run, so the auto-hold
+    loop can try the next candidate.
+    """
     nav_path, nav_line = finding["nav"][0], finding["nav"][1]
     timer_path, timer_line = finding["timer"][0], finding["timer"][1]
     for path, line in ((nav_path, nav_line), (timer_path, timer_line)):
@@ -3915,6 +3978,7 @@ def _apply_transient_guard(root, finding):
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(text)
         record = {
+            "id": f"guard:{os.path.abspath(path)}:{at}", "kind": "guard",
             "file": os.path.abspath(path), "line": at, "guard_line": guard, "import_added": import_added,
             "timer": [timer_path, timer_line], "timer_kind": finding["timer"][2],
             "nav": [nav_path, nav_line], "link": finding["link"],
@@ -3926,6 +3990,8 @@ def _apply_transient_guard(root, finding):
         holds.append(record)
         dump(_hold_path(root), holds)
         return record
+    if not fatal:
+        return None
     die("transient screen: no safe place for an `if (kDebugMode) return;` guard.\n"
         f"  timer    {timer_path}:{timer_line}\n  navigate {nav_path}:{nav_line}\n  link     {finding['link']}\n"
         "  (if a HILLCLIMB_HOLD guard is already there, run `hc reload` then `hc reload --restart`.)\n"
@@ -3943,49 +4009,832 @@ def _drop_shot(path):
         pass
 
 
-def _transient_gate(root, target, base_bytes, src=None, allow_transient=False, shot_path=None):
-    """Confirm the baseline after the fact: a screen that walks away on its own gets held, never captured wrong."""
+# ---------- transient screen: auto-hold loop (0 tokens) ----------
+
+AUTO_HOLD_MAX_CANDIDATES = 3
+AUTO_HOLD_PAUSE_TIMEOUT = 2.0
+HOOK_HELPER_REL = os.path.join("lib", "app", "hillclimb_debug_extensions.dart")
+
+HOOK_HEADER = """\
+// hillclimb: debug-only VM Service extensions, added by the flutter-hillclimb skill.
+// Additive by design: this file is only created when the project has none.
+import 'dart:developer' as developer;
+
+import 'package:flutter/foundation.dart';
+"""
+
+HOOK_NAVIGATOR_KEY_SOURCE = HOOK_HEADER + """import 'package:flutter/widgets.dart';
+
+/// The navigator the hillclimb hook drives. Attached to MaterialApp in debug builds only.
+final GlobalKey<NavigatorState> hillclimbNavigatorKey = GlobalKey<NavigatorState>();
+
+bool _hillclimbRegistered = false;
+
+void registerHillclimbDebugExtensions() {
+  if (!kDebugMode || _hillclimbRegistered) return;
+  _hillclimbRegistered = true;
+  developer.registerExtension('ext.hillclimb.navigate', (_, params) async {
+    final route = params['route'] ?? '/';
+    final navigator = hillclimbNavigatorKey.currentState;
+    if (navigator != null) {
+      if (route.isEmpty || route == '/') {
+        navigator.popUntil((r) => r.isFirst);
+      } else {
+        navigator.pushNamed(route);
+      }
+    }
+    return developer.ServiceExtensionResponse.result('{"ok":true}');
+  });
+}
+"""
+
+HOOK_GO_ROUTER_SOURCE = HOOK_HEADER + """import '%s';
+
+bool _hillclimbRegistered = false;
+
+void registerHillclimbDebugExtensions() {
+  if (!kDebugMode || _hillclimbRegistered) return;
+  _hillclimbRegistered = true;
+  developer.registerExtension('ext.hillclimb.navigate', (_, params) async {
+    %s.go(params['route'] ?? '/');
+    return developer.ServiceExtensionResponse.result('{"ok":true}');
+  });
+}
+"""
+
+HOOK_ROUTER_DELEGATE_SOURCE = HOOK_HEADER + """import 'package:flutter/services.dart';
+
+bool _hillclimbRegistered = false;
+
+void registerHillclimbDebugExtensions() {
+  if (!kDebugMode || _hillclimbRegistered) return;
+  _hillclimbRegistered = true;
+  developer.registerExtension('ext.hillclimb.navigate', (_, params) async {
+    // A Router hands this to its delegate through setNewRoutePath.
+    SystemNavigator.routeInformationUpdated(uri: Uri.parse(params['route'] ?? '/'), replace: true);
+    return developer.ServiceExtensionResponse.result('{"ok":true}');
+  });
+}
+"""
+
+
+def _hook_helper_source(router):
+    """The helper file for the router the app actually uses."""
+    kind = (router or {}).get("kind") or "navigator_key"
+    if kind == "go_router":
+        return HOOK_GO_ROUTER_SOURCE % (router.get("import") or "package:flutter/material.dart",
+                                        router.get("instance") or "router")
+    if kind == "router_delegate":
+        return HOOK_ROUTER_DELEGATE_SOURCE
+    return HOOK_NAVIGATOR_KEY_SOURCE
+
+
+AUTO_HOLD_SHORT_TIMER_S = 2.0
+VM_URI_FILE = "vm_service_uri.txt"
+
+DURATION_RE = re.compile(r"Duration\s*\(([^)]*)\)")
+DURATION_UNITS = {"days": 86400.0, "hours": 3600.0, "minutes": 60.0, "seconds": 1.0,
+                  "milliseconds": 0.001, "microseconds": 1e-6}
+GO_ROUTER_RE = re.compile(r"(?:final|late\s+final|var|static\s+final)?\s*([A-Za-z_]\w*)\s*=\s*GoRouter\s*\(")
+ROUTER_DELEGATE_RE = re.compile(r"class\s+([A-Za-z_]\w*)\s+extends\s+RouterDelegate\b")
+
+
+def _duration_seconds(text):
+    """The length of the first `Duration(...)` in a snippet, in seconds, or None when it is not a literal."""
+    match = DURATION_RE.search(text or "")
+    if not match:
+        return None
+    total = 0.0
+    found = False
+    for name, value in re.findall(r"(\w+)\s*:\s*(\d+(?:\.\d+)?)", match.group(1)):
+        scale = DURATION_UNITS.get(name)
+        if scale is None:
+            continue
+        total += float(value) * scale
+        found = True
+    return total if found else None
+
+
+def _timer_seconds(index, finding):
+    """How long the timed callback waits before it navigates, read from the source, or None if not literal."""
+    path, line = finding["timer"][0], finding["timer"][1]
+    lines = (index.files.get(path) or "").splitlines()
+    window = " ".join(lines[max(0, line - 1):line + 4])
+    return _duration_seconds(window)
+
+
+def _detect_router(files, project_root):
+    """What the app navigates with, so the generated hook can drive it: go_router, a Router delegate, or a key."""
+    for path in files:
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        router = GO_ROUTER_RE.search(text)
+        if router:
+            return {"kind": "go_router", "instance": router.group(1),
+                    "import": _package_import(project_root, path), "file": path}
+        delegate = ROUTER_DELEGATE_RE.search(text)
+        if delegate:
+            return {"kind": "router_delegate", "instance": delegate.group(1),
+                    "import": _package_import(project_root, path), "file": path}
+    return {"kind": "navigator_key"}
+
+
+def _remember_vm_service_uri(root, uri):
+    """Keep the last working VM Service URI in the run dir, so a later run does not have to find it again."""
+    if not root or not uri:
+        return
+    try:
+        with open(os.path.join(root, VM_URI_FILE), "w", encoding="utf-8") as fh:
+            fh.write(uri.strip() + "\n")
+    except OSError:
+        pass
+
+
+def _vm_service_uri_from_run(root):
+    """The last working VM Service URI this run dir has seen, or ''."""
+    path = os.path.join(root or "", VM_URI_FILE)
+    if not path or not os.path.exists(path):
+        return ""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
+def _launch_command(root):
+    """The `flutter run` line that writes its VM Service URI where the skill will find it."""
+    return f"flutter run --vmservice-out-file={os.path.join(root, VM_URI_FILE)}"
+
+
+class _AutoHoldSession:
+    """Every edit one capture run made, so the run can put the project back exactly as it found it."""
+
+    def __init__(self, root):
+        self.root = root
+        self.records = []
+
+    def add(self, record):
+        if record:
+            self.records.append(record)
+        return record
+
+    def revert_all(self, verbose=True):
+        reverted = []
+        for record in self.records:
+            if record.get("reverted"):
+                continue
+            path, removed = _revert_hold_record(record)
+            record["reverted"] = True
+            record["reverted_at"] = now()
+            reverted.append((path, removed))
+            if verbose:
+                print(f"reverted {path}" + ("" if removed else " (the inserted line was not found)"))
+        self.persist()
+        return reverted
+
+    def persist(self):
+        """Write these records back into the run's transient_hold.json, so `hc hold` still knows about them."""
+        if not self.records:
+            return
+        holds = load(_hold_path(self.root), [])
+        holds = holds if isinstance(holds, list) else []
+        by_id = {h.get("id"): i for i, h in enumerate(holds)}
+        for record in self.records:
+            if record.get("id") in by_id:
+                holds[by_id[record["id"]]] = record
+            else:
+                holds.append(record)
+        dump(_hold_path(self.root), holds)
+
+
+def _revert_hold_record(record):
+    """Undo one recorded edit: the guard line and its import, a wired hook line, or a created hook file."""
+    path = record.get("file") or ""
+    kind = record.get("kind") or "guard"
+    if kind == "hook-file":
+        if os.path.exists(path):
+            try:
+                os.remove(path)
+                return path, True
+            except OSError:
+                return path, False
+        return path, False
+    if not path or not os.path.exists(path):
+        return path, False
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        lines = fh.read().splitlines(keepends=True)
+    if kind == "hook-line":
+        target = record.get("line_text") or ""
+        kept = [l for l in lines if l.rstrip("\n") != target.rstrip("\n")]
+    else:
+        guard = record.get("guard_line") or ""
+        kept = [l for l in lines if l.rstrip("\n") != guard.rstrip("\n")]
+        if record.get("import_added"):
+            kept = [l for l in kept if l.strip() != "import 'package:flutter/foundation.dart';"]
+    removed = len(kept) != len(lines)
+    if removed:
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("".join(kept))
+    return path, removed
+
+
+def _revert_record(root, record):
+    """Undo one edit right away (a candidate that did not hold) and mark it reverted in transient_hold.json."""
+    if not record or record.get("reverted"):
+        return None
+    path, removed = _revert_hold_record(record)
+    record["reverted"] = True
+    record["reverted_at"] = now()
+    print(f"auto-hold: reverted {path}" + ("" if removed else " (the guard line was not found)"))
+    holds = load(_hold_path(root), [])
+    holds = holds if isinstance(holds, list) else []
+    for index, existing in enumerate(holds):
+        if existing.get("id") == record.get("id"):
+            holds[index] = record
+    dump(_hold_path(root), holds)
+    return path, removed
+
+
+def _record_edit(root, path, line_text, kind, session, note):
+    """Remember one additive edit so the run can undo it, and keep transient_hold.json current."""
+    record = {
+        "id": f"{kind}:{os.path.abspath(path)}:{line_text.strip()}", "kind": kind,
+        "file": os.path.abspath(path), "line_text": line_text, "note": note,
+        "when": now(), "reverted": False,
+    }
+    holds = load(_hold_path(root), [])
+    holds = holds if isinstance(holds, list) else []
+    holds.append(record)
+    dump(_hold_path(root), holds)
+    if session is not None:
+        session.add(record)
+    return record
+
+
+def _enclosing_class(text, line):
+    """The class / mixin / enum a line sits inside (Dart does not nest these in practice)."""
+    best = None
+    for number, raw in enumerate(text.splitlines(), 1):
+        if number > line:
+            break
+        match = DART_CLASS_RE.match(raw)
+        if match:
+            best = match.group(1)
+    return best
+
+
+def _candidate_tier(index, finding):
+    """How close a timed callback sits to the navigation it causes: 0 same file, 1 same class, 2 a hop away."""
+    timer_path, timer_line = finding["timer"][0], finding["timer"][1]
+    nav_path, nav_line = finding["nav"][0], finding["nav"][1]
+    if os.path.abspath(timer_path) == os.path.abspath(nav_path):
+        return 0
+    timer_class = _enclosing_class(index.files.get(timer_path) or "", timer_line)
+    nav_class = _enclosing_class(index.files.get(nav_path) or "", nav_line)
+    if timer_class and timer_class == nav_class:
+        return 1
+    return 2
+
+
+def _rank_transient_candidates(index, findings, limit=AUTO_HOLD_MAX_CANDIDATES):
+    """The callbacks worth trying, nearest link first, at most `limit` of them."""
+    ranked = []
+    for order, finding in enumerate(findings):
+        item = dict(finding)
+        item["tier"] = _candidate_tier(index, finding)
+        ranked.append((item["tier"], order, item))
+    ranked.sort(key=lambda row: (row[0], row[1]))
+    return [item for _tier, _order, item in ranked[:limit]]
+
+
+def _project_root(src):
+    """The Dart package root that holds `lib/`, worked out from the path the user passed to --src."""
+    path = os.path.abspath(src)
+    if not os.path.isdir(path):
+        path = os.path.dirname(path)
+    for _ in range(8):
+        if os.path.exists(os.path.join(path, "pubspec.yaml")):
+            return path
+        parent = os.path.dirname(path)
+        if parent == path:
+            break
+        path = parent
+    parts = os.path.abspath(src).split(os.sep)
+    if "lib" in parts:
+        return os.sep.join(parts[:parts.index("lib")]) or os.sep
+    return os.path.dirname(os.path.abspath(src))
+
+
+def _package_import(project_root, target_path):
+    """A `package:` import for a file inside lib/, falling back to a relative path when pubspec has no name."""
+    rel = os.path.relpath(target_path, os.path.join(project_root, "lib")).replace(os.sep, "/")
+    name = ""
+    pubspec = os.path.join(project_root, "pubspec.yaml")
+    if os.path.exists(pubspec):
+        try:
+            with open(pubspec, encoding="utf-8", errors="ignore") as fh:
+                match = re.search(r"^name:\s*([A-Za-z_]\w*)", fh.read(), re.M)
+            if match:
+                name = match.group(1)
+        except OSError:
+            name = ""
+    return f"package:{name}/{rel}" if name else rel
+
+
+def _ensure_import(root, path, import_line, session=None):
+    """Add one import line after the last existing import, and record it."""
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        text = fh.read()
+    if import_line.strip() in text:
+        return False
+    lines = text.splitlines(keepends=True)
+    imports = [i for i, line in enumerate(lines) if line.strip().startswith("import ")]
+    lines.insert((imports[-1] + 1) if imports else 0, import_line)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("".join(lines))
+    _record_edit(root, path, import_line, "hook-line", session, "imported the navigate hook")
+    return True
+
+
+def _wire_navigate_hook(root, src, session=None):
+    """Add `ext.hillclimb.navigate` the way the skill documents: a standalone kDebugMode file, wired additively.
+
+    Never rewrites or removes existing debug code. The helper file is only created when the project has none,
+    the import and the registration call go next to `runApp(`, and a navigator key is attached to MaterialApp
+    only when the app does not set one already. Every edit is recorded so the run can undo it.
+    """
+    if os.path.isdir(src):
+        files = _dart_files(src)
+    else:
+        files = [src] if str(src).endswith(".dart") else []
+    if not files:
+        return False, f"no Dart files under {src}"
+    for path in files:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read()
+        if "ext.hillclimb.navigate" in text and "registerExtension" in text:
+            return True, f"ext.hillclimb.navigate is already registered in {os.path.basename(path)}"
+
+    project_root = _project_root(src)
+    helper = os.path.join(project_root, HOOK_HELPER_REL)
+    main_file = None
+    widget_file = None
+    for path in files:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            text = fh.read()
+        if main_file is None and "runApp(" in text:
+            main_file = path
+        if widget_file is None and ("MaterialApp" in text or "CupertinoApp" in text or "WidgetsApp" in text):
+            widget_file = path
+    if not main_file:
+        return False, "no Dart file calls runApp(, so the hook has nowhere to register from"
+    if not widget_file:
+        return False, "no Dart file builds MaterialApp / CupertinoApp, so the hook has nowhere to attach"
+    router = _detect_router(files, project_root)
+    with open(widget_file, encoding="utf-8", errors="ignore") as fh:
+        widget_text = fh.read()
+    if router["kind"] == "navigator_key":
+        existing_key = re.search(r"navigatorKey:\s*([A-Za-z_]\w*)", widget_text)
+        if existing_key and existing_key.group(1) != "hillclimbNavigatorKey":
+            return False, (f"{os.path.basename(widget_file)} already sets navigatorKey: {existing_key.group(1)}, and "
+                           "the hook will not rewrite existing code: register --route with your own callback, or add "
+                           "the hc nav steps")
+    source = _hook_helper_source(router)
+    created = False
+    if not os.path.exists(helper):
+        os.makedirs(os.path.dirname(helper), exist_ok=True)
+        with open(helper, "w", encoding="utf-8") as fh:
+            fh.write(source)
+        created = True
+        _record_edit(root, helper, source, "hook-file", session, "created the debug-only navigate hook")
+
+    import_line = f"import '{_package_import(project_root, helper)}';\n"
+    edited = []
+
+    _ensure_import(root, main_file, import_line, session)
+    with open(main_file, encoding="utf-8", errors="ignore") as fh:
+        lines = fh.read().splitlines(keepends=True)
+    if not any("registerHillclimbDebugExtensions(" in line for line in lines):
+        at = next(i for i, line in enumerate(lines) if "runApp(" in line)
+        indent = re.match(r"[ \t]*", lines[at]).group(0)
+        call = f"{indent}registerHillclimbDebugExtensions();\n"
+        lines.insert(at, call)
+        with open(main_file, "w", encoding="utf-8") as fh:
+            fh.write("".join(lines))
+        _record_edit(root, main_file, call, "hook-line", session, "registered the navigate hook")
+    edited.append(main_file)
+
+    if router["kind"] == "navigator_key" and "navigatorKey:" not in widget_text:
+        _ensure_import(root, widget_file, import_line, session)
+        with open(widget_file, encoding="utf-8", errors="ignore") as fh:
+            lines = fh.read().splitlines(keepends=True)
+        at = next(i for i, line in enumerate(lines) if "MaterialApp(" in line)
+        indent = re.match(r"[ \t]*", lines[at]).group(0)
+        key_line = f"{indent}  navigatorKey: hillclimbNavigatorKey,\n"
+        lines.insert(at + 1, key_line)
+        with open(widget_file, "w", encoding="utf-8") as fh:
+            fh.write("".join(lines))
+        _record_edit(root, widget_file, key_line, "hook-line", session,
+                     "attached hillclimbNavigatorKey to MaterialApp")
+        edited.append(widget_file)
+    where = ", ".join(sorted({os.path.relpath(p, project_root) for p in edited}))
+    made = f"created {os.path.relpath(helper, project_root)}" if created else "hook file already present"
+    drives = {
+        "go_router": f"drives {router.get('instance')}.go(route)",
+        "router_delegate": "drives the Router through routeInformationUpdated (setNewRoutePath)",
+        "navigator_key": "drives hillclimbNavigatorKey",
+    }[router["kind"]]
+    return True, f"wired ext.hillclimb.navigate ({made}; {drives}; edited {where})"
+
+
+def _auto_hold_reload(root, target, cfg, vm_base=None):
+    """`hc reload` then `hc reload --restart`, in that order: a restart alone reuses the previously built kernel."""
+    cfg = cfg or {}
+    remembered = _vm_service_uri_from_run(root)
+    uri = cfg.get("vm_service_uri") or remembered or ""
+    source = "the run's saved URI" if (not cfg.get("vm_service_uri") and remembered) else "--vm-service-uri"
+    base = _normalize_vm_service_http(uri) if uri else _normalize_vm_service_http(vm_base or "")
+    if not base:
+        return False, ("no VM Service connection: launch the app with "
+                       f"`{_launch_command(root)}`, or pass --vm-service-uri (the Debug Console URL) once")
+    if not uri:
+        source = "logcat"
+    _remember_vm_service_uri(root, base)
+    print(f"auto-hold: VM Service from {source} ({base})")
+    for restart in (False, True):
+        ok, detail = _dds_reload_sources(base, restart=restart)
+        if not ok:
+            label = "hc reload --restart" if restart else "hc reload"
+            return False, f"`{label}` failed ({detail})"
+        action = "Hot Restart" if restart else "Hot Reload"
+        print(f"auto-hold: {action} + host recompile via DDS `{detail}` (0 tokens)")
+        time.sleep(1.5 if restart else 0.7)
+    return True, "reload + restart"
+
+
+def _auto_hold_return(root, target, cfg, vm_base):
+    """Back to the screen under review: the navigate hook first, then the registered nav steps."""
+    cfg = cfg or {}
+    route = cfg.get("route") or ""
+    tab = cfg.get("base_tab")
+    base = vm_base or _normalize_vm_service_http(cfg.get("vm_service_uri") or "")
+    if base and _vm_service_navigate(base, route=route, tab=tab):
+        return True, "ext.hillclimb.navigate"
+    steps = cfg.get("nav_steps") or []
+    if steps and _replay_nav_steps(target, steps):
+        return True, f"{len(steps)} nav_steps"
+    return False, "no navigate hook and no nav_steps"
+
+
+def _auto_hold_cycle(root, target, cfg, vm_base, session=None, src=None):
+    """Reload, restart, and come back to the screen; wire the navigate hook once when the app has neither route."""
+    ok, detail = _auto_hold_reload(root, target, cfg, vm_base=vm_base)
+    if not ok:
+        return False, detail
+    ok, how = _auto_hold_return(root, target, cfg, vm_base)
+    if ok:
+        print(f"auto-hold: back on the screen via {how} (0 tokens)")
+        return True, how
+    if not src:
+        return False, f"{how}, and no --src to wire a hook from"
+    wired, wire_detail = _wire_navigate_hook(root, src, session=session)
+    if not wired:
+        return False, f"{how}; wiring ext.hillclimb.navigate failed: {wire_detail}"
+    print(f"auto-hold: {wire_detail}")
+    ok, detail = _auto_hold_reload(root, target, cfg, vm_base=vm_base)
+    if not ok:
+        return False, detail
+    ok, how = _auto_hold_return(root, target, cfg, vm_base)
+    if not ok:
+        return False, f"the hook was wired but the app still did not come back ({how})"
+    print(f"auto-hold: back on the screen via {how} (0 tokens)")
+    return True, how
+
+
+def _vm_service_rpc(http_base, method, params=None, timeout=3.0):
+    """One VM Service RPC over the HTTP interface the skill already uses. Returns (ok, result_or_error)."""
+    if not http_base or not method:
+        return False, "no VM Service connection"
+    query = urllib.parse.urlencode({str(k): str(v) for k, v in (params or {}).items()})
+    url = f"{http_base}{method}" + (f"?{query}" if query else "")
+    try:
+        req = urllib.request.Request(url, method="GET")
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+    except Exception as exc:
+        return False, str(exc)
+    if "error" in data:
+        err = data.get("error") or {}
+        return False, err.get("message") or str(err)
+    return True, data.get("result")
+
+
+def _vm_service_rpc_ws(http_base, method, params=None, timeout=6.0):
+    """The same RPC over the websocket JSON-RPC channel, for anything the HTTP interface refuses."""
+    if not http_base or not method:
+        return False, "no VM Service connection"
+    parsed = urllib.parse.urlparse(http_base)
+    host = parsed.hostname
+    if not host:
+        return False, "invalid VM Service URI"
+    is_tls = parsed.scheme == "https"
+    port = parsed.port or (443 if is_tls else 80)
+    ws_path = parsed.path.rstrip("/") + "/ws"
+    raw_sock = None
+    sock = None
+    try:
+        raw_sock = socket.create_connection((host, port), timeout=min(timeout, 5.0))
+        sock = ssl.create_default_context().wrap_socket(raw_sock, server_hostname=host) if is_tls else raw_sock
+        sock.settimeout(min(timeout, 5.0))
+        key = base64.b64encode(os.urandom(16)).decode("ascii")
+        handshake = (
+            f"GET {ws_path} HTTP/1.1\r\n"
+            f"Host: {host}:{port}\r\n"
+            "Upgrade: websocket\r\n"
+            "Connection: Upgrade\r\n"
+            f"Sec-WebSocket-Key: {key}\r\n"
+            "Sec-WebSocket-Version: 13\r\n\r\n"
+        )
+        sock.sendall(handshake.encode("ascii"))
+        buf = b""
+        while b"\r\n\r\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                return False, "websocket closed during handshake"
+            buf += chunk
+        header, buf = buf.split(b"\r\n\r\n", 1)
+        if b"101" not in header.split(b"\r\n", 1)[0]:
+            return False, "websocket upgrade rejected"
+
+        body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}).encode("utf-8")
+        mask = os.urandom(4)
+        frame = bytearray([0x81])
+        length = len(body)
+        if length < 126:
+            frame.append(0x80 | length)
+        elif length < 65536:
+            frame.append(0x80 | 126)
+            frame.extend(struct.pack("!H", length))
+        else:
+            frame.append(0x80 | 127)
+            frame.extend(struct.pack("!Q", length))
+        frame.extend(mask)
+        frame.extend(bytes(b ^ mask[i % 4] for i, b in enumerate(body)))
+        sock.sendall(frame)
+
+        def read_exact(count):
+            nonlocal buf
+            while len(buf) < count:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    raise EOFError("websocket closed")
+                buf += chunk
+            out, buf = buf[:count], buf[count:]
+            return out
+
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            b1, b2 = read_exact(2)
+            opcode = b1 & 0x0F
+            length = b2 & 0x7F
+            if length == 126:
+                length = struct.unpack("!H", read_exact(2))[0]
+            elif length == 127:
+                length = struct.unpack("!Q", read_exact(8))[0]
+            masked = (b2 & 0x80) != 0
+            mask = read_exact(4) if masked else None
+            payload = read_exact(length)
+            if mask:
+                payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
+            if opcode == 0x8:
+                return False, "websocket closed before the reply"
+            if opcode != 0x1:
+                continue
+            try:
+                msg = json.loads(payload.decode("utf-8", errors="ignore"))
+            except ValueError:
+                continue
+            if msg.get("id") != 1:
+                continue
+            if "error" in msg:
+                err = msg.get("error") or {}
+                return False, err.get("message") or str(err)
+            return True, msg.get("result")
+        return False, "no reply over the websocket before the timeout"
+    except Exception as exc:
+        return False, str(exc)
+    finally:
+        for obj in (sock, raw_sock):
+            if obj is not None:
+                try:
+                    obj.close()
+                except Exception:
+                    pass
+
+
+def _main_isolate_id(http_base):
+    """The app's main isolate, from getVM."""
+    ok, vm = _vm_service_rpc(http_base, "getVM")
+    if not ok:
+        return None, vm
+    isolates = (vm or {}).get("isolates") or []
+    if not isolates:
+        return None, "no running isolates"
+    main = next((i for i in isolates if "main" in (i.get("name") or "").lower()), isolates[0])
+    return main.get("id"), "ok"
+
+
+def _pause_isolate(http_base, timeout=AUTO_HOLD_PAUSE_TIMEOUT):
+    """Stop the app's main isolate and wait until it really is stopped.
+
+    `pause` only enqueues the interrupt and answers before the isolate stops, so this polls
+    `getIsolatePauseEvent`: a screencap taken on the way in could still catch the timer.
+    """
+    isolate_id, detail = _main_isolate_id(http_base)
+    if not isolate_id:
+        return False, detail
+    ok, detail = _vm_service_rpc(http_base, "pause", {"isolateId": isolate_id})
+    if not ok:
+        ok, detail = _vm_service_rpc_ws(http_base, "pause", {"isolateId": isolate_id})
+        if not ok:
+            return False, detail
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        got, event = _vm_service_rpc(http_base, "getIsolatePauseEvent", {"isolateId": isolate_id})
+        kind = ((event or {}).get("kind") or "") if got else ""
+        if kind.startswith("Pause"):
+            return True, kind
+        time.sleep(0.1)
+    return False, "the isolate never reported a pause"
+
+
+def _resume_isolate(http_base):
+    """Let the app run again after a paused capture."""
+    isolate_id, _detail = _main_isolate_id(http_base)
+    if not isolate_id:
+        return False
+    ok, _detail = _vm_service_rpc(http_base, "resume", {"isolateId": isolate_id})
+    if ok:
+        return True
+    return _vm_service_rpc_ws(http_base, "resume", {"isolateId": isolate_id})[0]
+
+
+def _paused_screencap(target, http_base, settle=0.2):
+    """Screencap while the isolate is paused: the framebuffer keeps the last frame, so this is the screen.
+
+    Returns (bytes|None, detail).
+    """
+    paused, detail = _pause_isolate(http_base)
+    if not paused:
+        return None, detail
+    try:
+        if settle:
+            time.sleep(settle)
+        data = _adb_screencap(target)
+    finally:
+        _resume_isolate(http_base)
+    if not data:
+        return None, "the screencap came back empty while the isolate was paused"
+    return data, f"the isolate was paused ({detail}) and the frame came from the framebuffer"
+
+
+def _auto_hold(root, target, base_bytes, src, cfg, session=None, vm_base=None):
+    """Find the timed callback, hold it, prove it holds, and hand back a clean baseline.
+
+    Candidates are tried nearest link first (same file, then same class, then a one-hop link), at most
+    AUTO_HOLD_MAX_CANDIDATES of them: each one is guarded, reloaded, restarted, returned to, and checked again
+    after the same delay that caught the navigation. A candidate that still navigates is reverted and the next
+    one is tried. When no candidate can be guarded at all, the frame is taken with the isolate paused instead.
+
+    Returns (status, payload, detail): "held" (payload = the fresh baseline), "paused" (payload = the frame
+    captured while paused), or "stopped" (detail says why).
+    """
+    index = _TransientIndex(_dart_files(src) if os.path.isdir(src) else [src])
+    findings = _transient_findings(index)
+    if not findings:
+        if index.guarded:
+            return "stopped", None, (
+                "the HILLCLIMB_HOLD guard is already in the source, so the running app is still on the old "
+                "kernel: run `hc reload` then `hc reload --restart`, then capture again")
+        return "stopped", None, (
+            f"no timer/navigation pair found under {src}, so the auto-navigation cannot be identified and "
+            "held: widen --src, or pass --allow-transient to keep this capture")
+    candidates = _rank_transient_candidates(index, findings)
+    for candidate in candidates:
+        candidate["timer_s"] = _timer_seconds(index, candidate)
+    print(f"auto-hold: {len(findings)} timed navigation(s) matched; trying the nearest {len(candidates)}")
+    tried = []
+    for number, finding in enumerate(candidates, 1):
+        record = _apply_transient_guard(root, finding, fatal=False)
+        if not record:
+            tried.append(f"candidate {number} has no safe line to guard "
+                         f"({finding['nav'][0]}:{finding['nav'][1]})")
+            continue
+        if session is not None:
+            session.add(record)
+        print(f"auto-hold: candidate {number}/{len(candidates)} - guard at {record['file']}:{record['line']} "
+              f"({record['link']})")
+        ok, detail = _auto_hold_cycle(root, target, cfg, vm_base, session=session, src=src)
+        if not ok:
+            tried.append(f"candidate {number} could not restart into the held screen ({detail})")
+            _revert_record(root, record)
+            continue
+        baseline = _wait_until_settled(target, min_wait=0.35, max_wait=2.5)
+        verdict, info = _runtime_transient_check(target, baseline)
+        if verdict == "different-screen":
+            tried.append(f"candidate {number} still navigated ({info['reason']})")
+            print(f"auto-hold: candidate {number} did not hold ({info['reason']}); reverting it and trying the next")
+            _revert_record(root, record)
+            continue
+        print(f"auto-hold: candidate {number} holds the screen ({info['reason']})")
+        return "held", baseline, f"candidate {number}/{len(candidates)} held the screen: {record['link']}"
+
+    reason = "; ".join(tried) or "no candidate could be guarded"
+    short = [c for c in candidates if c.get("timer_s") is not None and c["timer_s"] < AUTO_HOLD_SHORT_TIMER_S]
+    if short:
+        seconds = min(c["timer_s"] for c in short)
+        return "stopped", None, (
+            f"{reason}. Pausing would lose the race here: the timer fires about {seconds:g}s after the screen is up, "
+            "and the pause has to be issued, confirmed and screencapped inside that window. Two ways out that work: "
+            "guard the callback by hand with `if (kDebugMode) return;`, or launch with "
+            f"`{_launch_command(root)} --dart-define=HILLCLIMB_HOLD=true` so the HILLCLIMB_HOLD guard compiles in")
+    print(f"auto-hold: no candidate held ({reason}); falling back to pausing the isolate for the frame")
+    ok, detail = _auto_hold_cycle(root, target, cfg, vm_base, session=session, src=src)
+    if not ok:
+        return "stopped", None, (f"{reason}. The isolate-pause fallback needs the screen back first, and that "
+                                 f"failed: {detail}")
+    frame, pause_detail = _paused_screencap(target, vm_base)
+    if not frame:
+        return "stopped", None, f"{reason}. The isolate-pause fallback did not work either: {pause_detail}"
+    return "paused", frame, f"captured the frame with the isolate paused ({pause_detail})"
+
+
+def _transient_gate(root, target, base_bytes, src=None, allow_transient=False, shot_path=None,
+                    auto_hold=True, session=None, cfg=None, vm_base=None):
+    """Confirm the baseline after the fact: a screen that walks away on its own gets held, never captured wrong.
+
+    Returns {"status": ..., "bytes": <a replacement baseline when there is one>, "detail": ...}: the caller
+    writes `bytes` back over the capture and carries on from there.
+    """
+    if cfg is None:
+        cfg = config_for(root)
     verdict, info = _runtime_transient_check(target, base_bytes)
     if verdict == "stable":
-        return
+        return {"status": "stable"}
     if verdict == "same-screen-change":
         print(f"frame moved after {info['delay_s']}s but the screen stayed put ({info['reason']})")
-        return
+        return {"status": "same-screen"}
     print(f"TRANSIENT_SCREEN: a different screen appeared {info['delay_s']}s after the baseline "
           f"({info['reason']})", file=sys.stderr)
     if allow_transient:
         print("capturing anyway (--allow-transient)", file=sys.stderr)
-        return
+        return {"status": "allowed"}
     if not src:
         _drop_shot(shot_path)
         die("transient screen: the app navigated on its own, so this capture would be the destination screen, "
             "not the screen under review.\n"
             "  re-run with `--src lib` (or the screen's own folder) so the timed callback is located and held, "
             "or pass --allow-transient to keep this capture.")
-    index = _TransientIndex(_dart_files(src))
-    findings = _transient_findings(index)
-    if not findings:
+
+    if not auto_hold:
+        index = _TransientIndex(_dart_files(src))
+        findings = _transient_findings(index)
+        if not findings:
+            _drop_shot(shot_path)
+            if index.guarded:
+                die("transient screen: the HILLCLIMB_HOLD guard is already in the source, so the running app is "
+                    "still on the old kernel.\n  run `hc reload` then `hc reload --restart`, then capture again.")
+            die(f"transient screen: no timer/navigation pair found under {src}, so the auto-navigation cannot be "
+                "identified and held.\n  widen --src, or pass --allow-transient to keep this capture.")
+        if len(findings) > 1:
+            _drop_shot(shot_path)
+            lines = "\n".join(
+                f"  - timer {f['timer'][0]}:{f['timer'][1]} -> navigate {f['nav'][0]}:{f['nav'][1]} ({f['link']})"
+                for f in findings)
+            die("transient screen: several timed navigations match, so none was guarded:\n" + lines +
+                "\n  narrow --src to the screen's own folder, or pass --allow-transient.")
+        record = _apply_transient_guard(root, findings[0])
         _drop_shot(shot_path)
-        if index.guarded:
-            die("transient screen: the HILLCLIMB_HOLD guard is already in the source, so the running app is still "
-                "on the old kernel.\n  run `hc reload` then `hc reload --restart`, then capture again.")
-        die(f"transient screen: no timer/navigation pair found under {src}, so the auto-navigation cannot be "
-            "identified and held.\n  widen --src, or pass --allow-transient to keep this capture.")
-    if len(findings) > 1:
-        _drop_shot(shot_path)
-        lines = "\n".join(
-            f"  - timer {f['timer'][0]}:{f['timer'][1]} -> navigate {f['nav'][0]}:{f['nav'][1]} ({f['link']})"
-            for f in findings)
-        die("transient screen: several timed navigations match, so none was guarded:\n" + lines +
-            "\n  narrow --src to the screen's own folder, or pass --allow-transient.")
-    record = _apply_transient_guard(root, findings[0])
+        die(f"transient screen held: guard inserted at {record['file']}:{record['line']}\n"
+            f"  timer    {record['timer_kind']} at {record['timer'][0]}:{record['timer'][1]}\n"
+            f"  navigate {record['nav'][0]}:{record['nav'][1]}\n"
+            f"  link     {record['link']}\n"
+            "  next: run `hc reload` then `hc reload --restart`, then capture again.\n"
+            f"  cleanup: `hc hold {root} --revert` once the climb is done.")
+
+    status, payload, detail = _auto_hold(root, target, base_bytes, src, cfg, session=session, vm_base=vm_base)
+    if status in ("held", "paused"):
+        print(f"auto-hold: {detail}")
+        return {"status": status, "bytes": payload, "detail": detail}
     _drop_shot(shot_path)
-    die(f"transient screen held: guard inserted at {record['file']}:{record['line']}\n"
-        f"  timer    {record['timer_kind']} at {record['timer'][0]}:{record['timer'][1]}\n"
-        f"  navigate {record['nav'][0]}:{record['nav'][1]}\n"
-        f"  link     {record['link']}\n"
-        "  next: run `hc reload` then `hc reload --restart`, then capture again.\n"
-        f"  cleanup: `hc hold {root} --revert` once the climb is done.")
+    die("transient screen: the app navigated on its own and the automatic hold could not stop it.\n"
+        f"  {detail}\n"
+        "  fix: put `if (kDebugMode) return;` in front of the timed navigation by hand, pass --allow-transient "
+        "to keep this capture, or pass --no-auto-hold to go back to the step-by-step stop.")
 
 
 def cmd_hold(args):
@@ -3998,24 +4847,18 @@ def cmd_hold(args):
             print("hold: nothing to revert")
             return
         for h in pending:
-            path = h["file"]
-            if not os.path.exists(path):
-                print(f"hold: {path} is gone; dropping the record", file=sys.stderr)
-                h["reverted"] = True
-                continue
-            with open(path, encoding="utf-8", errors="ignore") as fh:
-                lines = fh.read().splitlines(keepends=True)
-            guard = h["guard_line"]
-            kept = [l for l in lines if l.rstrip("\n") != guard.rstrip("\n")]
-            if h.get("import_added"):
-                kept = [l for l in kept if l.strip() != "import 'package:flutter/foundation.dart';"]
-            removed = len(kept) != len(lines)
-            if removed:
-                with open(path, "w", encoding="utf-8") as fh:
-                    fh.write("".join(kept))
+            kind = h.get("kind") or "guard"
+            existed = bool(h.get("file")) and os.path.exists(h["file"])
+            path, removed = _revert_hold_record(h)
             h["reverted"] = True
             h["reverted_at"] = now()
-            print(f"reverted {path}" + ("" if removed else " (the guard line was not found)"))
+            if kind == "hook-file":
+                print(f"removed {path}" if removed else f"hold: {path} was already gone")
+                continue
+            if not existed:
+                print(f"hold: {path} is gone; dropping the record", file=sys.stderr)
+                continue
+            print(f"reverted {path}" + ("" if removed else " (the inserted line was not found)"))
         dump(_hold_path(root), holds)
         print("now run `hc reload` once so timed navigation works normally again.")
         return
@@ -4023,6 +4866,12 @@ def cmd_hold(args):
         print("hold: no pending transient holds")
         return
     for h in pending:
+        kind = h.get("kind") or "guard"
+        if kind != "guard":
+            print(f"pending hook edit: {h['file']}  ({h['when']})")
+            print(f"  line:     {(h.get('line_text') or '').strip()}")
+            print(f"  why:      {h.get('note') or 'wired ext.hillclimb.navigate'}")
+            continue
         print(f"pending hold: {h['file']}:{h['line']}  ({h['when']})")
         print(f"  guard:    {h['guard_line'].strip()}")
         print(f"  timer:    {h['timer'][0]}:{h['timer'][1]}")
@@ -4719,6 +5568,9 @@ def main():
                    help="skip the second frame taken after the baseline (turns the transient check off)")
     s.add_argument("--allow-transient", action="store_true",
                    help="capture even when the screen navigates away on its own")
+    s.add_argument("--no-auto-hold", action="store_true",
+                   help="stop at the first self-navigation and print the steps instead of holding it, "
+                        "reloading, returning and re-capturing on its own (auto-hold is on by default)")
     g = s.add_mutually_exclusive_group(); g.add_argument("--both", action="store_true")
     g.add_argument("--emu", action="store_true"); g.add_argument("--device", action="store_true")
     s.set_defaults(fn=cmd_shots)
@@ -4763,6 +5615,9 @@ def main():
                    help="skip the second frame taken after the baseline (turns the transient check off)")
     s.add_argument("--allow-transient", action="store_true",
                    help="capture even when the screen navigates away on its own")
+    s.add_argument("--no-auto-hold", action="store_true",
+                   help="stop at the first self-navigation and print the steps instead of holding it, "
+                        "reloading, returning and re-capturing on its own (auto-hold is on by default)")
     s.add_argument("--lint-path", help="path the free design lint scans (default: lib)")
     s.add_argument("--strict", action="store_true", help="abort before capture while lint finds a suspect")
     s.add_argument("--api", choices=["gemini", "openai", "openrouter"], help="optional automated vision API call")
