@@ -1,0 +1,39 @@
+name: flutter-page-doctor
+
+# The skill is guidance, so its tests check the things that break a reader or
+# a review: frontmatter, links that point at files that exist, the routing
+# costs it states, a file that outgrew the house limit, and the rules this
+# skill exists for (the two questions, the measured/suspected label, the
+# localization choice, the rubric, the 60 line threshold).
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'flutter-page-doctor/**'
+      - '.github/workflows/flutter-page-doctor-ci.yml'
+  pull_request:
+    paths:
+      - 'flutter-page-doctor/**'
+      - '.github/workflows/flutter-page-doctor-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: frontmatter, links, routing costs, house rules
+        working-directory: flutter-page-doctor
+        run: python3 -m unittest discover -s tests -v
