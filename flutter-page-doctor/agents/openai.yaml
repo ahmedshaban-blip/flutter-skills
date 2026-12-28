@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flutter Page Doctor"
+  short_description: "Review one Flutter page, then fix what it finds"
+  default_prompt: "Use $flutter-page-doctor on this Flutter page: ask review only or review plus fix, then measured or static, trace the page to file:line, and report findings in the fixed order with a label, a severity and the rubric score."
