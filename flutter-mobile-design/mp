@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# mp - short wrapper for motion_preview.py.
+#
+#   mp check spec.json                     validate the proposals, print the numbers
+#   mp build spec.json -o preview.html     write the page (one file, no network)
+#   mp build spec.json -o p.html --open    write it and open it
+#   mp raw <anything>                      pass straight through to motion_preview.py
+set -euo pipefail
+
+self="${BASH_SOURCE[0]}"
+if [ -L "$self" ]; then self="$(readlink -f "$self" 2>/dev/null || echo "$self")"; fi
+here="$(cd "$(dirname "$self")" && pwd)"
+script="$here/scripts/motion_preview.py"
+
+[ -f "$script" ] || { echo "mp: cannot find scripts/motion_preview.py next to $here" >&2; exit 2; }
+
+if command -v python3 >/dev/null 2>&1; then PY=python3
+elif command -v python >/dev/null 2>&1; then PY=python
+else echo "mp: python 3 is not on PATH" >&2; exit 2; fi
+
+if [ "${1:-}" = "raw" ]; then shift; fi
+exec "$PY" "$script" "$@"
