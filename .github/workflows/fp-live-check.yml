@@ -1,0 +1,116 @@
+name: fp live check
+
+# Drives a real Flutter app with the fp on this branch, on one Linux runner so
+# 127.0.0.1 works. Nothing here is faked: if no endpoint appears, or the
+# binding does not compile, the job fails and the log says where.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: tool versions
+        run: |
+          flutter --version
+          dart --version
+          python3 -V
+
+      - name: marionette CLI
+        run: |
+          dart pub global activate marionette_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          "$HOME/.pub-cache/bin/marionette" --version || true
+
+      - name: app dependencies
+        working-directory: live-check/app
+        run: flutter pub get
+
+      - name: fp setup-app, dry run then real
+        run: |
+          FP="python3 $GITHUB_WORKSPACE/flutter-pilot/scripts/flutter_pilot.py"
+          $FP setup-app live-check/app --dry-run
+          $FP setup-app live-check/app
+
+      - name: web support
+        working-directory: live-check/app
+        run: flutter create --platforms=web --project-name live_check .
+
+      - name: pub get and analyze with the binding
+        working-directory: live-check/app
+        run: |
+          flutter pub get
+          { echo "=== flutter analyze"; flutter analyze 2>&1; echo "=== analyze exit $?"; } | tee -a "$GITHUB_WORKSPACE/live-check-output.log"
+
+      - name: does pilot_flutter compile for web
+        working-directory: live-check/app
+        run: |
+          { echo "=== flutter build web (does the binding compile for web)";
+            flutter build web 2>&1 | tail -25; echo "=== build web exit ${PIPESTATUS[0]}"; } \
+            | tee -a "$GITHUB_WORKSPACE/live-check-output.log"
+
+      - name: drive the live app
+        run: bash live-check/run-live.sh
+
+      - name: upload the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fp-live-output
+          path: |
+            live-check-output.log
+            live-test.log
+            live-web.log
+            live-pubget.log
+          if-no-files-found: warn
+
+      - name: summary
+        if: always()
+        run: |
+          LOG=live-check-output.log
+          first_fail=$(grep -m1 -E '^--- .*exit [1-9]' "$LOG" 2>/dev/null || true)
+          used=$(grep -m1 -E '^=== driving ' "$LOG" 2>/dev/null | sed 's/^=== driving //' || true)
+          {
+            echo "# fp live check"
+            echo
+            echo "- commit: $GITHUB_SHA"
+            echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "- endpoint that drove the app: ${used:-none}"
+            echo "- candidates tried: $(grep -cE '^=== endpoint [12]: (URI|no VM service)' "$LOG" 2>/dev/null || echo 0)"
+            echo "- fp snap per candidate:"
+            grep -E '^--- endpoint [12]: fp snap' "$LOG" 2>/dev/null | sed 's/^/    /' || echo "    none"
+            echo "- first failing fp command: ${first_fail:-none}"
+            echo "- log lines: $(wc -l < "$LOG" 2>/dev/null || echo 0)"
+            echo
+            echo '## fp commands, one line each'
+            echo '```'
+            grep -E '^--- ' "$LOG" 2>/dev/null || echo 'no command ran'
+            echo '```'
+          } > live-check-summary.md
+          cat live-check-summary.md
+
+      - name: publish the log to the live-check-log branch
+        if: always()
+        run: |
+          set -e
+          git config user.name "fp live check"
+          git config user.email "actions@users.noreply.github.com"
+          touch live-check-output.log live-check-summary.md
+          git checkout -B live-check-log "$GITHUB_SHA"
+          git add -f live-check-output.log live-check-summary.md
+          git commit -m "fp live check $GITHUB_RUN_ID" -- live-check-output.log live-check-summary.md
+          git push --force origin live-check-log
