@@ -1,0 +1,320 @@
+{
+  "screen": "everything",
+  "mode": "medium",
+  "platforms": [
+    "ios",
+    "android",
+    "web",
+    "macos"
+  ],
+  "hero": "none",
+  "motions": [
+    {
+      "id": "nav.push",
+      "element": "page",
+      "event": "push",
+      "target": "incoming route: fade plus rise from below",
+      "d": "250/600/950",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "fullscreen route that also carries a hero",
+      "duration_ms": 600,
+      "example": "examples/nav.push.dart"
+    },
+    {
+      "id": "nav.pop",
+      "element": "page",
+      "event": "pop",
+      "target": "outgoing route: fade plus drop",
+      "d": "200/400/500",
+      "curve": "inCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "reversing a forward action",
+      "duration_ms": 400,
+      "example": null
+    },
+    {
+      "id": "appbar.scroll-tint",
+      "element": "app_bar",
+      "event": "scroll",
+      "target": "surface tint and hairline appear past 8 px of scroll",
+      "d": "100/150/200",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "transparent bar over media",
+      "duration_ms": 150,
+      "example": null
+    },
+    {
+      "id": "drawer.open",
+      "element": "drawer",
+      "event": "open",
+      "target": "panel slides in from the start edge, scrim fades",
+      "d": "200/300/400",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "drawer with a live video inside",
+      "duration_ms": 300,
+      "example": "examples/drawer.open.dart"
+    },
+    {
+      "id": "drawer.close",
+      "element": "drawer",
+      "event": "close",
+      "target": "panel slides out, scrim fades",
+      "d": "180/250/320",
+      "curve": "inCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 250,
+      "example": null
+    },
+    {
+      "id": "drawer.edge-swipe",
+      "element": "drawer",
+      "event": "swipe",
+      "target": "drag from the edge reveals the panel under the finger",
+      "d": "0/0/0",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "horizontal carousels at the edge",
+      "duration_ms": 0,
+      "example": null
+    },
+    {
+      "id": "list.stagger",
+      "element": "list",
+      "event": "mount",
+      "target": "first screenful enters with a staggered fade and rise",
+      "d": "0/450/700",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "items below the fold, lists longer than a screenful",
+      "duration_ms": 450,
+      "example": "examples/list.stagger.dart"
+    },
+    {
+      "id": "list.insert",
+      "element": "list",
+      "event": "insert",
+      "target": "AnimatedList inserts with fade plus slide, others shift",
+      "d": "150/250/350",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 250,
+      "example": "examples/list.insert.dart"
+    },
+    {
+      "id": "list.remove",
+      "element": "list",
+      "event": "remove",
+      "target": "AnimatedList removes with fade plus size collapse",
+      "d": "200/350/480",
+      "curve": "inOutCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "removing more than one row at a time",
+      "duration_ms": 350,
+      "example": null
+    },
+    {
+      "id": "list.flip-reflow",
+      "element": "list",
+      "event": "reorder",
+      "target": "FLIP: animate position only, never size",
+      "d": "200/300/400",
+      "curve": "inOutCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "items whose size also changes",
+      "duration_ms": 300,
+      "example": null
+    },
+    {
+      "id": "grid.insert",
+      "element": "grid",
+      "event": "insert",
+      "target": "AnimatedGrid inserts and reflows neighbours",
+      "d": "150/250/350",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 250,
+      "example": "examples/grid.insert.dart"
+    },
+    {
+      "id": "grid.remove",
+      "element": "grid",
+      "event": "remove",
+      "target": "AnimatedGrid removes with size collapse",
+      "d": "200/350/480",
+      "curve": "inOutCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 350,
+      "example": null
+    },
+    {
+      "id": "overlay.dialog",
+      "element": "dialog",
+      "event": "open",
+      "target": "barrier fades, dialog scales 0.92 to 1 and rises",
+      "d": "250/600/950",
+      "curve": "outBack",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "full-screen content in a dialog",
+      "duration_ms": 600,
+      "example": null
+    },
+    {
+      "id": "overlay.sheet-style",
+      "element": "bottom_sheet",
+      "event": "open",
+      "target": "sheetAnimationStyle sets duration and reverse duration",
+      "d": "0/0/0",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "noAnimation on a dismissible sheet",
+      "duration_ms": 0,
+      "example": "examples/overlay.sheet-style.dart"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "overlay.dialog-close",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "overlay.sheet",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "overlay.sheet-drag",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "overlay.snackbar",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "toggle.switch",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "checkbox.tick",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "slider.drag",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "gesture.drag-confirm",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "data.chart-draw",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "data.chart-morph",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "media.image-fade",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "media.blur-up",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "splash.staged",
+      "reason": "hero motion, inventory hero is fab"
+    },
+    {
+      "id": "splash.min-display",
+      "reason": "over the 12-motion budget"
+    },
+    {
+      "id": "overlay.fab-morph",
+      "reason": "over the 12-motion budget"
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "nav.transitions-theme",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.container-transform",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.shared-axis",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.fade-through",
+      "for": "page/push"
+    },
+    {
+      "id": "sliver-grid.insert",
+      "for": "grid/insert"
+    },
+    {
+      "id": "sliver-grid.remove",
+      "for": "grid/remove"
+    },
+    {
+      "id": "overlay.dialog-style",
+      "for": "dialog/open"
+    }
+  ],
+  "packages": {},
+  "budget": {
+    "controllers_max": 12,
+    "cost_profile": "AAAAAAAAAABBBB"
+  }
+}

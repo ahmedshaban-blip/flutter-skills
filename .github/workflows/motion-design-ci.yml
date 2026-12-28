@@ -1,0 +1,49 @@
+name: flutter-motion-design
+
+# The catalogue is data every screen's motion is resolved from, so it is tested
+# like code: rows well formed, vocabulary covered, manifest complete, plans
+# stable, and no file outside policy.md restating a timing number.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'flutter-motion-design/**'
+      - '.github/workflows/motion-design-ci.yml'
+  pull_request:
+    paths:
+      - 'flutter-motion-design/**'
+      - '.github/workflows/motion-design-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: catalogue, selector and plan stability
+        working-directory: flutter-motion-design
+        run: python3 -m unittest discover -s tests -v
+
+  packages:
+    name: packages still match pub.dev
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: every package row is real, and every verdict still holds
+        working-directory: flutter-motion-design
+        run: python3 tests/check_packages.py

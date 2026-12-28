@@ -1,0 +1,11 @@
+# Onboarding: bold, one hero, a splash that hands over to the home header.
+screen: onboarding
+mode: bold
+platforms: ios, android
+hero: onboarding
+page: push
+onboarding: first_run, complete
+splash: mount, disappear
+logo: mount
+wordmark: mount
+button: press

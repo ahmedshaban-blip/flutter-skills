@@ -1,0 +1,12 @@
+# A task list with a drawer, a stagger, insert and remove, and a refresh.
+screen: tasks_list
+mode: medium
+platforms: ios, android
+hero: none
+page: push
+app_bar: scroll
+drawer: open, close
+list: mount, insert, remove
+checkbox: toggle_on
+scroll_view: refresh, refresh_done
+error_state: error, retry

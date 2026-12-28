@@ -1,0 +1,11 @@
+# A settings screen: calm, no entrance choreography.
+screen: settings
+mode: calm
+platforms: ios, android, web
+hero: none
+page: push
+app_bar: scroll
+list: mount
+toggle: toggle_on, toggle_off
+text_field: focus, blur
+button: press

@@ -1,0 +1,8 @@
+# Desktop shell: one cost C row, which the budget allows once.
+screen: desktop_shell
+mode: medium
+platforms: macos, windows
+hero: none
+window: resize
+cursor: hover
+focus: focus

@@ -1,0 +1,156 @@
+{
+  "screen": "settings",
+  "mode": "calm",
+  "platforms": [
+    "ios",
+    "android",
+    "web"
+  ],
+  "hero": "none",
+  "motions": [
+    {
+      "id": "nav.push",
+      "element": "page",
+      "event": "push",
+      "target": "incoming route: fade plus rise from below",
+      "d": "250/600/950",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "fullscreen route that also carries a hero",
+      "duration_ms": 250,
+      "example": "examples/nav.push.dart"
+    },
+    {
+      "id": "appbar.scroll-tint",
+      "element": "app_bar",
+      "event": "scroll",
+      "target": "surface tint and hairline appear past 8 px of scroll",
+      "d": "100/150/200",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "transparent bar over media",
+      "duration_ms": 100,
+      "example": null
+    },
+    {
+      "id": "list.stagger",
+      "element": "list",
+      "event": "mount",
+      "target": "first screenful enters with a staggered fade and rise",
+      "d": "0/450/700",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "items below the fold, lists longer than a screenful",
+      "duration_ms": 0,
+      "example": "examples/list.stagger.dart"
+    },
+    {
+      "id": "toggle.switch",
+      "element": "toggle",
+      "event": "toggle_on, toggle_off",
+      "target": "thumb slides, track tints",
+      "d": "120/180/240",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 120,
+      "example": null
+    },
+    {
+      "id": "toggle.switch",
+      "element": "toggle",
+      "event": "toggle_on, toggle_off",
+      "target": "thumb slides, track tints",
+      "d": "120/180/240",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 120,
+      "example": null
+    },
+    {
+      "id": "field.focus",
+      "element": "text_field",
+      "event": "focus",
+      "target": "border thickens, label floats to the top",
+      "d": "100/160/220",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 100,
+      "example": null
+    },
+    {
+      "id": "field.blur",
+      "element": "text_field",
+      "event": "blur",
+      "target": "border returns, error text settles",
+      "d": "100/160/220",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "-",
+      "duration_ms": 100,
+      "example": null
+    },
+    {
+      "id": "button.press",
+      "element": "button",
+      "event": "press",
+      "target": "scale 0.97 and a tint on pointer down",
+      "d": "80/120/160",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "none",
+      "not_for": "text links, destructive confirms",
+      "duration_ms": 80,
+      "example": "examples/button.press.dart"
+    }
+  ],
+  "excluded": [],
+  "alternatives": [
+    {
+      "id": "nav.transitions-theme",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.container-transform",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.shared-axis",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.fade-through",
+      "for": "page/push"
+    }
+  ],
+  "packages": {},
+  "budget": {
+    "controllers_max": 7,
+    "cost_profile": "AAAAABBB"
+  }
+}
