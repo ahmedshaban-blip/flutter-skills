@@ -1,73 +1,53 @@
-# Performance and leaks
+# Performance
 
-Motion is only finished when it holds the frame budget. Target: build + raster under 8 ms so 60 Hz has headroom and 120 Hz screens still feel right. Measure in **profile** mode, never debug.
+A motion that drops a frame is worse than no motion: it reads as a broken app, not a designed one. This file is the budget, not a wish list.
 
-## 1. Frame-budget rules
+## Cost tiers
 
-| Rule | Why | Check |
-|---|---|---|
-| Animate paint-only properties: `Transform` (translate / scale / rotate), `Opacity` / `FadeTransition`, `ClipRect` | These skip layout and rebuild | Look for `width`, `height`, `padding`, `fontSize`, `constraints` inside an `Animated*` widget |
-| Never animate layout across a big subtree | Layout runs every frame and can cascade to siblings | `AnimatedContainer` with size changes on a card containing a list = flag |
-| Prefer `AnimatedSize` over animating a height constraint | It clips and lays out only its own child | Any `AnimatedContainer(height:)` used as an expander |
-| Do not animate `BoxShadow`, `elevation`, `BackdropFilter`, or `ShaderMask` on moving content | Each frame re-rasterises a shadow or a blur | `AnimatedContainer(boxShadow:)`, animated `Material(elevation:)`, blurred `Hero` |
-| Keep `Opacity` between 0 and 1 scoped to a small subtree | Opacity forces a `saveLayer` (offscreen buffer) | `Opacity` wrapping a whole screen, or a scrolling list |
-| `RepaintBoundary` around the one subtree that animates continuously | Stops repaints from spreading | One per shimmer / spinner / independently moving card, not per list item |
-| Never `setState` per frame | Rebuilds the subtree every tick | `setState` inside a ticker, a scroll listener, or an animation callback |
-| Drive frames with `AnimatedBuilder` / `ListenableBuilder`, and pass `child:` | The builder re-runs, the child does not rebuild | `AnimatedBuilder` without `child` wrapping static subtrees |
-| Scope state rebuilds | `BlocBuilder(buildWhen:)`, `BlocSelector`, `ValueListenableBuilder` | A whole screen rebuilding for one counter |
-| `const` widgets and stable keys | Skips rebuilds entirely | Missing `const` in hot lists |
-| Long lists: no per-item entrance animation, no controllers per item | 200 controllers = 200 tickers | `AnimationController` inside `itemBuilder` |
-| Use `AnimatedList` / `SliverAnimatedList` for insert and remove | Animates only the affected item | Rebuilding the list to fake an insert |
-| `TickerMode` for hidden routes and `Offstage`/`IndexedStack` tabs | Offscreen animations should not tick | A looping animation in a non-visible tab |
-| Do not build an `AnimationController` in `build` | Recreated on every rebuild; old one leaks | `AnimationController(vsync: this)` outside `initState` |
-| Prefer `Transform.scale` over `SizedBox` growth for visual pops | Paint-only | Scale with `alignment` set so the anchor does not jump |
-| Text: don't animate `TextStyle` on long text | Relayout + re-shape every frame | `AnimatedDefaultTextStyle` on a paragraph, use fade instead |
-| Keep `ImageFiltered` and `BackdropFilter` off moving content | Re-blurs the backing layer every frame | `ImageFiltered` or `BackdropFilter` inside a scrolling list or `Hero` |
-| Budget `FragmentShader` to one static or bounded surface | Shader uniforms run on the raster thread per pixel | Full-screen `FragmentShader` animating behind interactive widgets |
-| Isolate video textures with `RepaintBoundary` | Video frames decode on an external texture each vsync | Controls rebuilding the `VideoPlayer` widget on every opacity tick |
-| Draw particles or waveforms in one `CustomPainter` | One paint pass beats dozens of widget layers | One `AnimatedContainer` per bar or particle |
-| Limit per-glyph text animation to 8 glyphs maximum | Each glyph adds a span or `TextPainter` layout | Splitting a sentence or Arabic word into per-glyph widgets |
+| tier | what it costs | examples | rule |
+|---|---|---|---|
+| A | compositor only: transform, opacity | fades, slides, scales, ripples, indicator slides | use freely |
+| B | one raster per frame: clip, blur, shader, animated size | clip reveals, shimmer, size transitions, blurred images | one per screen, never two over the same subtree |
+| C | layout or paint of a large subtree | layout animations, window resize reflow, big shadows | needs a profile on a real device before it ships |
 
-Implicit vs explicit:
+The selector returns at most one C row unless the inventory sets `allow: heavy`, and its `cost` column is the tier per motion.
 
-- **Implicit** (`AnimatedContainer`, `AnimatedOpacity`, `AnimatedScale`, `AnimatedSlide`, `AnimatedSwitcher`, `AnimatedSize`, `TweenAnimationBuilder`) for one property changing as the result of state. No controller to own, nothing to leak.
-- **Explicit** (`AnimationController` + `CurvedAnimation` + `Interval`) when you need orchestration (stagger, sequence), gesture-driven values, interruption, or `animateWith` springs.
-- Do not use `flutter_animate` or `lottie` to replace a two-line implicit animation. Extra dependencies need a reason; say what it is if you add one.
+## Never
 
-## 2. Leak rules
+- Animate layout (`width`, `height`, `padding`, `constraints`) when a transform would do the same job. Scale and slide, do not resize.
+- Wrap a scrollable in `AnimatedSize`, or animate a list item's height while it is in the viewport.
+- Put a `BackdropFilter` behind anything that moves.
+- Run a decorative animation on a screen that is not visible. `TickerMode` stops controller tickers, but hand-built `Ticker`s and `Timer`s keep running: cancel them in `dispose`.
+- Rebuild a whole screen from an animation. Use `AnimatedBuilder` with a `child:` so only the animated part rebuilds.
+- Create a controller per list item. One controller per screen, `Interval` per item.
 
-Every one of these must be disposed or cancelled:
+## Controllers
 
-- `AnimationController` (and any `Ticker` you created yourself)
-- `ScrollController`, `PageController`, `TabController`, `TextEditingController`, `FocusNode`
-- `StreamSubscription`, `Timer`, `AnimationStatusListener` you added, `WidgetsBindingObserver`
-- `ChangeNotifier` / `ValueNotifier` you created
-- `Bloc` / `Cubit` provided locally (`BlocProvider(create:)` closes it; `BlocProvider.value` does not, close the owner)
-- `Ticker` created for a particle or waveform loop
-- `StreamSubscription` from an audio or level source
-- `TransformationController`
+- Create in `initState` or as a late field, dispose in `dispose`. A controller created in `build` leaks one per frame.
+- `vsync: this` with `SingleTickerProviderStateMixin`, or `TickerProviderStateMixin` when a screen genuinely needs two.
+- One controller drives one sequence. Stagger, follow-through and secondary action all ride `Interval`s of that one controller.
+- For a gesture, `AnimationController.unbounded` plus `animateWith(SpringSimulation(...))`, and pass the release velocity. A bounded controller clamps at 1.0, so an overshoot spring cannot show its overshoot.
 
-Plus:
+## Long lists
 
-- Create controllers in `initState`, dispose in `dispose`, and never keep a `BuildContext` across an `await`: check `if (!mounted) return;` (or `context.mounted`) before using it.
-- One `SingleTickerProviderStateMixin` per controller; use `TickerProviderStateMixin` only when a state owns several. A `Single`-mixin state that creates two controllers throws.
-- Do not hold a widget or a controller in a static/global or a long-lived singleton "for later".
-- Callbacks that capture `State` from a disposed widget are the usual leak: guard with `mounted` and remove listeners you added (`controller.removeListener(fn)`).
-- `AnimationController` created with `vsync: this` respects `TickerMode`, so a hidden route stops ticking. A raw `Ticker` you create does not, gate it yourself.
-- If the Flutter version in the project exposes leak tracking (`LeakTesting` via `flutter_test` / `package:leak_tracker_flutter_testing`), turn it on for the new widget tests.
+- Animate the first screenful only. Everything below the fold enters without motion.
+- Never animate items while the user is scrolling; the scroll itself is the motion.
+- Above a few thousand items, `super_sliver_list` keeps the offset exact when you insert or jump. It is 0.x, so verify it compiles before adopting.
+- `RepaintBoundary` around an item that animates on its own, not around every item.
 
-## 3. What to inspect before saying it is done
+## Verifying
 
-Run these, in this order, and report the result:
+1. Run in profile mode on a real device. Debug mode timings are meaningless.
+2. Open DevTools Performance, record the interaction, and read the frame chart. A janky frame is over 16 ms on a 60 Hz screen, over 8 ms on 120 Hz.
+3. Check both threads: UI thread jank is Dart work in the frame, raster thread jank is paint and blur.
+4. Re-check with a full list and with the largest text scale the app allows.
+5. Report what you measured, on which device, and what you did not measure.
 
-1. `flutter analyze`: clean, no new warnings.
-2. `flutter test`: the project's tests still pass; new widget tests for the new screen.
-3. `flutter run --profile` on a real device or an emulator that is not debug, then DevTools → Performance:
-   - record while entering the screen, scrolling the list, opening the sheet/dialog, and completing the action;
-   - UI thread frames under 8 ms, raster thread frames under 8 ms;
-   - no frame over 16 ms during the enter sequence; no "skipped frames" bursts while scrolling.
-4. `PerformanceOverlay` or `debugRepaintRainbowEnabled = true` for one pass: the animated subtree repaints, the rest does not. A rainbow screen means a `RepaintBoundary` is missing.
-5. Search for the leak list above: `rg -n "AnimationController|ScrollController|PageController|TextEditingController|FocusNode|StreamSubscription|Timer\(" lib` and confirm each has a matching `dispose`/`cancel`.
-6. Confirm every `AnimationController` is inside `initState` or a `create:` callback, and every animation is gated on `MediaQuery.maybeOf(context)?.disableAnimations`.
-7. Turn on the device's "remove animations" / reduced-motion setting and walk the screen once: nothing should jump, disappear, or fail to complete.
-8. Kill and reopen the screen ten times: memory returns to baseline in DevTools → Memory, and no ticker keeps running (check DevTools → Performance "frames" while idle: it should be quiet).
+## What this skill cannot verify without a device
+
+- Real frame times, jank, and thermal throttling.
+- Whether a shader compiles ahead of time or stalls the first frame. Impeller mostly removes this, but a custom fragment shader still needs `flutter build` with `--bundle-sksl` equivalent checks on Skia.
+- Battery cost of a long-running loop.
+- How it feels: an enter that reads as confident in the simulator can read as sluggish on a phone in a hand.
+
+Say so in the report rather than claiming smoothness you have not measured.

@@ -1,107 +1,94 @@
 ---
 name: flutter-motion-design
-description: Design and build distinctive, professional Flutter screens with deliberate motion, in three intensity modes (calm, medium, bold). Use when asked to design, restyle, or animate a Flutter screen, dialog, sheet, list, gesture, navigation transition, reveal, media, data display, overlay, scroll, splash, desktop interaction, or accessibility flow; when the UI looks generic or "AI generated"; or when a screen needs transitions, micro-interactions, or a motion audit. Reads existing tokens first, asks at most five questions when missing, and keeps motion at 60fps and leak-free.
+description: Design Flutter screens with deliberate motion. Use when designing, restyling or animating a Flutter screen, sheet, dialog, drawer, list, grid, sliver header, gesture, navigation transition, reveal, media, chart, splash, micro-interaction or accessibility flow; when the UI looks generic or AI generated; or for a motion audit before delivery. Writes a short screen inventory, resolves it against a fixed motion catalogue with a script, and builds only the rows that come back.
 ---
 
-# Flutter Screen Design
+# Flutter motion design
 
-A working method for building Flutter UI that looks designed by a person, not generated, and moves with intent.
+A method for building Flutter UI that looks designed by a person and moves with intent. Three pace modes, a fixed vocabulary, a catalogue the model never reads whole, and a hard performance and accessibility floor.
 
-## When to use this
+## When to use
 
-- Designing a new screen, sheet, dialog, list, onboarding, empty state or splash.
-- Restyling or "polishing" an existing screen, or fixing UI that looks generic.
-- Adding animations, transitions, micro-interactions, or a loading/success/error feel.
-- Reviewing a screen before delivery for design, motion and performance problems.
+Designing a new screen, sheet, dialog, list, onboarding, empty state or splash. Restyling a screen, or fixing one that looks generic. Adding transitions, micro-interactions, or a loading, success and error feel. Auditing a screen before delivery.
 
-Do not use it for pure logic, data, or infrastructure work.
-
-This skill is for Flutter apps on iOS, Android, web, macOS, Windows and Linux. It does not cover visionOS or spatial computing, watchOS, Android home-screen widgets, Live Activities or Apple TV, because Flutter has no runtime on those surfaces. Where a technique needs an OS-drawn surface, the reference says so.
+Not for pure logic, data or infrastructure work.
 
 ## Non-negotiables
 
-1. **Read the project before you design.** Find the existing tokens first. Full method: `references/design-system.md`.
-2. **Never invent a token.** If a colour, type size, spacing step, radius or font is missing from the project, ask. Five questions maximum, asked once, in one message, phrased so they can be asked in Arabic.
-3. **One accent colour.** It means "active / now / mine". It is not decoration.
-4. **Show before you build a redesign.** For an existing screen or a restyle, show a preview (mockup image, or a single screen built in a scratch route) before rewriting the real screen.
-5. **One hero moment per screen.** Motion communicates hierarchy and state change. It never exists to look busy.
-6. **Reduced motion always.** Every animation is gated on `MediaQuery.maybeOf(context)?.disableAnimations`.
-7. **No jank, no leaks.** Dispose every controller and ticker. Never animate layout. Profile before you claim done.
-8. **Arabic and English are both first class.** Real RTL through directional APIs, not mirrored padding hacks.
+1. **Read the project before you design.** Find the existing tokens: colours, type scale, spacing, radii, elevation, and any motion tokens. Never invent one. If something is missing, ask once, at most five questions, in one message.
+2. **One accent colour.** It means active, now, or mine. It is not decoration.
+3. **One hero per screen.** Motion shows where something came from, what changed, or that the app heard the user. It never exists to look busy.
+4. **Reduced motion always.** Every animation goes through the gate in `references/policy.md`, with the outcome the catalogue row names.
+5. **Numbers come from the catalogue, not from you.** You never invent a duration, a curve, a distance or a stagger.
+6. **No jank, no leaks.** Dispose every controller and ticker. Never animate layout. Profile before you claim it is smooth.
+7. **Arabic and English are both first class.** Real RTL through directional APIs, never flipped pixels.
+8. **Show before you rewrite.** For an existing screen, show a preview or a scratch route before replacing the real one.
 
 ## Workflow
 
-**0. Scope the screen.** Name the screen, its single job, and where the user arrives from and leaves to. If the request does not make the job obvious, state your reading in one line and continue.
+**0. Scope.** Name the screen, its single job, and where the user arrives from and leaves to. If the job is not obvious, state your reading in one line and continue.
 
-**1. Read the project.** Locate the theme, tokens, fonts and existing components. Build a token sheet (colours, type scale, spacing, radii, elevation, existing motion). Method and grep commands: `references/design-system.md`.
+**1. Read the project.** Locate the theme, tokens, fonts and existing components, including any `ThemeExtension` that already carries durations or curves. If a token is missing, ask once, with your best guess attached to each question so a one-word answer is enough.
 
-**2. Ask once, only if needed.** Collect every missing token into one message of at most five questions, with your best guess attached to each so a one-word answer is enough. Arabic wording is in `references/design-system.md`. If the answer is "whatever the project does", fall back to the project, not to your taste.
+**2. Ask the pace.** Offer the three modes in the user's language, using the line in `references/policy.md`, and say which you would pick and why in one sentence. Wait for the answer before writing motion code.
 
-**3. Choose the mode & ask animation pace before building.** Pick `calm`, `medium` or `bold` from the page's job (see the table below), and say which you chose and why in one line. **Before writing or modifying UI code**, explicitly offer the user three animation pace options — **سريع (Fast)**, **متوسط (Medium)**, **بطئ (Slow)** — with what each option changes on the screen's animations and motions:
+**3. Write the inventory.** Twenty to forty lines describing the screen, using only the fixed vocabulary in `references/catalogue.md` (Elements and Events). One line per element, with its events:
 
-| الاختيار | الإحساس العام | مدة الدخول / الخروج | وضوح الحركة (Scale / Slide) | متى تختاره؟ |
-|---|---|---|---|---|
-| **سريع (Fast)** | خفيف وملحوظ — سريع بدون أن يختفي عن العين | ~220–280 ms / 200 ms | حركة خفيفة وواضحة (8 px، scale 0.96) | شاشات استخدام يومي متكرر (إعدادات، قوائم، فورمز) |
-| **متوسط (Medium)** | متوازن وواضح — افتراضي احترافي تُشاهَد فيه الحركة بوضوح | ~550–700 ms / 400 ms | حركة واضحة ومتزنة (16 px، scale 0.92) | معظم شاشات التطبيق (الرئيسية، التفاصيل، الـ Dialogs، التنقل) |
-| **بطئ (Slow)** | درامي وواضح جدًا للعين — كل مرحلة تتشاف بوضوح | ~850–1100 ms / 500 ms | حركة أوضح (26 px، scale 0.85) + `addPostFrameCallback` عند التشغيل | شاشة البداية (Splash)، Onboarding، لحظات الترحيب أو الإنجاز |
+```
+screen: tasks_list
+mode: medium
+platforms: ios, android, web
+hero: none
+page: push
+app_bar: scroll
+drawer: open, close, edge-swipe
+list: mount, insert, remove
+list_tile: tap, scroll
+checkbox: toggle_on
+scroll_view: refresh, refresh_done
+fab: tap
+error_state: error, retry
+```
 
-Wait for the user's pick (or use their default if they already specified one) before implementing motion. On launch/first-frame screens (like Splash), always start the `AnimationController` inside `WidgetsBinding.instance.addPostFrameCallback` so native splash / image decoding never swallows the opening frames.
+Every element and event you list must exist in the vocabulary. If the screen needs a surface the vocabulary does not have, say so in the report instead of inventing a name.
 
-**4. Decide motion per interaction.** Use the decision table in `references/motion.md`: screen transition, list enter, dialog, sheet, expand/collapse, loading, success, error, state change, drag and snap. Take durations, curves, distances and stagger from the mode column, and from motion tokens if the app already has them. Pick the row from the owning reference file in the reference table below.
+**4. Resolve it.** Run the selector. It returns a five-line plan and writes `plan.json`:
 
-**5. Build.** Compose from the project's own components where they exist. Implicit animation for one property changing; explicit controller for orchestration, stagger, or interruptible gestures. Rules: `references/performance.md`.
+```
+python3 scripts/pick.py inventory.txt --plan-json plan.json
+```
 
-**6. Verify.** Run the performance checks, 0-token widget-test geometry assertions (`getCenter` / `getSize` in RTL and `TextScaler.linear(1.3)` to catch off-center or shrunk `Column` layouts without relying only on `find.text`), then the full checklist in `references/checklist.md`. Profile mode, not debug. Report what you checked.
+Read the plan, not the catalogue. The plan names each motion with its duration, curve, cost tier and exclusion. If it excluded something you expected, that is a decision: the exclusion is the answer, or the inventory is wrong.
 
-**7. Report.** Screen, mode, tokens used or asked for, motion applied per interaction, what you verified, and anything you could not verify.
+**5. Build.** Use the implicit widget for one property change, and one controller for a sequence. Read `examples/<id>.dart` only for the rows you are actually implementing, and adapt it to the project's tokens. Register `MotionSpec` in the theme when the project has no motion tokens yet (`examples/motion_spec.dart`).
 
-## The three modes
+**6. Verify.** Check the reduced-motion gate on every animated surface, the cost tier of each motion, the accessibility rules in `references/accessibility.md`, then profile in profile mode on a device. Report what you measured and what you could not.
 
-| | Calm (Fast) | Medium (default) | Bold (Slow) |
-|---|---|---|---|
-| Feel | Reserved & crisp, still visible | Product default. Confident & clearly seen | Expressive, deliberate flourish |
-| Enter / exit | 250 / 200 ms | 600 / 400 ms | 950 / 500 ms |
-| Curves | easeOutCubic / easeInCubic | easeOutCubic / easeInCubic / easeInOutCubic | easeOutQuint, spring, easeOutBack |
-| Travel | 8 px, scale 0.96 | 16 px, scale 0.92 | 26 px, scale 0.85 |
-| Stagger | none | 35 ms, max 5 items | 55 ms, max 6 items |
-| Overshoot | never | 1.01 on small controls only | 1.05, small elements only |
-| Hero / shared element | no | yes, 380 ms | yes, 520 ms, with parallax |
-| Total enter sequence | ≤ 450 ms | ≤ 950 ms | ≤ 1400 ms |
+**7. Report.** The mode, the motions applied per interaction, the rows excluded and why, the tokens you asked for, what you verified, and what you could not verify.
 
-Default to **medium** when unsure. Calm suits dense, reading- and data-heavy screens, settings, and anything a professional uses all day. Bold suits onboarding, empty states, completion and celebration, at most once per flow.
+## Imports
 
-Full numbers per interaction: `references/motion.md`.
+Flutter 3.50 deprecates the in-framework design libraries. Current code imports:
 
-## References
+```dart
+import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'; // only when you need Cupertino widgets or CupertinoPageTransitionsBuilder
+```
+
+Match the project you are working in. If it still imports `package:flutter/material.dart`, keep that and do not migrate it unasked: the examples here use `material_ui`, and swapping the import is the only change needed. `CupertinoPageTransitionsBuilder` moved to the Cupertino package in Flutter 3.44.
+
+## Files
 
 | File | Read it for |
 |---|---|
-| `references/design-system.md` | Token discovery, the five questions in Arabic, the design quality rules, anti-slop rules, RTL |
-| `references/motion.md` | Interaction → motion decision table, per-mode numbers, curves, springs, stagger, reduced motion, motion tokens |
-| `references/performance.md` | 60fps rules, leak rules, what to inspect before saying done |
-| `references/checklist.md` | Pre-delivery checklist: architecture, design, motion, performance, a11y, delivery |
-| `references/coverage.md` | Inventory map from interaction to owning file |
-| `references/gestures.md` | Pinch, drag reorder, sliders, knobs, drag confirm |
-| `references/navigation.md` | Material Motion, predictive back, tabs, steppers, carousels |
-| `references/reveals.md` | Circular reveal, wipes, 3D flip, paths, shaders |
-| `references/media.md` | Thumbnails, image fades, video controls, waveforms, Lottie |
-| `references/data-display.md` | Odometer, charts, countdowns, live tickers, sync states |
-| `references/overlays.md` | Snackbars, toasts, tooltips, popovers, menus, coach marks |
-| `references/scroll.md` | Scroll physics, reveals, parallax, pull-to-refresh, FLIP |
-| `references/brand-reveal.md` | Splash choreography, logo reveals, wordmarks, Windows startup |
-| `references/desktop.md` | Hover, focus rings, window resize, tray, drops |
-| `references/haptics-and-sound.md` | Haptic taxonomy, system sounds, platform guards |
-| `references/principles.md` | Nine animation principles with Flutter expressions |
-| `references/technique.md` | Technique catalogue from physics to procedural backgrounds |
-| `references/accessibility.md` | Screen readers, switch access, D-pad, vestibular safety |
-| `references/systems.md` | Motion tokens, choreography tables, platform norms, tests |
-| `references/method.md` | Figma conversion, motion specs, audits, AE export |
+| `references/policy.md` | Modes and their numbers, nine principles, one hero, reduced motion, tokens, never animate, anti-slop, audit |
+| `references/performance.md` | Cost tiers, controller and ticker discipline, long lists, how to profile, what a device must confirm |
+| `references/accessibility.md` | Announcements, focus, flashing limits, contrast and targets, RTL and Arabic |
+| `references/packages.md` | Package facts and verdicts, only for a package row the plan returned |
+| `examples/<id>.dart` | The code for one catalogue row, only when implementing it |
+| `scripts/pick.py` | The selector: inventory in, plan out |
+| `references/catalogue.md` | Data for the selector. Never read it into context |
 
-## Quick anti-slop rules
+## Scope
 
-- Cards with no inner padding, drop shadows everywhere, and a five-colour gradient is the generic look. Prefer space, hairlines and one accent.
-- Use the type scale that exists. Never hand-pick `fontSize: 17`.
-- Insets come from the spacing scale, not magic numbers.
-- One accent, and it is only ever on the active state.
-- Text contrast and tap targets (48 dp minimum) are not optional.
-- If a decorative element does not carry information, remove it before animating it.
+Flutter on iOS, Android, web, macOS, Windows and Linux. No spatial computing, watchOS, home-screen widgets, Live Activities or TV: Flutter has no runtime there. Where a technique needs an OS-drawn surface, the example says so.

@@ -1,0 +1,20 @@
+# Deliberately over budget: the selector must cap at twelve motions.
+screen: everything
+mode: medium
+platforms: ios, android, web, macos
+hero: fab
+page: push, pop
+app_bar: scroll
+drawer: open, close, swipe
+list: mount, insert, remove, reorder
+grid: insert, remove
+dialog: open, close
+bottom_sheet: open, drag
+snackbar: appear
+toggle: toggle_on
+checkbox: toggle_on
+slider: drag
+chart: load, value_change
+image: load
+splash: mount
+fab: open

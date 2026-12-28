@@ -1,151 +1,55 @@
 # Accessibility
 
-Focus motion, screen readers, switch access, D-pad navigation, vestibular safety, photosensitive limits, reduced transparency, and high contrast.
+Motion is an accessibility feature before it is a design one. A screen that ignores this is not finished, however good it looks.
 
-## Contents
+## The gate
 
-- [1. Decision table](#1-decision-table)
-- [2. Rules](#2-rules)
-- [3. Code](#3-code)
-- [4. Never](#4-never)
-- [5. Scope](#5-scope)
+Every animation goes through the reduced-motion gate in `policy.md`. The catalogue's `reduced` column says which of the three outcomes applies: `instant`, `fade` or `none`. There is no fourth option and no exception.
 
-## 1. Decision table
+## What reduced motion must keep
 
-| Interaction | Flutter pattern | Calm | Medium | Bold |
-|---|---|---|---|---|
-| **Screen reader focus** | `Semantics` + `SemanticsService.announce`; `ExcludeSemantics` on decorative motion; no travel | 100 ms fade max, 0 px travel | 100 ms fade max, 0 px travel | 100 ms fade max, 0 px travel |
-| **Switch access focus** | No auto-advancing motion while scanning; static targets; highlight appears within `Exit` | 200 ms max highlight, reduced: instant | 400 ms max highlight, reduced: instant | 500 ms max highlight, reduced: instant |
-| **D-pad focus** | `FocusTraversalGroup` + `Shortcuts` + `Actions`; `NavigationMode.directional`; 2 px focus ring | 100 ms, scale 1.0 + 2 px ring, reduced: ring only | 120 ms, scale 1.05 + 2 px ring, reduced: ring only | 140 ms, scale 1.08 + 2 px ring, reduced: ring only |
-| **Vestibular safety** | Cap parallax at 48 px and zoom at 4x; never combine both in one sequence; no full-viewport motion | Parallax 0, zoom ≤ 2.5x, reduced: none | Parallax ≤ 48 px, zoom ≤ 3x, reduced: none | Parallax ≤ 48 px, zoom ≤ 4x, reduced: none |
-| **Photosensitive flashing** | WCAG 2.3.1: max 3 flashes per second, small area only, relative luminance delta < 0.1 | Max 3 Hz, no full-screen flash | Max 3 Hz, no full-screen flash | Max 3 Hz, no full-screen flash |
-| **Reduced transparency** | Replace `BackdropFilter` with solid tint at equal contrast; read platform setting plus in-app switch | Solid tint, instant swap | Solid tint, instant swap | Solid tint, instant swap |
-| **High contrast** | `MediaQuery.highContrastOf(context)`; thicken hairlines to 1.5 px; replace subtle fades with shape or position cues | 1.5 px hairlines, clear state shapes | 1.5 px hairlines, clear state shapes | 1.5 px hairlines, clear state shapes |
+- The state change. A toggle still toggles, a sheet still opens, a save still confirms.
+- The information. If motion was the only signal that something happened, it was never accessible: add text, an icon change, or an announcement.
+- The focus move. Focus still lands on the new surface.
 
-## 2. Rules
+## Announce, do not only animate
 
-1. **Reading order parity.** Keep `Semantics` traversal order aligned with visual order after any animated reorder or reveal.
-2. **Hide decorative motion.** Wrap purely decorative spinners, ambient backdrops, and particles in `ExcludeSemantics`.
-3. **Switch-access stability.** Pause carousels, tickers, and nudges when `MediaQuery.accessibleNavigationOf(context)` is true so targets never move under the scan cursor.
-4. **Directional D-pad guard.** Activate D-pad scale and focus traversal when `MediaQuery.navigationModeOf(context) == NavigationMode.directional` on Android TV.
-5. **Vestibular separation.** Never run parallax and zoom in the same transition, and remove both when `disableAnimations` is true.
-6. **WCAG 2.3.1 check.** Verify any pulsing or flashing cue stays at or below 3 flashes per second and below a 10% relative luminance jump over a small area.
-7. **Transparency fallback.** Flutter exposes no cross-platform `reduceTransparency` flag; bridge the OS flag or provide an in-app switch that swaps `BackdropFilter` for an opaque tint.
-8. **High-contrast state cues.** Under `MediaQuery.highContrastOf(context)`, thicken borders to 1.5 px and pair every motion cue with a persistent static state change.
-9. **Reduced-motion gate.** See `references/motion.md` §7 for the `disableAnimations` gate.
-
-## 3. Code
-
-### D-pad focus
+A visual change with no semantic equivalent is invisible to a screen reader.
 
 ```dart
-// FocusTraversalGroup + Focus - D-pad focus
-class TvFocusCard extends StatefulWidget {
-  const TvFocusCard({super.key, required this.onSelect, required this.child});
-  final VoidCallback onSelect;
-  final Widget child;
-  @override
-  State<TvFocusCard> createState() => _TvFocusCardState();
-}
-
-class _TvFocusCardState extends State<TvFocusCard> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final directional =
-        MediaQuery.navigationModeOf(context) == NavigationMode.directional;
-    final reduced = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final accent = Theme.of(context).colorScheme.primary;
-    return Focus(
-      onFocusChange: (f) => setState(() => _focused = f),
-      child: AnimatedScale(
-        scale: (_focused && directional && !reduced) ? 1.05 : 1.0,
-        duration: reduced ? Duration.zero : const Duration(milliseconds: 120),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _focused ? accent : Colors.transparent,
-              width: 2,
-            ),
-          ),
-          child: InkWell(onTap: widget.onSelect, child: widget.child),
-        ),
-      ),
-    );
-  }
-}
+SemanticsService.announce('Message copied', Directionality.of(context));
 ```
 
-### Reduced transparency
+- Announce the outcome, not the animation. "Saved" is information; "check mark appeared" is not.
+- Use `Semantics(liveRegion: true)` for a status line that changes in place.
+- Move focus after a route or dialog opens: `FocusScope.of(context).requestFocus(node)` on the first meaningful control, and back to the trigger on close.
 
-```dart
-// BackdropFilter fallback - Reduced transparency
-class AdaptiveGlassSurface extends StatelessWidget {
-  const AdaptiveGlassSurface({
-    super.key,
-    required this.reduceTransparency,
-    required this.child,
-  });
-  final bool reduceTransparency;
-  final Widget child;
+## Vestibular and photosensitive safety
 
-  @override
-  Widget build(BuildContext context) {
-    final surface = Theme.of(context).colorScheme.surfaceContainerHigh;
-    if (reduceTransparency) {
-      return DecoratedBox(decoration: BoxDecoration(color: surface), child: child);
-    }
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: DecoratedBox(
-          decoration: BoxDecoration(color: surface.withValues(alpha: 0.72)),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-```
+- No parallax, zoom, spin or bounce when reduced motion is on. Those are the motions that cause nausea, not fades.
+- No more than 3 flashes per second, ever, and never a full-screen white flash. This is a hard limit, not a style choice.
+- Autoplaying carousels and decorative loops stop when reduced motion or `accessibleNavigation` is on, and they are pausable regardless.
+- Large-area movement (a full-screen slide) is the riskiest pattern: keep it for route changes and let the mode shorten it.
 
-### High contrast
+## Contrast, targets, text
 
-```dart
-// MediaQuery.highContrastOf - High contrast
-class HighContrastCard extends StatelessWidget {
-  const HighContrastCard({super.key, required this.selected, required this.child});
-  final bool selected;
-  final Widget child;
+- Body text at 4.5:1, large text and icons at 3:1, against the actual background including gradients and images.
+- Tap targets at 48 dp minimum, with spacing so a near miss does not hit the neighbour.
+- Text scales to at least 1.3 without clipping. Motion that assumes a fixed height breaks here first: check the animated region at a large scale.
+- Animated text must respect the platform's bold-text and text-scale settings; do not bake sizes into the animation.
 
-  @override
-  Widget build(BuildContext context) {
-    final highContrast = MediaQuery.highContrastOf(context);
-    final scheme = Theme.of(context).colorScheme;
-    final width = highContrast ? 1.5 : 1.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: selected ? scheme.primary : scheme.outlineVariant,
-          width: selected ? math.max(width, 2.0) : width,
-        ),
-      ),
-      child: child,
-    );
-  }
-}
-```
+## Platform settings to read
 
-## 4. Never
+- `MediaQuery.disableAnimations`: the reduced-motion gate.
+- `MediaQuery.accessibleNavigation`: autoplay and long loops.
+- `MediaQuery.boldText`, `MediaQuery.textScaler`: layout under motion.
+- `MediaQuery.highContrast` where the platform provides it: strengthen borders rather than adding shadow.
+- `MediaQuery.platformBrightness` for a reveal that must not flash white in dark mode.
+- On web, `prefers-reduced-motion` arrives through the same `MediaQuery` value.
 
-- Never ship a full-screen white flash or any pulse above 3 flashes per second.
-- Never slide D-pad focus rings across the screen between distant targets.
-- Never auto-advance a carousel or nudge a button while switch access is scanning.
-- Never leave decorative particle or shimmer layers exposed to screen readers.
-- Never combine parallax and zoom in the same transition.
+## RTL and Arabic
 
-## 5. Scope
-
-Everything here applies to a Flutter app on iOS, Android, web, desktop, and Android TV. `D-pad focus` targets Android TV only, not Apple TV (tvOS has no Flutter runtime). On web, `disableAnimations` maps reliably to `prefers-reduced-motion`, while `accessibleNavigation` is unreliable.
+- Direction comes from `Directionality` and directional widgets (`EdgeInsetsDirectional`, `AlignmentDirectional`), never from flipping a transform. A flipped transform mirrors text and icons.
+- Slide directions mirror; curves and durations do not.
+- Per-glyph wordmark animation is wrong for Arabic script, which is joined: animate the word, not the glyph.
+- Test the same screen in both languages before delivery: a transition that reads forward in English can read backward in Arabic if it was hardcoded left to right.

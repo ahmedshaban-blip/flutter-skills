@@ -1,0 +1,168 @@
+{
+  "screen": "onboarding",
+  "mode": "bold",
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "hero": "state.onboarding",
+  "motions": [
+    {
+      "id": "nav.push",
+      "element": "page",
+      "event": "push",
+      "target": "incoming route: fade plus rise from below",
+      "d": "250/600/950",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "fullscreen route that also carries a hero",
+      "duration_ms": 950,
+      "example": "examples/nav.push.dart"
+    },
+    {
+      "id": "state.onboarding",
+      "element": "onboarding",
+      "event": "first_run",
+      "target": "staged pages, one hero per step",
+      "d": "-/600/950",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "hero",
+      "reduced": "fade",
+      "not_for": "every launch after the first",
+      "duration_ms": 950,
+      "example": "examples/state.onboarding.dart"
+    },
+    {
+      "id": "state.onboarding-done",
+      "element": "onboarding",
+      "event": "complete",
+      "target": "final step settles into the home screen",
+      "d": "-/380/520",
+      "curve": "inOutCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "no matching home target",
+      "duration_ms": 520,
+      "example": null
+    },
+    {
+      "id": "splash.min-display",
+      "element": "splash",
+      "event": "mount",
+      "target": "hold for a minimum, tap to skip after 400 ms",
+      "d": "600/800/1000",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "a splash with nothing to hold",
+      "duration_ms": 1000,
+      "example": null
+    },
+    {
+      "id": "splash.exit",
+      "element": "splash",
+      "event": "disappear",
+      "target": "splash exit into the home header position",
+      "d": "0/380/520",
+      "curve": "inOutCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "no matching target on the home screen",
+      "duration_ms": 520,
+      "example": null
+    },
+    {
+      "id": "logo.path-draw",
+      "element": "logo",
+      "event": "mount",
+      "target": "PathMetric draws the mark stroke by stroke",
+      "d": "600/800/1000",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "marks with hundreds of subpaths",
+      "duration_ms": 1000,
+      "example": null
+    },
+    {
+      "id": "wordmark.glyph-stagger",
+      "element": "wordmark",
+      "event": "mount",
+      "target": "per-glyph fade and rise, whole words in Arabic",
+      "d": "0/20/20",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "B",
+      "tier": "core",
+      "reduced": "fade",
+      "not_for": "Arabic script, more than 8 glyphs",
+      "duration_ms": 20,
+      "example": null
+    },
+    {
+      "id": "button.press",
+      "element": "button",
+      "event": "press",
+      "target": "scale 0.97 and a tint on pointer down",
+      "d": "80/120/160",
+      "curve": "outCubic",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "none",
+      "not_for": "text links, destructive confirms",
+      "duration_ms": 160,
+      "example": "examples/button.press.dart"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "splash.staged",
+      "reason": "hero motion, inventory hero is onboarding"
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "nav.transitions-theme",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.container-transform",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.shared-axis",
+      "for": "page/push"
+    },
+    {
+      "id": "nav.fade-through",
+      "for": "page/push"
+    },
+    {
+      "id": "logo.scale-settle",
+      "for": "logo/mount"
+    },
+    {
+      "id": "media.lottie",
+      "for": "logo/mount"
+    }
+  ],
+  "packages": {},
+  "budget": {
+    "controllers_max": 8,
+    "cost_profile": "AAABBBBB"
+  }
+}

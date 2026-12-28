@@ -1,0 +1,63 @@
+{
+  "screen": "desktop_shell",
+  "mode": "medium",
+  "platforms": [
+    "macos",
+    "windows"
+  ],
+  "hero": "none",
+  "motions": [
+    {
+      "id": "desktop.window-resize",
+      "element": "window",
+      "event": "resize",
+      "target": "reflow at the new size, animate nothing",
+      "d": "0/0/0",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "C",
+      "tier": "core",
+      "reduced": "instant",
+      "not_for": "animating size or padding",
+      "duration_ms": 0,
+      "example": null
+    },
+    {
+      "id": "desktop.hover",
+      "element": "cursor",
+      "event": "hover",
+      "target": "tint and pointer cursor on hover",
+      "d": "80/120/160",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "none",
+      "not_for": "touch-only targets",
+      "duration_ms": 120,
+      "example": null
+    },
+    {
+      "id": "desktop.focus-ring",
+      "element": "focus",
+      "event": "focus",
+      "target": "focus ring fades in, never animated on scroll",
+      "d": "80/120/160",
+      "curve": "linear",
+      "pkg": "core",
+      "cost": "A",
+      "tier": "core",
+      "reduced": "none",
+      "not_for": "-",
+      "duration_ms": 120,
+      "example": null
+    }
+  ],
+  "excluded": [],
+  "alternatives": [],
+  "packages": {},
+  "budget": {
+    "controllers_max": 2,
+    "cost_profile": "AAC"
+  }
+}
