@@ -145,18 +145,19 @@ class M1Baseline(Fixture):
         code, out = run_cli("start", self.run, "--golden")
         self.assertEqual(code, 0, out)
         self.assertTrue(self.exists("rounds", "0", "prompt.md"))
-        self.assertNotIn("0b", out)
+        # the printed paths carry the random run dir: check the text, not the path
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
         reply = self.write("reply-0.txt", score_reply())
         code, out = run_cli("finish", self.run, "0", reply)
         self.assertEqual(code, 0, out)
         self.assertIn("start", out)
-        self.assertNotIn("0b", out)
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
         make_shots(self.run, "1", rgb=(9, 9, 9))
         code, out = run_cli("start", self.run, "--golden", "--label", "1")
         self.assertEqual(code, 0, out)
-        self.assertNotIn("0b", out)
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
 
 # ---------- M2: alternating A/B sides + bias watch ----------
