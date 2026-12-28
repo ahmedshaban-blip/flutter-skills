@@ -135,30 +135,36 @@ jobs:
           exit 1
 
       - name: what he is installing
+        # No -e here on purpose: every line is a measurement, and a missing tool
+        # must not kill the publish. Only the two explicit checks can fail.
         run: |
-          set -euxo pipefail
-          apk="$(find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" -name 'app-release*.apk' -type f -print -quit)"
+          set -uxo pipefail
+          apk="$(find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" -name 'app-release*.apk' -type f -print -quit || true)"
           echo "::notice::apk found at ${apk:-none}"
           if [ -z "$apk" ]; then
             echo "::error::no app-release apk anywhere under the runner temp or the workspace"
             find "$RUNNER_TEMP" "$GITHUB_WORKSPACE" -name '*.apk' -type f || true
             exit 1
           fi
-          cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
+          cp "$apk" "$RUNNER_TEMP/motion-demo.apk" || { echo "::error::could not copy the apk"; exit 1; }
 
-          size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
-          sha="$(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)"
-          # sed -n 1p, not head -1: with pipefail a closed pipe makes grep exit 141
-          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" | sed -n '1p')"
-          abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ')"
+          size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1 || true)"
+          sha="$(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1 || true)"
+          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" 2>/dev/null | sed -n '1p' || true)"
+          abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ' || true)"
 
-          build_tools="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
           signer="signer not readable"
-          if [ -n "$build_tools" ] && [ -x "$build_tools/apksigner" ]; then
-            signer="$("$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -m1 'certificate DN' || echo 'signer not readable')"
-          fi
+          for candidate in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk; do
+            [ -n "$candidate" ] || continue
+            for tool in "$candidate"/build-tools/*/apksigner; do
+              if [ -x "$tool" ]; then
+                signer="$("$tool" verify --print-certs "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -m1 'certificate DN' || echo 'signer not readable')"
+                break 2
+              fi
+            done
+          done
 
-          for line in "size: $size" "sha256: $sha" "$sdk" "abis: $abis" "$signer"; do
+          for line in "size: ${size:-unknown}" "sha256: ${sha:-unknown}" "${sdk:-minSdk: unknown}" "abis: ${abis:-unknown}" "$signer"; do
             echo "$line" | tee -a "$BUILD_LOG"
             echo "::notice::$line"
           done
