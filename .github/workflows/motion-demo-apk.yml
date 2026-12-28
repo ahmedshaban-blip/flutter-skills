@@ -26,7 +26,6 @@ permissions:
 
 env:
   BUILD_LOG: ${{ github.workspace }}/build.log
-  APP_DIR: ${{ runner.temp }}/app
 
 jobs:
   tokens:
@@ -60,16 +59,16 @@ jobs:
       - name: scaffold android around the committed source
         run: |
           set -euo pipefail
-          flutter create --platforms=android --org com.ahmedshaban --project-name motion_demo "$APP_DIR" 2>&1 | tee -a "$BUILD_LOG"
-          rm -rf "$APP_DIR/lib" "$APP_DIR/test"
-          cp -r motion-demo-app/lib motion-demo-app/test "$APP_DIR/"
-          cp motion-demo-app/pubspec.yaml motion-demo-app/analysis_options.yaml "$APP_DIR/"
-          cd "$APP_DIR"
+          flutter create --platforms=android --org com.ahmedshaban --project-name motion_demo "$RUNNER_TEMP/app" 2>&1 | tee -a "$BUILD_LOG"
+          rm -rf "$RUNNER_TEMP/app/lib" "$RUNNER_TEMP/app/test"
+          cp -r motion-demo-app/lib motion-demo-app/test "$RUNNER_TEMP/app/"
+          cp motion-demo-app/pubspec.yaml motion-demo-app/analysis_options.yaml "$RUNNER_TEMP/app/"
+          cd "$RUNNER_TEMP/app"
           flutter --version | tee -a "$BUILD_LOG"
           flutter pub get 2>&1 | tee -a "$BUILD_LOG"
 
       - name: analyze
-        working-directory: ${{ env.APP_DIR }}
+        working-directory: ${{ runner.temp }}/app
         run: |
           set -o pipefail
           flutter analyze --no-fatal-infos 2>&1 | tee -a "$BUILD_LOG" || {
@@ -79,7 +78,7 @@ jobs:
           }
 
       - name: test
-        working-directory: ${{ env.APP_DIR }}
+        working-directory: ${{ runner.temp }}/app
         run: |
           set -o pipefail
           flutter test --reporter expanded 2>&1 | tee -a "$BUILD_LOG" || {
@@ -89,7 +88,7 @@ jobs:
           }
 
       - name: build the release apk
-        working-directory: ${{ env.APP_DIR }}
+        working-directory: ${{ runner.temp }}/app
         run: |
           set -o pipefail
           # The Flutter tool's file watcher has thrown "Already watching path"
@@ -109,12 +108,12 @@ jobs:
       - name: what he is installing
         run: |
           set -euo pipefail
-          apk="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
+          apk="$RUNNER_TEMP/app/build/app/outputs/flutter-apk/app-release.apk"
           cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
 
           size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
           sha="$(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)"
-          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$APP_DIR/android/app/build.gradle.kts" | head -1)"
+          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" | head -1)"
           abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ')"
 
           build_tools="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
