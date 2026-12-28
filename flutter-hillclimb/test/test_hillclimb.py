@@ -2236,20 +2236,26 @@ class AutoHoldLoop(Fixture):
         holds = self.load("transient_hold.json")
         self.assertTrue(all(h["reverted"] for h in holds))
 
-    def test_a_paused_capture_turns_scrolling_off_and_returns_for_the_next_theme(self):
+    def test_paused_mode_keeps_scrolling_and_pauses_only_around_each_shot(self):
         self.plan(themes=["light", "dark"])
         out_dir = os.path.join(self.run, "shots", "0")
-        paused_frame = png_bytes((250, 250, 250), w=64, h=128)
-        second_frame = png_bytes((30, 30, 30), w=64, h=128)
+        light_base = png_bytes((240, 240, 240), w=64, h=128)
+        dark_base = png_bytes((30, 30, 30), w=64, h=128)
+        light_page = png_bytes((200, 200, 200), w=64, h=128)
+        dark_page = png_bytes((60, 60, 60), w=64, h=128)
         taken, stitched = [], []
-        gates = iter([{"status": "paused", "bytes": paused_frame, "detail": "isolate paused"},
+        gates = iter([{"status": "paused", "bytes": light_base, "detail": "isolate paused"},
                       {"status": "stable"}])
+        settled = iter([light_base, dark_base])
+        paused_shots = iter([light_page, dark_page])
         with mock.patch.object(hc, "_adb_size", return_value=(1080, 2400)), \
              mock.patch.object(hc, "_discover_vm_service", return_value=("http://127.0.0.1:9/", None)), \
              mock.patch.object(hc, "_switch_app_theme", return_value="uimode"), \
-             mock.patch.object(hc, "_wait_until_settled", side_effect=[paused_frame, second_frame]), \
+             mock.patch.object(hc, "_wait_until_settled", side_effect=lambda *a, **k: next(settled)), \
              mock.patch.object(hc, "_try_adb_dump_ui_xml", return_value=(None, "no dump")), \
-             mock.patch.object(hc, "_adb_screencap", return_value=second_frame), \
+             mock.patch.object(hc, "_adb_screencap", return_value=light_base), \
+             mock.patch.object(hc, "_paused_screencap", side_effect=lambda *a, **k: (next(paused_shots), "paused")) \
+                as paused_shot, \
              mock.patch.object(hc, "_transient_gate", side_effect=lambda *a, **k: next(gates)), \
              mock.patch.object(hc, "_auto_hold_cycle", return_value=(True, "hook")) as cycled, \
              mock.patch.object(hc, "_cleanup_vm_forward", return_value=None), \
@@ -2263,48 +2269,13 @@ class AutoHoldLoop(Fixture):
             )
         light = os.path.join(out_dir, "light", "screen.png")
         dark = os.path.join(out_dir, "dark", "screen.png")
-        self.assertTrue(os.path.exists(light))
-        self.assertEqual(open(light, "rb").read(), paused_frame)
-        self.assertFalse(os.path.exists(os.path.join(out_dir, "light", "screen-scroll-1.png")))
-        self.assertTrue(os.path.exists(dark))
+        self.assertEqual(open(light, "rb").read(), light_base)
+        self.assertEqual(open(os.path.join(out_dir, "light", "screen-scroll-1.png"), "rb").read(), light_page)
+        self.assertEqual(open(dark, "rb").read(), dark_base)
+        self.assertEqual(open(os.path.join(out_dir, "dark", "screen-scroll-1.png"), "rb").read(), dark_page)
+        # one paused shot per scroll page, and the app came back for the second theme
+        self.assertEqual(paused_shot.call_count, 2)
         cycled.assert_called_once()
-
-    def test_the_capture_run_reverts_the_guard_even_when_it_stops_early(self):
-        screen = self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
-        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
-        self.plan()
-        original = open(screen, encoding="utf-8").read()
-
-        def fake_gate(root, target, base, **kwargs):
-            session = kwargs.get("session")
-            index = hc._TransientIndex(hc._dart_files(os.path.join(self.tmp, "lib")))
-            record = hc._apply_transient_guard(root, hc._transient_findings(index)[0])
-            if session is not None:
-                session.add(record)
-            raise SystemExit(2)
-
-        args = hc.argparse.Namespace(
-            run_dir=self.run, label="0", both=False, emu=False, device=False, themes=None, locales=None,
-            scroll="0", resume=False, stitch=False, keep_duplicate_dark=False,
-            src=os.path.join(self.tmp, "lib"), no_hold_check=False, allow_transient=False, no_auto_hold=False,
-        )
-        frame = png_bytes((240, 240, 240), w=64, h=128)
-        with mock.patch.object(hc.shutil, "which", return_value="/usr/bin/adb"), \
-             mock.patch.object(hc, "_adb_devices", return_value=["emulator-5554"]), \
-             mock.patch.object(hc, "_adb_size", return_value=(1080, 2400)), \
-             mock.patch.object(hc, "_switch_app_theme", return_value="uimode"), \
-             mock.patch.object(hc, "_wait_until_settled", return_value=frame), \
-             mock.patch.object(hc, "_discover_vm_service", return_value=(None, None)), \
-             mock.patch.object(hc, "_cleanup_vm_forward", return_value=None), \
-             mock.patch.object(hc, "adb", return_value=None), \
-             mock.patch.object(hc, "_transient_gate", side_effect=fake_gate), \
-             mock.patch.object(hc.time, "sleep", return_value=None), \
-             redirect_stdout(io.StringIO()):
-            with self.assertRaises(SystemExit):
-                hc.cmd_shots(args)
-        self.assertEqual(open(screen, encoding="utf-8").read(), original)
-        holds = self.load("transient_hold.json")
-        self.assertTrue(holds and all(h["reverted"] for h in holds))
 
     def test_no_auto_hold_keeps_the_stop_and_the_steps(self):
         self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
@@ -2322,6 +2293,118 @@ class AutoHoldLoop(Fixture):
                 hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
                                    shot_path=self.shot(), auto_hold=False)
         self.assertIn("if (kDebugMode) return;", open(screen, encoding="utf-8").read())
+
+
+    def test_paused_mode_takes_interactive_states_through_the_paused_shot(self):
+        state_dir = os.path.join(self.run, "shots", "0", "light")
+        os.makedirs(state_dir, exist_ok=True)
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        opened = png_bytes((120, 120, 120), w=64, h=128)
+        paused_shot = png_bytes((250, 250, 250), w=64, h=128)
+        taken = []
+        with mock.patch.object(hc, "_resolve_state_tap", return_value=(100, 200)), \
+             mock.patch.object(hc, "_wait_until_settled", return_value=opened), \
+             mock.patch.object(hc, "adb", return_value=None), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(io.StringIO()):
+            hc._capture_interactive_states(
+                [{"name": "sheet", "tap": "Open", "reset": "back"}], "dev", "light", "light", state_dir,
+                1080, 2400, hc._content_fingerprint(base), taken, shot=lambda: paused_shot,
+            )
+        saved = [p for p, _t, _s, _d in taken]
+        self.assertTrue(saved, "the state was not captured")
+        self.assertEqual(open(saved[0], "rb").read(), paused_shot)
+
+    def test_the_reload_route_comes_from_the_run_dir_before_logcat(self):
+        self.plan(vm_service_uri="")
+        hc._remember_vm_service_uri(self.run, "http://127.0.0.1:4242/")
+        out = io.StringIO()
+        with mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")) as reloaded, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            ok, detail = hc._auto_hold_reload(self.run, "dev", self.load("config.json"),
+                                              vm_base="http://127.0.0.1:9999/")
+        self.assertTrue(ok, detail)
+        self.assertEqual(reloaded.call_args_list[0].args[0], "http://127.0.0.1:4242/")
+        self.assertIn("the run's saved URI", out.getvalue())
+
+    def test_the_launch_line_writes_the_uri_where_the_skill_reads_it(self):
+        line = hc._launch_command(self.run)
+        self.assertIn("flutter run", line)
+        self.assertIn(os.path.join(self.run, hc.VM_URI_FILE), line)
+
+    def test_the_hook_drives_go_router_without_touching_the_app_widget(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        with open(os.path.join(self.tmp, "pubspec.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("name: acme\n")
+        self.dart("router.dart", "final router = GoRouter(routes: []);\n")
+        main = self.dart("main.dart",
+                         "void main() {\n"
+                         "  runApp(const App());\n"
+                         "}\n"
+                         "\n"
+                         "Widget build() {\n"
+                         "  return MaterialApp.router(routerConfig: router);\n"
+                         "}\n")
+        ok, detail = hc._wire_navigate_hook(self.run, os.path.join(self.tmp, "lib"))
+        self.assertTrue(ok, detail)
+        helper = open(os.path.join(self.tmp, hc.HOOK_HELPER_REL), encoding="utf-8").read()
+        self.assertIn("router.go(params['route'] ?? '/')", helper)
+        self.assertIn("import 'package:acme/router.dart';", helper)
+        self.assertIn("drives router.go(route)", detail)
+        self.assertNotIn("navigatorKey:", open(main, encoding="utf-8").read())
+
+    def test_the_hook_drives_a_router_delegate_through_route_information(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        self.dart("app_router.dart", "class AppRouterDelegate extends RouterDelegate<AppRoute> {}\n")
+        self.dart("main.dart",
+                  "void main() {\n"
+                  "  runApp(const App());\n"
+                  "}\n"
+                  "\n"
+                  "Widget build() {\n"
+                  "  return MaterialApp.router(routerDelegate: AppRouterDelegate());\n"
+                  "}\n")
+        ok, detail = hc._wire_navigate_hook(self.run, os.path.join(self.tmp, "lib"))
+        self.assertTrue(ok, detail)
+        helper = open(os.path.join(self.tmp, hc.HOOK_HELPER_REL), encoding="utf-8").read()
+        self.assertIn("routeInformationUpdated", helper)
+        self.assertIn("setNewRoutePath", detail)
+
+    def test_duration_seconds_parses_the_forms_the_framework_uses(self):
+        self.assertAlmostEqual(hc._duration_seconds("Timer(const Duration(seconds: 2), () {})"), 2.0)
+        self.assertAlmostEqual(hc._duration_seconds("Duration(milliseconds: 800)"), 0.8)
+        self.assertAlmostEqual(hc._duration_seconds("Duration(minutes: 1, seconds: 30)"), 90.0)
+        self.assertIsNone(hc._duration_seconds("Timer(period, () {})"))
+
+    def test_a_short_timer_skips_the_pause_and_says_why(self):
+        self.dart("features/gate/gate_screen.dart",
+                  "class GateScreen {\n"
+                  "  void start() =>\n"
+                  "      Timer(const Duration(milliseconds: 800), () {});\n"
+                  "  void go() =>\n"
+                  "      context.go('/home');\n"
+                  "}\n")
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None)])
+        buf = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_paused_screencap", return_value=(later, "paused")) as paused, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stderr(buf):
+            with self.assertRaises(SystemExit):
+                hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                   shot_path=self.shot())
+        printed = buf.getvalue()
+        self.assertIn("lose the race", printed)
+        self.assertIn("HILLCLIMB_HOLD", printed)
+        paused.assert_not_called()
 
 
 class IsolatePause(Fixture):

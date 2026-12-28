@@ -1329,7 +1329,7 @@ def _wait_until_settled(target, min_wait=0.45, max_wait=2.5, interval=0.25):
 
 
 def _capture_interactive_states(states, target, theme, state_key, theme_dir, w, h, base_fp, taken,
-                                current_locale=None):
+                                current_locale=None, shot=None):
     """Open each configured interactive state (BottomSheet, Dialog, inline widget), capture it, and reset.
 
     Supports `scroll_before` (N swipes down before tapping, unwound after reset) for below-the-fold triggers,
@@ -1412,6 +1412,8 @@ def _capture_interactive_states(states, target, theme, state_key, theme_dir, w, 
 
         adb(["shell", "input", "tap", str(tx), str(ty)], target)
         st_bytes = _wait_until_settled(target, min_wait=wait_s, max_wait=max(2.0, wait_s + 1.5))
+        if shot is not None:
+            st_bytes = shot()
 
         # Verify the state actually opened (did not silently capture the base screen); retry once if unchanged
         if base_fp and _content_fingerprint(st_bytes) == base_fp:
@@ -2107,6 +2109,7 @@ def cmd_reload(args):
             method = "dds"
             cfg["reload_method"] = "dds"
         dump(cfg_path, cfg)
+        _remember_vm_service_uri(root, cfg["vm_service_uri"])
     vm_uri = cfg.get("vm_service_uri") or ""
 
     if method == "flutter-run":
@@ -2137,6 +2140,7 @@ def cmd_reload(args):
         key = "R" if want_restart else "r"
         action_name = "Hot Restart" if want_restart else "Hot Reload"
         print(f"reload_method=manual: press '{key}' (or the {action_name} icon in your IDE) before `hc start`.")
+        print(f"  next launch, let the skill find the VM Service itself: `{_launch_command(root)}`")
 
     if not getattr(args, "no_return", False):
         cmd_nav(argparse.Namespace(
@@ -2160,6 +2164,14 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
     vm_base, vm_local_port = _discover_vm_service(target)
     used_vm_theme = False
     paused_capture = False
+
+    def shot():
+        """One frame for the record: a plain screencap, or pause -> screencap -> resume once the run needs it."""
+        if paused_capture and vm_base:
+            data, _detail = _paused_screencap(target, vm_base)
+            if data:
+                return data
+        return _adb_screencap(target)
 
     for theme in themes:
         state_key = f"{dev_prefix}/{theme}" if dev_prefix else theme
@@ -2254,15 +2266,15 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
                         print(f"re-captured {path} on the held screen")
                     if gate.get("status") == "paused":
                         paused_capture = True
-                        effective_steps = 0
-                        print(f"{state_key}: captured with the isolate paused; scrolling is off for this theme")
+                        print(f"{state_key}: every shot from here is taken with the isolate paused, "
+                              "then resumed")
                 swipes_done = swipes_to_unwind = 0
 
             reached_end, last_step = False, start_step
             for i in range(1, effective_steps + 1):
                 step = start_step + i
                 _slow_drag_down(t_cx, t_y_bot, t_y_top, t_dur, target)
-                cur_bytes = _adb_screencap(target)
+                cur_bytes = shot()
                 cur_fp = _content_fingerprint(cur_bytes)
                 if cur_fp == prev_fp:
                     reached_end = True
@@ -2295,10 +2307,10 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
                 adb(["shell", "input", "swipe", str(t_cx), str(t_y_top), str(t_cx), str(t_y_bot), "400"], target)
                 time.sleep(0.45)
 
-            if not resume and states and not paused_capture:
+            if not resume and states:
                 _capture_interactive_states(
                     states, target, theme, state_key, theme_dir, w, h, base_fp, taken,
-                    current_locale=current_locale,
+                    current_locale=current_locale, shot=shot if paused_capture else None,
                 )
             continue
 
@@ -2362,8 +2374,7 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
                     print(f"re-captured {path} on the held screen")
                 if gate.get("status") == "paused":
                     paused_capture = True
-                    effective_steps = 0
-                    print(f"{state_key}: captured with the isolate paused; scrolling is off for this theme")
+                    print(f"{state_key}: every shot from here is taken with the isolate paused, then resumed")
             swipes_done = swipes_to_unwind = total_content_px = 0
             header_h, footer_y = locked_bounds if locked_bounds else (None, None)
             pending_strips, stitched_strips = [], []
@@ -2383,7 +2394,7 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
         while pages_emitted < effective_steps and raw_swipes < max_raw_swipes:
             _slow_drag_down(t_cx, t_y_bot, t_y_top, t_dur, target)
             raw_swipes += 1
-            cur_bytes = _adb_screencap(target)
+            cur_bytes = shot()
             cur_fp = _content_fingerprint(cur_bytes)
             if cur_fp == prev_fp:
                 reached_end = True
@@ -2505,10 +2516,10 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
             adb(["shell", "input", "swipe", str(t_cx), str(t_y_top), str(t_cx), str(t_y_bot), "400"], target)
             time.sleep(0.45)
 
-        if not resume and states and not paused_capture:
+        if not resume and states:
             _capture_interactive_states(
                 states, target, theme, state_key, theme_dir, im_w, im_h, base_fp, taken,
-                current_locale=current_locale,
+                current_locale=current_locale, shot=shot if paused_capture else None,
             )
 
     if used_vm_theme and vm_base:
@@ -4004,13 +4015,15 @@ AUTO_HOLD_MAX_CANDIDATES = 3
 AUTO_HOLD_PAUSE_TIMEOUT = 2.0
 HOOK_HELPER_REL = os.path.join("lib", "app", "hillclimb_debug_extensions.dart")
 
-HOOK_HELPER_SOURCE = """\
+HOOK_HEADER = """\
 // hillclimb: debug-only VM Service extensions, added by the flutter-hillclimb skill.
 // Additive by design: this file is only created when the project has none.
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+"""
+
+HOOK_NAVIGATOR_KEY_SOURCE = HOOK_HEADER + """import 'package:flutter/widgets.dart';
 
 /// The navigator the hillclimb hook drives. Attached to MaterialApp in debug builds only.
 final GlobalKey<NavigatorState> hillclimbNavigatorKey = GlobalKey<NavigatorState>();
@@ -4034,6 +4047,127 @@ void registerHillclimbDebugExtensions() {
   });
 }
 """
+
+HOOK_GO_ROUTER_SOURCE = HOOK_HEADER + """import '%s';
+
+bool _hillclimbRegistered = false;
+
+void registerHillclimbDebugExtensions() {
+  if (!kDebugMode || _hillclimbRegistered) return;
+  _hillclimbRegistered = true;
+  developer.registerExtension('ext.hillclimb.navigate', (_, params) async {
+    %s.go(params['route'] ?? '/');
+    return developer.ServiceExtensionResponse.result('{"ok":true}');
+  });
+}
+"""
+
+HOOK_ROUTER_DELEGATE_SOURCE = HOOK_HEADER + """import 'package:flutter/services.dart';
+
+bool _hillclimbRegistered = false;
+
+void registerHillclimbDebugExtensions() {
+  if (!kDebugMode || _hillclimbRegistered) return;
+  _hillclimbRegistered = true;
+  developer.registerExtension('ext.hillclimb.navigate', (_, params) async {
+    // A Router hands this to its delegate through setNewRoutePath.
+    SystemNavigator.routeInformationUpdated(uri: Uri.parse(params['route'] ?? '/'), replace: true);
+    return developer.ServiceExtensionResponse.result('{"ok":true}');
+  });
+}
+"""
+
+
+def _hook_helper_source(router):
+    """The helper file for the router the app actually uses."""
+    kind = (router or {}).get("kind") or "navigator_key"
+    if kind == "go_router":
+        return HOOK_GO_ROUTER_SOURCE % (router.get("import") or "package:flutter/material.dart",
+                                        router.get("instance") or "router")
+    if kind == "router_delegate":
+        return HOOK_ROUTER_DELEGATE_SOURCE
+    return HOOK_NAVIGATOR_KEY_SOURCE
+
+
+AUTO_HOLD_SHORT_TIMER_S = 2.0
+VM_URI_FILE = "vm_service_uri.txt"
+
+DURATION_RE = re.compile(r"Duration\s*\(([^)]*)\)")
+DURATION_UNITS = {"days": 86400.0, "hours": 3600.0, "minutes": 60.0, "seconds": 1.0,
+                  "milliseconds": 0.001, "microseconds": 1e-6}
+GO_ROUTER_RE = re.compile(r"(?:final|late\s+final|var|static\s+final)?\s*([A-Za-z_]\w*)\s*=\s*GoRouter\s*\(")
+ROUTER_DELEGATE_RE = re.compile(r"class\s+([A-Za-z_]\w*)\s+extends\s+RouterDelegate\b")
+
+
+def _duration_seconds(text):
+    """The length of the first `Duration(...)` in a snippet, in seconds, or None when it is not a literal."""
+    match = DURATION_RE.search(text or "")
+    if not match:
+        return None
+    total = 0.0
+    found = False
+    for name, value in re.findall(r"(\w+)\s*:\s*(\d+(?:\.\d+)?)", match.group(1)):
+        scale = DURATION_UNITS.get(name)
+        if scale is None:
+            continue
+        total += float(value) * scale
+        found = True
+    return total if found else None
+
+
+def _timer_seconds(index, finding):
+    """How long the timed callback waits before it navigates, read from the source, or None if not literal."""
+    path, line = finding["timer"][0], finding["timer"][1]
+    lines = (index.files.get(path) or "").splitlines()
+    window = " ".join(lines[max(0, line - 1):line + 4])
+    return _duration_seconds(window)
+
+
+def _detect_router(files, project_root):
+    """What the app navigates with, so the generated hook can drive it: go_router, a Router delegate, or a key."""
+    for path in files:
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        router = GO_ROUTER_RE.search(text)
+        if router:
+            return {"kind": "go_router", "instance": router.group(1),
+                    "import": _package_import(project_root, path), "file": path}
+        delegate = ROUTER_DELEGATE_RE.search(text)
+        if delegate:
+            return {"kind": "router_delegate", "instance": delegate.group(1),
+                    "import": _package_import(project_root, path), "file": path}
+    return {"kind": "navigator_key"}
+
+
+def _remember_vm_service_uri(root, uri):
+    """Keep the last working VM Service URI in the run dir, so a later run does not have to find it again."""
+    if not root or not uri:
+        return
+    try:
+        with open(os.path.join(root, VM_URI_FILE), "w", encoding="utf-8") as fh:
+            fh.write(uri.strip() + "\n")
+    except OSError:
+        pass
+
+
+def _vm_service_uri_from_run(root):
+    """The last working VM Service URI this run dir has seen, or ''."""
+    path = os.path.join(root or "", VM_URI_FILE)
+    if not path or not os.path.exists(path):
+        return ""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read().strip()
+    except OSError:
+        return ""
+
+
+def _launch_command(root):
+    """The `flutter run` line that writes its VM Service URI where the skill will find it."""
+    return f"flutter run --vmservice-out-file={os.path.join(root, VM_URI_FILE)}"
 
 
 class _AutoHoldSession:
@@ -4254,27 +4388,29 @@ def _wire_navigate_hook(root, src, session=None):
             text = fh.read()
         if main_file is None and "runApp(" in text:
             main_file = path
-        if widget_file is None and "MaterialApp(" in text:
+        if widget_file is None and ("MaterialApp" in text or "CupertinoApp" in text or "WidgetsApp" in text):
             widget_file = path
     if not main_file:
         return False, "no Dart file calls runApp(, so the hook has nowhere to register from"
     if not widget_file:
-        return False, "no Dart file builds MaterialApp(, so the hook has no navigator to drive"
+        return False, "no Dart file builds MaterialApp / CupertinoApp, so the hook has nowhere to attach"
+    router = _detect_router(files, project_root)
     with open(widget_file, encoding="utf-8", errors="ignore") as fh:
         widget_text = fh.read()
-    existing_key = re.search(r"navigatorKey:\s*([A-Za-z_]\w*)", widget_text)
-    if existing_key and existing_key.group(1) != "hillclimbNavigatorKey":
-        return False, (f"{os.path.basename(widget_file)} already sets navigatorKey: {existing_key.group(1)}, and the "
-                       "hook will not rewrite existing code: register --route with your own callback, or add the "
-                       "hc nav steps")
+    if router["kind"] == "navigator_key":
+        existing_key = re.search(r"navigatorKey:\s*([A-Za-z_]\w*)", widget_text)
+        if existing_key and existing_key.group(1) != "hillclimbNavigatorKey":
+            return False, (f"{os.path.basename(widget_file)} already sets navigatorKey: {existing_key.group(1)}, and "
+                           "the hook will not rewrite existing code: register --route with your own callback, or add "
+                           "the hc nav steps")
+    source = _hook_helper_source(router)
     created = False
     if not os.path.exists(helper):
         os.makedirs(os.path.dirname(helper), exist_ok=True)
         with open(helper, "w", encoding="utf-8") as fh:
-            fh.write(HOOK_HELPER_SOURCE)
+            fh.write(source)
         created = True
-        _record_edit(root, helper, HOOK_HELPER_SOURCE, "hook-file", session,
-                     "created the debug-only navigate hook")
+        _record_edit(root, helper, source, "hook-file", session, "created the debug-only navigate hook")
 
     import_line = f"import '{_package_import(project_root, helper)}';\n"
     edited = []
@@ -4292,7 +4428,7 @@ def _wire_navigate_hook(root, src, session=None):
         _record_edit(root, main_file, call, "hook-line", session, "registered the navigate hook")
     edited.append(main_file)
 
-    if "navigatorKey:" not in widget_text:
+    if router["kind"] == "navigator_key" and "navigatorKey:" not in widget_text:
         _ensure_import(root, widget_file, import_line, session)
         with open(widget_file, encoding="utf-8", errors="ignore") as fh:
             lines = fh.read().splitlines(keepends=True)
@@ -4307,17 +4443,28 @@ def _wire_navigate_hook(root, src, session=None):
         edited.append(widget_file)
     where = ", ".join(sorted({os.path.relpath(p, project_root) for p in edited}))
     made = f"created {os.path.relpath(helper, project_root)}" if created else "hook file already present"
-    return True, f"wired ext.hillclimb.navigate ({made}; edited {where})"
+    drives = {
+        "go_router": f"drives {router.get('instance')}.go(route)",
+        "router_delegate": "drives the Router through routeInformationUpdated (setNewRoutePath)",
+        "navigator_key": "drives hillclimbNavigatorKey",
+    }[router["kind"]]
+    return True, f"wired ext.hillclimb.navigate ({made}; {drives}; edited {where})"
 
 
 def _auto_hold_reload(root, target, cfg, vm_base=None):
     """`hc reload` then `hc reload --restart`, in that order: a restart alone reuses the previously built kernel."""
     cfg = cfg or {}
-    uri = cfg.get("vm_service_uri") or ""
+    remembered = _vm_service_uri_from_run(root)
+    uri = cfg.get("vm_service_uri") or remembered or ""
+    source = "the run's saved URI" if (not cfg.get("vm_service_uri") and remembered) else "--vm-service-uri"
     base = _normalize_vm_service_http(uri) if uri else _normalize_vm_service_http(vm_base or "")
     if not base:
-        return False, ("no VM Service connection: pass --vm-service-uri (the Debug Console URL) once, or run the "
-                       "app under `flutter run` so the script can read one from logcat")
+        return False, ("no VM Service connection: launch the app with "
+                       f"`{_launch_command(root)}`, or pass --vm-service-uri (the Debug Console URL) once")
+    if not uri:
+        source = "logcat"
+    _remember_vm_service_uri(root, base)
+    print(f"auto-hold: VM Service from {source} ({base})")
     for restart in (False, True):
         ok, detail = _dds_reload_sources(base, restart=restart)
         if not ok:
@@ -4577,6 +4724,8 @@ def _auto_hold(root, target, base_bytes, src, cfg, session=None, vm_base=None):
             f"no timer/navigation pair found under {src}, so the auto-navigation cannot be identified and "
             "held: widen --src, or pass --allow-transient to keep this capture")
     candidates = _rank_transient_candidates(index, findings)
+    for candidate in candidates:
+        candidate["timer_s"] = _timer_seconds(index, candidate)
     print(f"auto-hold: {len(findings)} timed navigation(s) matched; trying the nearest {len(candidates)}")
     tried = []
     for number, finding in enumerate(candidates, 1):
@@ -4605,6 +4754,14 @@ def _auto_hold(root, target, base_bytes, src, cfg, session=None, vm_base=None):
         return "held", baseline, f"candidate {number}/{len(candidates)} held the screen: {record['link']}"
 
     reason = "; ".join(tried) or "no candidate could be guarded"
+    short = [c for c in candidates if c.get("timer_s") is not None and c["timer_s"] < AUTO_HOLD_SHORT_TIMER_S]
+    if short:
+        seconds = min(c["timer_s"] for c in short)
+        return "stopped", None, (
+            f"{reason}. Pausing would lose the race here: the timer fires about {seconds:g}s after the screen is up, "
+            "and the pause has to be issued, confirmed and screencapped inside that window. Two ways out that work: "
+            "guard the callback by hand with `if (kDebugMode) return;`, or launch with "
+            f"`{_launch_command(root)} --dart-define=HILLCLIMB_HOLD=true` so the HILLCLIMB_HOLD guard compiles in")
     print(f"auto-hold: no candidate held ({reason}); falling back to pausing the isolate for the frame")
     ok, detail = _auto_hold_cycle(root, target, cfg, vm_base, session=session, src=src)
     if not ok:
