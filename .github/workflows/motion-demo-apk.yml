@@ -70,15 +70,34 @@ jobs:
 
       - name: analyze
         working-directory: ${{ env.APP_DIR }}
-        run: set -o pipefail; flutter analyze 2>&1 | tee -a "$BUILD_LOG"
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee -a "$BUILD_LOG" || {
+            echo "::error::flutter analyze failed"
+            tail -n 25 "$BUILD_LOG" | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
       - name: test
         working-directory: ${{ env.APP_DIR }}
-        run: set -o pipefail; flutter test --reporter expanded 2>&1 | tee -a "$BUILD_LOG"
+        run: |
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee -a "$BUILD_LOG" || {
+            echo "::error::flutter test failed"
+            grep -iE 'error|failed|expected|actual' "$BUILD_LOG" | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
       - name: build the release apk
         working-directory: ${{ env.APP_DIR }}
-        run: set -o pipefail; flutter build apk --release 2>&1 | tee -a "$BUILD_LOG"
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee -a "$BUILD_LOG" || {
+            echo "::error::flutter build apk failed"
+            grep -iE 'error|exception|failed|what went wrong|caused by' "$BUILD_LOG" | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+            tail -n 25 "$BUILD_LOG" | while IFS= read -r line; do echo "::error::$line"; done
+            exit 1
+          }
 
       - name: what he is installing
         run: |
@@ -112,6 +131,8 @@ jobs:
         if: failure()
         run: |
           echo "== the failing lines, as annotations =="
+          echo "log: $BUILD_LOG"
+          wc -l "$BUILD_LOG" || true
           if [ -f "$BUILD_LOG" ]; then
             grep -inE 'error|exception|failed|cannot|undefined|not found|no such' "$BUILD_LOG" \
               | tail -n 40 \
