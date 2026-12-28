@@ -40,6 +40,14 @@ class PlatformTest(unittest.TestCase):
         for name in ("path_provider", "getTemporaryDirectory", "getApplicationSupportDirectory"):
             self.assertIn(name, body)
 
+    def test_web_is_a_three_way_choice_not_a_default(self):
+        body = read(REF_DIR / "platforms.md")
+        self.assertIn("ask the user which of these three", body)
+        for option in ("cached_network_image_ce", "Image.memory", "service worker"):
+            self.assertIn(option, body)
+        self.assertIn("A recommendation, not a decision", body)
+        self.assertIn("record it in the report", body)
+
     def test_community_fork_needs_approval(self):
         body = read(REF_DIR / "platforms.md")
         self.assertIn("cached_network_image_ce", body)

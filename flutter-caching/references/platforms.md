@@ -14,14 +14,19 @@ Never promise a disk cache on web, because there is none the app controls. Say w
 
 ## Web
 
-Offer them in this order:
+Never promise a disk cache on web, because there is none the app controls. So the first move is a question, not a package: ask the user which of these three the screen gets, with the cost of each attached, before writing any image code.
 
-1. **The browser cache.** No package. Ask the server for `Cache-Control` with a long `max-age` and hashed, immutable URLs. It survives reloads, not a cleared browser, and the user's browser decides when to evict.
-2. **A service worker** if the app is a PWA. It caches the shell and the responses the app names, needs HTTPS and a manifest, and it is app-level work rather than a per-image API.
-3. **`cached_network_image_ce`** (4.14.0), the maintained fork on `hive_ce`, which states that it caches images persistently on web through IndexedDB. It is a different package from the one the project probably has, so it needs the user's yes.
-4. **Hand-rolled**: fetch the bytes, keep them in an IndexedDB box through `hive_ce`, render with `Image.memory`. Last, because it is code the project now owns.
+| Option | What it costs | What he gives up |
+| --- | --- | --- |
+| 1. `cached_network_image_ce` (4.14.0) | one dependency, and it replaces the image package the project already has: almost fully API compatible, `hive_ce` instead of `sqflite`, and it states persistent IndexedDB caching on web | the current image package, and control of the roadmap to a third party |
+| 2. Store the bytes yourself: fetch them, keep them in an IndexedDB box through `hive_ce`, draw with `Image.memory` | no new image package, and you own the fetch, the decode, the eviction and the clear on sign-out | convenience: every part of it is code the project maintains |
+| 3. The browser cache: `Cache-Control` with a long `max-age` and hashed, immutable URLs, plus a service worker if the app is a PWA | no package, no code | any app-side control: the browser decides eviction, and sign-out cannot clear it |
 
-Two web details that decide the story: `ImageRenderMethodForWeb.HttpGet` is what makes request headers work (an `Authorization` header on a private image), and it turns off the browser's own image caching, so one image gets one cache. The default `HtmlImage` route ignores headers and leans on the browser.
+A recommendation, not a decision, in one line with its reason, then wait: option 1 when the screen shows many images and the project can take the fork; option 3 when the images are public and the server can send headers; option 2 only when the project refuses both, because it is the most code to own.
+
+Whatever the answer, record it in the report: which option, and why.
+
+Two details decide the story inside options 1 and 3: `ImageRenderMethodForWeb.HttpGet` is what makes request headers work (an `Authorization` header on a private image), and it turns off the browser's own image caching, so one image gets one cache. The default `HtmlImage` route ignores headers and leans on the browser.
 
 Data on web: `dio_cache_interceptor`'s `FileCacheStore` does nothing there. Use a Hive store (IndexedDB) or the memory store, and say which one the screen got.
 

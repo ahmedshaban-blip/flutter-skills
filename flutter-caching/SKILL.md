@@ -66,11 +66,11 @@ State one verdict and why: **cache it**, **cache for speed only** (revalidate on
 | Supabase (`supabase_flutter`) | [supabase.md](references/supabase.md) | ≈0.7k |
 | GraphQL (`graphql_flutter`, `graphql`, `ferry`) | [graphql.md](references/graphql.md) | ≈0.7k |
 | Network images, avatars, thumbnails, files | [media.md](references/media.md) | ≈0.9k |
-| Web, desktop, or more than one platform | [platforms.md](references/platforms.md) | ≈0.8k |
+| Web, desktop, or more than one platform | [platforms.md](references/platforms.md) | ≈1.0k |
 | Strategy, freshness, eviction, keys, isolation, encryption, tests | [strategies.md](references/strategies.md) | ≈1.8k |
 | Gate reasoning, promises, placement, sign-out, report, done when | [decisions.md](references/decisions.md) | ≈1.6k |
 
-A normal task is the source row plus `strategies.md`: about 2.6k tokens. All eight are about 8.0k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
+A normal task is the source row plus `strategies.md`: about 2.6k tokens. All eight are about 8.2k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
 
 **6. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md). Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
 
