@@ -137,8 +137,15 @@ jobs:
       - name: what he is installing
         run: |
           set -euo pipefail
-          apk="$(find "$RUNNER_TEMP/app" -name 'app-release*.apk' -type f | head -1)"
-          echo "apk found at: $apk" | tee -a "$BUILD_LOG"
+          # -print -quit, not find | head: with pipefail a closed pipe makes find
+          # exit 141 and kills the step.
+          apk="$(find "$RUNNER_TEMP/app" -name 'app-release*.apk' -type f -print -quit)"
+          echo "apk found at: ${apk:-none}" | tee -a "$BUILD_LOG"
+          if [ -z "$apk" ]; then
+            echo "::error::no app-release apk anywhere under the project"
+            find "$RUNNER_TEMP/app" -name '*.apk' -type f | head -20
+            exit 1
+          fi
           cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
 
           size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
