@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks list - six motions from the catalogue, in medium</title>
+<link rel="icon" href="data:,">
+<style>
+/* Page chrome. Neutral on purpose: the colour that carries meaning on this page
+   is the project's accent, pulled from the app's own tokens. */
+:root{
+  --page-bg:#0F1012; --panel:#16181B; --panel-2:#1C1F23;
+  --line:#272B30; --ink:#ECEDEE; --muted:#8B9199;
+  --accent:#2B5CE6; --accent-ink:#FFFFFF;
+  --font-page:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --s:0.9;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--page-bg);color:var(--ink);font-family:var(--font-page);-webkit-font-smoothing:antialiased}
+
+.page{max-width:1400px;margin:0 auto;padding:40px 28px 26px}
+.kicker{font:600 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+h1{margin:14px 0 0;font-size:30px;line-height:1.1;letter-spacing:-.025em;font-weight:600}
+.sub{margin:10px 0 0;max-width:70ch;color:var(--muted);font-size:13.5px;line-height:1.6}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 0}
+.swatches{display:flex;gap:6px;margin-left:auto}
+.sw{width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.14)}
+
+.grid{max-width:1400px;margin:0 auto;padding:0 28px 70px;display:grid;gap:20px;
+  grid-template-columns:repeat(3,minmax(0,1fr))}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.card-head{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;border-bottom:1px solid var(--line);
+  min-height:64px}
+.idx{font:600 11px/1 var(--mono);color:var(--accent);letter-spacing:.06em}
+.card-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em}
+.tag{margin-left:auto;font:500 10px/1 var(--mono);color:var(--muted);border:1px solid var(--line);
+  border-radius:999px;padding:5px 8px;white-space:nowrap}
+.why{margin:0;padding:12px 16px 0;color:var(--muted);font-size:12px;line-height:1.55;min-height:58px}
+
+.stage{display:flex;justify-content:center;padding:16px 16px 8px}
+.slot{position:relative;overflow:hidden;
+  width:calc(412px * var(--s));height:calc(915px * var(--s))}
+.frame{position:relative;width:412px;height:915px;
+  transform:scale(var(--s));transform-origin:top left;
+  background:var(--surface);color:var(--text);
+  border-radius:34px;border:1px solid rgba(0,0,0,.28);overflow:hidden;
+  box-shadow:0 18px 40px rgba(0,0,0,.45)}
+
+.statusbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 26px;font:600 12.5px/1 "Inter", ui-sans-serif, system-ui, sans-serif;color:var(--text)}
+.statusbar .right{display:flex;gap:4px;align-items:center}
+.statusbar .right i{display:block;width:4px;border-radius:2px;background:currentColor;opacity:.55}
+.statusbar .right i:nth-child(1){height:5px}
+.statusbar .right i:nth-child(2){height:8px}
+.statusbar .right i:nth-child(3){height:11px}
+
+.screen{position:absolute;top:46px;left:0;right:0;bottom:26px;padding:0 20px;
+  display:flex;flex-direction:column;gap:calc(var(--unit) * 3)}
+.homebar{position:absolute;bottom:9px;left:50%;transform:translateX(-50%);
+  width:128px;height:4px;border-radius:2px;background:currentColor;opacity:.28}
+
+/* ---- the app's own type scale ---- */
+.t-display{font:var(--w-display) var(--size-display)/var(--lh-display) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-display)}
+.t-title{font:var(--w-title) var(--size-title)/var(--lh-title) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-title)}
+.t-body{font:var(--w-body) var(--size-body)/var(--lh-body) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-body)}
+.t-label{font:var(--w-label) var(--size-label)/var(--lh-label) "Inter", ui-sans-serif, system-ui, sans-serif;letter-spacing:var(--tr-label)}
+
+/* ---- blocks ---- */
+.b-bar{display:flex;align-items:baseline;gap:10px;padding-bottom:calc(var(--unit) * 3);
+  border-bottom:1px solid var(--border)}
+.b-bar .spacer{flex:1}
+.b-bar .trail{color:var(--muted)}
+.b-heading{margin:0}
+.b-text{margin:0;color:var(--muted)}
+.b-metric{display:flex;flex-direction:column;gap:calc(var(--unit) * 1.5)}
+.b-metric .cap{color:var(--muted)}
+.b-card{background:var(--surface-alt);border:1px solid var(--border);border-radius:var(--r-card);
+  padding:calc(var(--unit) * 4);display:flex;flex-direction:column;gap:calc(var(--unit) * 2)}
+.b-card .hd{display:flex;align-items:baseline;gap:8px}
+.b-card .hd .spacer{flex:1}
+.b-card .meta{color:var(--muted)}
+.b-card .kv{display:flex;justify-content:space-between;gap:12px;padding-top:calc(var(--unit) * 2);
+  border-top:1px solid var(--border)}
+.b-card .kv .k{color:var(--muted)}
+.b-row{display:flex;align-items:center;gap:calc(var(--unit) * 3);
+  padding:calc(var(--unit) * 3) 0;border-bottom:1px solid var(--border)}
+.b-row .dot{width:30px;height:30px;border-radius:999px;background:var(--surface-alt);
+  border:1px solid var(--border);flex:none}
+.b-row .col{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.b-row .col .sub{color:var(--muted)}
+.b-row .val{color:var(--text);white-space:nowrap}
+.b-chips{display:flex;gap:8px;flex-wrap:wrap}
+.b-chips .chip{border:1px solid var(--border);border-radius:999px;padding:7px 13px;color:var(--muted)}
+.b-chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.b-field{display:flex;flex-direction:column;gap:6px}
+.b-field .lab{color:var(--muted)}
+.b-field .box{border:1px solid var(--border);border-radius:var(--r-button);
+  padding:calc(var(--unit) * 3.5) calc(var(--unit) * 4);color:var(--text);background:var(--surface)}
+.b-button{background:var(--accent);color:var(--on-accent);border-radius:var(--r-button);
+  min-height:54px;display:flex;align-items:center;justify-content:center;
+  font:var(--w-label) 15px/1 "Inter", ui-sans-serif, system-ui, sans-serif}
+.b-button.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+.b-divider{height:1px;background:var(--border)}
+.b-image{width:100%;border-radius:var(--r-card);border:1px solid var(--border);overflow:hidden;
+  position:relative;background:
+    radial-gradient(120% 90% at 20% 10%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--surface-alt), var(--surface))}
+.b-image .play{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+  border-radius:999px;background:var(--surface);border:1px solid var(--border)}
+.b-image .play::after{content:"";position:absolute;left:18px;top:14px;border-style:solid;
+  border-width:9px 0 9px 15px;border-color:transparent transparent transparent var(--text)}
+.b-logo{position:relative;margin:0 auto}
+.b-logo i{position:absolute;inset:0;border-radius:26%;background:var(--accent)}
+.b-logo b{position:absolute;inset:26%;border-radius:50%;background:var(--surface)}
+.side{margin:10px 16px 0;padding:9px 11px;border-left:2px solid var(--accent);color:var(--muted);
+  font-size:11.5px;line-height:1.5}
+.b-grow{flex:1}
+
+/* ---- numbers ---- */
+.nums{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:0;padding:14px 16px 4px;
+  border-top:1px solid var(--line);font-size:12px}
+.nums dt{color:var(--muted);white-space:nowrap}
+.nums dd{margin:0;font:11.5px/1.5 var(--mono);color:var(--ink);word-break:break-word}
+.nums dd b{color:var(--accent);font-weight:600}
+
+details.dart{margin:8px 16px 14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font:500 11px/1.7 var(--mono);color:var(--muted);outline-offset:2px}
+summary::marker{color:var(--accent)}
+pre{margin:8px 0 0;padding:11px 12px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:9px;overflow-x:auto;font:11.5px/1.65 var(--mono);color:#D9DCE0}
+
+/* ---- controls ---- */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;
+  padding:12px 16px;border-top:1px solid var(--line)}
+button{font:600 11px/1 var(--mono);color:var(--ink);background:var(--panel-2);
+  border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer}
+button:hover{border-color:#3A4048}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--muted);padding:7px 9px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg button + button{border-left:1px solid var(--line)}
+[aria-pressed="true"].toggle{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.warn{margin:10px 16px 0;padding:9px 11px;border:1px solid var(--accent);border-radius:9px;
+  color:var(--ink);font-size:11.5px;line-height:1.5;background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.note{margin:0;padding:0 16px 14px;color:var(--muted);font-size:11.5px;line-height:1.5;display:none}
+.card.reduced .note{display:block}
+
+footer.page{max-width:1400px;margin:0 auto;padding:0 28px 60px;color:var(--muted);font-size:12px;line-height:1.7}
+
+@media(max-width:1199px){
+  :root{--s:.72}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:899px){
+  :root{--s:.62}
+  .grid{grid-template-columns:1fr}
+  .page{padding:28px 18px 20px}
+  h1{font-size:24px}
+}
+@media(max-width:600px){
+  :root{--s:.8}
+  .grid{padding:0 12px 48px;gap:14px}
+  .page{padding:22px 14px 16px}
+  .swatches{margin-left:0}
+}
+@media(max-width:380px){:root{--s:.66}}
+@media(prefers-reduced-motion:reduce){.card{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="page">
+  <div class="kicker">Motion preview</div>
+  <h1>Tasks list - six motions from the catalogue, in medium</h1>
+  <p class="sub">Tasks list · 412 × 915 · medium · 6 proposals. Each card loops one proposal; the numbers under a frame are the values that go into the Dart code.</p>
+  <div class="toolbar">
+    <button id="replay-all" type="button">Replay all</button>
+    <div class="swatches" aria-label="The project's palette"><span class="sw" style="background:#FAFAF9" title="surface #FAFAF9"></span><span class="sw" style="background:#F1F0EC" title="surfaceAlt #F1F0EC"></span><span class="sw" style="background:#2B5CE6" title="accent #2B5CE6"></span><span class="sw" style="background:#17181A" title="text #17181A"></span><span class="sw" style="background:#6B6E73" title="muted #6B6E73"></span><span class="sw" style="background:#E3E2DE" title="border #E3E2DE"></span></div>
+  </div>
+</header>
+
+<main class="grid">
+<section class="card" data-proposal="arrives"><div class="card-head"><span class="idx">01</span><span class="card-title">The screen arrives from the right</span><span class="tag">nav.push</span></div><p class="why">The whole route moves as one, so the eye lands on the title before anything else.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>nav.push</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// arrives - medium
+const Duration enter = Duration(milliseconds: 600);
+const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
+const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="rows-in"><div class="card-head"><span class="idx">02</span><span class="card-title">The tasks land in reading order</span><span class="tag">list.stagger</span></div><p class="why">One screenful, 35 ms apart: the list assembles instead of appearing.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>list.stagger</b> · medium · cost A</dd><dt>Duration</dt><dd><b>450 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>35 ms</b> between items, max 5 (3 items, 70 ms spread)</dd><dt>Total</dt><dd>520 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// rows-in - medium
+const Duration enter = Duration(milliseconds: 450);
+const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
+const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
+const Duration stagger = Duration(milliseconds: 35); // max 5 items
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section><section class="card" data-proposal="sheet-up"><div class="card-head"><span class="idx">03</span><span class="card-title">New task comes up as a sheet</span><span class="tag">overlay.sheet</span></div><p class="why">The sheet is the nearest surface, so it travels the least and the barrier holds the screen behind it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>overlay.sheet</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>240 px rise</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// sheet-up - medium
+const Duration enter = Duration(milliseconds: 600);
+const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
+const double rise = 240; // Offset(0, 240) -&gt; Offset.zero
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="dialog-in"><div class="card-head"><span class="idx">04</span><span class="card-title">Deleting asks in a dialog</span><span class="tag">overlay.dialog</span></div><p class="why">A scale from 0.92 plus a 16 px rise, with the barrier fading under it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>overlay.dialog</b> · medium · cost A</dd><dt>Duration</dt><dd><b>600 ms</b></dd><dt>Curve</dt><dd>outBack · Curves.easeOutBack · Cubic(0.175, 0.885, 0.32, 1.275)</dd><dt>Travel</dt><dd>16 px rise</dd><dt>Scale</dt><dd>0.92 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>600 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// dialog-in - medium
+const Duration enter = Duration(milliseconds: 600);
+const Curve enterCurve = Curves.easeOutBack; // Cubic(0.175, 0.885, 0.32, 1.275)
+const double rise = 16; // Offset(0, 16) -&gt; Offset.zero
+const double scaleFrom = 0.92; // -&gt; 1
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section><section class="card" data-proposal="photo-in"><div class="card-head"><span class="idx">05</span><span class="card-title">The attachment fades in once decoded</span><span class="tag">media.image-fade</span></div><p class="why">The placeholder holds the space, so nothing jumps when the image arrives.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>media.image-fade</b> · medium · cost A</dd><dt>Duration</dt><dd><b>220 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd>none, one element</dd><dt>Total</dt><dd>220 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// photo-in - medium
+const Duration enter = Duration(milliseconds: 220);
+const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: instant. The change lands in one frame with no movement.</p></section><section class="card" data-proposal="brand-in"><div class="card-head"><span class="idx">06</span><span class="card-title">The mark, then the title</span><span class="tag">splash.staged</span></div><p class="why">Two stages on one timeline: the mark settles, the title follows it.</p><div class="stage"><div class="slot"><div class="frame" style="--surface:#FAFAF9;--surface-alt:#F1F0EC;--text:#17181A;--muted:#6B6E73;--accent:#2B5CE6;--on-accent:#FFFFFF;--border:#E3E2DE;--unit:4px;--r-card:20px;--r-button:14px;--size-display:32px;--w-display:600;--lh-display:1.1;--tr-display:-0.7px;--size-title:18px;--w-title:600;--lh-title:1.25;--tr-title:-0.2px;--size-body:15px;--w-body:400;--lh-body:1.5;--tr-body:0px;--size-label:11px;--w-label:600;--lh-label:1.2;--tr-label:0.8px"><div class="statusbar"><span>9:41</span><span class="right"><i></i><i></i><i></i></span></div><div class="screen" data-mid="screen"><div class="b-logo" data-mid="logo" style="width:36px;height:36px"><i></i><b></b></div><p class="b-heading t-display" data-mid="wordmark">Today</p><div class="b-chips" data-mid="filters"><span class="chip t-label on">All</span><span class="chip t-label">Work</span><span class="chip t-label">Home</span></div><div class="b-row" data-mid="row1"><span class="dot"></span><div class="col"><span class="t-body">Send the invoice</span><span class="t-label sub">Work · 9:00</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row2"><span class="dot"></span><div class="col"><span class="t-body">Book the dentist</span><span class="t-label sub">Home · 12:30</span></div><span class="t-body val"></span></div><div class="b-row" data-mid="row3"><span class="dot"></span><div class="col"><span class="t-body">Review the pull request</span><span class="t-label sub">Work · 16:00</span></div><span class="t-body val"></span></div><div class="b-image" data-mid="photo" style="aspect-ratio:2.4"></div><div class="b-space b-grow"></div><div class="b-card" data-mid="sheet"><div class="hd"><span class="t-title">New task</span><span class="spacer"></span><span class="t-label meta">Today</span></div><div class="kv"><span class="t-body k">List</span><span class="t-body">Work</span></div><div class="kv"><span class="t-body k">Repeat</span><span class="t-body">Never</span></div><div class="kv"><span class="t-body k">Reminder</span><span class="t-body">8:45</span></div></div><div class="b-button" data-mid="cta">Add task</div></div><div class="homebar"></div></div></div></div><dl class="nums"><dt>Row</dt><dd><b>splash.staged</b> · medium · cost B, hero</dd><dt>Duration</dt><dd><b>1400 ms</b></dd><dt>Curve</dt><dd>outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1)</dd><dt>Travel</dt><dd>8 px rise</dd><dt>Scale</dt><dd>0.9 to 1</dd><dt>Opacity</dt><dd>0 to 1</dd><dt>Stagger</dt><dd><b>220 ms</b> between items, max 3 (2 items, 220 ms spread)</dd><dt>Total</dt><dd>1620 ms</dd></dl><details class="dart"><summary>Dart, exactly these values</summary><pre>// brand-in - medium
+const Duration enter = Duration(milliseconds: 1400);
+const Curve enterCurve = Curves.easeOutCubic; // Cubic(0.215, 0.61, 0.355, 1)
+const double rise = 8; // Offset(0, 8) -&gt; Offset.zero
+const double scaleFrom = 0.9; // -&gt; 1
+const Duration stagger = Duration(milliseconds: 220); // max 3 items
+// gate: MediaQuery.maybeOf(context)?.disableAnimations ?? false
+//       -&gt; jump to the end state, no movement</pre></details><div class="controls"><button type="button" data-act="replay">Replay</button><div class="seg" role="group" aria-label="Speed"><button type="button" data-speed="1" aria-pressed="true">1x</button><button type="button" data-speed="0.5" aria-pressed="false">0.5x</button><button type="button" data-speed="0.25" aria-pressed="false">0.25x</button></div><button type="button" class="toggle" data-act="reduced" aria-pressed="false">Reduced motion</button></div><p class="note">Reduced motion, as the catalogue says for this row: a fade only. The 120 ms fade under this card is that fade.</p></section>
+</main>
+
+<footer class="page">
+  Every frame is drawn with this project's own colours, type and radii, and every number under a
+  frame is the value that goes into the Dart code: a cubic curve here is Flutter's <code>Cubic</code>
+  with the same four numbers, and a spring is solved with the same <code>SpringDescription</code>.
+  This file makes no network requests, so it opens anywhere, offline.
+</footer>
+
+<script type="application/json" id="spec">{"screen":"Tasks list","frame":{"width":412,"height":915},"proposals":[{"id":"arrives","name":"The screen arrives from the right","targets":["screen"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":1100},"exit":null,"reduced":null},{"id":"rows-in","name":"The tasks land in reading order","targets":["row1","row2","row3"],"motion":{"duration":450,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"y":16.0},"to":{"opacity":1.0,"y":0.0},"stagger":35,"staggerMax":5,"holdMs":900},"exit":null,"reduced":null},{"id":"sheet-up","name":"New task comes up as a sheet","targets":["sheet"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"y":240.0,"opacity":0.0},"to":{"y":0.0,"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"dialog-in","name":"Deleting asks in a dialog","targets":["sheet"],"motion":{"duration":600,"curve":{"kind":"cubic","name":"easeOutBack","points":[0.175,0.885,0.32,1.275]},"from":{"opacity":0.0,"scale":0.92,"y":16.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":0,"staggerMax":1,"holdMs":900},"exit":null,"reduced":null},{"id":"photo-in","name":"The attachment fades in once decoded","targets":["photo"],"motion":{"duration":220,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0},"to":{"opacity":1.0},"stagger":0,"staggerMax":1,"holdMs":800},"exit":null,"reduced":null},{"id":"brand-in","name":"The mark, then the title","targets":["logo","wordmark"],"motion":{"duration":1400,"curve":{"kind":"cubic","name":"easeOutCubic","points":[0.215,0.61,0.355,1.0]},"from":{"opacity":0.0,"scale":0.9,"y":8.0},"to":{"opacity":1.0,"scale":1.0,"y":0.0},"stagger":220,"staggerMax":3,"holdMs":900},"exit":null,"reduced":null}]}</script>
+<script>
+(function () {
+  "use strict";
+  var spec = JSON.parse(document.getElementById("spec").textContent);
+
+  // -- solvers (the test suite extracts this block verbatim and checks it against
+  //    the Python solver, so the page and the script cannot drift apart) --
+  // ---- cubic-bezier: Flutter's Cubic(x1, y1, x2, y2) ----
+  // Flutter bisects the x polynomial to find the parameter for a given time
+  // fraction, then evaluates y at that parameter. This does the same, to 1e-6.
+  function bezier(a, b, u) {
+    var m = 1 - u;
+    return 3 * a * m * m * u + 3 * b * m * u * u + u * u * u;
+  }
+  function cubic(points) {
+    var p1x = points[0], p1y = points[1], p2x = points[2], p2y = points[3];
+    return function (t) {
+      if (t <= 0) return 0;
+      if (t >= 1) return 1;
+      var lo = 0, hi = 1, u = t;
+      for (var i = 0; i < 40; i++) {
+        var est = bezier(p1x, p2x, u);
+        if (Math.abs(est - t) < 1e-6) break;
+        if (est < t) { lo = u; } else { hi = u; }
+        u = (lo + hi) / 2;
+      }
+      return bezier(p1y, p2y, u);
+    };
+  }
+
+  // ---- spring: Flutter's SpringSimulation, same three parameters ----
+  // Analytic solution of the damped oscillator, start 0 -> end 1, velocity 0.
+  function spring(s) {
+    var m = s.mass, k = s.stiffness, c = s.damping;
+    var cmk = c * c - 4 * m * k;
+    var distance = -1;            // start - end
+    var velocity = 0;
+    if (Math.abs(cmk) < 1e-9) {
+      var r0 = -c / (2 * m), c1 = distance, c2 = velocity - r0 * distance;
+      return function (t) { return 1 + (c1 + c2 * t) * Math.exp(r0 * t); };
+    }
+    if (cmk > 0) {
+      var q = Math.sqrt(cmk);
+      var r1 = (-c - q) / (2 * m), r2 = (-c + q) / (2 * m);
+      var k2 = (velocity - r1 * distance) / (r2 - r1), k1 = distance - k2;
+      return function (t) { return 1 + k1 * Math.exp(r1 * t) + k2 * Math.exp(r2 * t); };
+    }
+    var w = Math.sqrt(4 * m * k - c * c) / (2 * m);
+    var rr = c / (2 * m);
+    var a1 = distance, a2 = (velocity + rr * distance) / w;
+    return function (t) {
+      return 1 + Math.exp(-rr * t) * (a1 * Math.cos(w * t) + a2 * Math.sin(w * t));
+    };
+  }
+
+  // -- end solvers --
+
+  function curveFor(curve) {
+    if (!curve) return function (t) { return t; };
+    if (curve.kind === "spring") return spring(curve);
+    return cubic(curve.points);
+  }
+
+  var clamp = function (v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); };
+
+  // An empty state means "not stated", so fall back to the other end of the move.
+  var pick = function (a, b) { return (a && Object.keys(a).length) ? a : b; };
+
+  function Cards() {
+    var nodes = document.querySelectorAll(".card");
+    var cards = [];
+    for (var i = 0; i < nodes.length; i++) cards.push(new Card(nodes[i], spec.proposals[i]));
+    return cards;
+  }
+
+  function Card(root, proposal) {
+    this.root = root;
+    this.p = proposal;
+    this.speed = 1;
+    this.reduced = false;
+    this.t0 = 0;
+    this.raf = null;
+    this.targets = [];
+    for (var i = 0; i < proposal.targets.length; i++) {
+      var el = root.querySelector('[data-mid="' + proposal.targets[i] + '"]');
+      if (el) this.targets.push(el);
+    }
+    this.enterCurve = curveFor(proposal.motion.curve);
+    this.exitCurve = proposal.exit ? curveFor(proposal.exit.curve) : this.enterCurve;
+    this.bind();
+    this.play();
+  }
+
+  Card.prototype.bind = function () {
+    var self = this;
+    var replay = this.root.querySelector("[data-act='replay']");
+    if (replay) replay.addEventListener("click", function () { self.play(); });
+    var segs = this.root.querySelectorAll("[data-speed]");
+    for (var i = 0; i < segs.length; i++) {
+      (function (b) {
+        b.addEventListener("click", function () {
+          self.speed = parseFloat(b.getAttribute("data-speed"));
+          var all = self.root.querySelectorAll("[data-speed]");
+          for (var j = 0; j < all.length; j++) {
+            all[j].setAttribute("aria-pressed", all[j] === b ? "true" : "false");
+          }
+          self.play();
+        });
+      })(segs[i]);
+    }
+    var red = this.root.querySelector("[data-act='reduced']");
+    if (red) red.addEventListener("click", function () { self.setReduced(!self.reduced); });
+  };
+
+  Card.prototype.setReduced = function (on) {
+    this.reduced = on;
+    this.root.classList.toggle("reduced", on);
+    var red = this.root.querySelector("[data-act='reduced']");
+    if (red) red.setAttribute("aria-pressed", on ? "true" : "false");
+    this.play();
+  };
+
+  // The state a user who disabled animation arrives at: no movement at all.
+  Card.prototype.settle = function () {
+    var m = this.p.motion;
+    var to = m.to || {};
+    for (var i = 0; i < this.targets.length; i++) {
+      this.apply(this.targets[i], to);
+    }
+  };
+
+  Card.prototype.apply = function (el, state) {
+    var y = state.y || 0, x = state.x || 0;
+    var s = (state.scale === undefined ? 1 : state.scale);
+    var o = (state.opacity === undefined ? 1 : state.opacity);
+    el.style.transform = "translate3d(" + x + "px," + y + "px,0) scale(" + s + ")";
+    el.style.opacity = o;
+  };
+
+  Card.prototype.mix = function (from, to, p) {
+    var out = {};
+    var keys = ["y", "x", "scale", "opacity"];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var a = from[k] === undefined ? (k === "scale" || k === "opacity" ? 1 : 0) : from[k];
+      var b = to[k] === undefined ? (k === "scale" || k === "opacity" ? 1 : 0) : to[k];
+      out[k] = a + (b - a) * p;
+    }
+    return out;
+  };
+
+  Card.prototype.timeline = function () {
+    var m = this.p.motion;
+    var stagger = m.stagger || 0;
+    var spread = Math.min(this.targets.length - 1, (m.staggerMax || 1) - 1) * stagger;
+    if (spread < 0) spread = 0;
+    var phases = [{ name: "enter", dur: m.duration + spread, spread: spread, stagger: stagger }];
+    phases.push({ name: "hold", dur: m.holdMs });
+    if (this.p.exit) {
+      phases.push({ name: "exit", dur: this.p.exit.duration, spread: 0, stagger: 0 });
+      phases.push({ name: "hold", dur: m.holdMs });
+    }
+    return phases;
+  };
+
+  Card.prototype.playReduced = function () {
+    var r = this.p.reduced || {};
+    var dur = r.duration || 0;
+    var to = this.p.motion.to || {};
+    if (!dur) { this.settle(); return; }
+    var self = this;
+    var t0 = null;
+    var step = function (now) {
+      if (t0 === null) t0 = now;
+      var p = clamp((now - t0) / (dur / self.speed), 0, 1);
+      var endOpacity = (to.opacity === undefined ? 1 : to.opacity);
+      var endScale = (to.scale === undefined ? 1 : to.scale);
+      for (var i = 0; i < self.targets.length; i++) {
+        self.apply(self.targets[i], { opacity: endOpacity * p, y: 0, x: 0, scale: endScale });
+      }
+      if (p < 1) { self.raf = requestAnimationFrame(step); } else { self.raf = null; }
+    };
+    this.raf = requestAnimationFrame(step);
+  };
+
+  Card.prototype.play = function () {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = null;
+    if (this.reduced) { this.playReduced(); return; }
+    var self = this;
+    this.phases = this.timeline();
+    this.total = 0;
+    for (var i = 0; i < this.phases.length; i++) this.total += this.phases[i].dur;
+    if (this.total <= 0) this.total = 1;
+    this.t0 = null;
+    var step = function (now) {
+      if (self.t0 === null) self.t0 = now;
+      var elapsed = (now - self.t0) * self.speed;
+      self.render(elapsed % self.total);
+      self.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  };
+
+  Card.prototype.render = function (t) {
+    var m = this.p.motion;
+    var at = 0, phase = this.phases[0];
+    for (var i = 0; i < this.phases.length; i++) {
+      if (t < at + this.phases[i].dur || i === this.phases.length - 1) { phase = this.phases[i]; break; }
+      at += this.phases[i].dur;
+    }
+    var local = t - at;
+    var from = m.from || {}, to = m.to || {};
+    var n = this.targets.length;
+    for (var j = 0; j < n; j++) {
+      var el = this.targets[j];
+      if (phase.name === "enter") {
+        var delay = Math.min(j, (m.staggerMax || 1) - 1) * phase.stagger;
+        var p = clamp((local - delay) / m.duration, 0, 1);
+        this.apply(el, this.mix(from, to, this.enterCurve(p)));
+      } else if (phase.name === "exit") {
+        var ex = this.p.exit;
+        var efrom = pick(ex.from, to);
+        var eto = pick(ex.to, from);
+        var q = clamp(local / ex.duration, 0, 1);
+        this.apply(el, this.mix(efrom, eto, this.exitCurve(q)));
+      } else {
+        this.apply(el, to);
+      }
+    }
+  };
+
+  var cards = Cards();
+
+  var all = document.getElementById("replay-all");
+  if (all) all.addEventListener("click", function () {
+    for (var i = 0; i < cards.length; i++) cards[i].play();
+  });
+})();
+</script>
+</body>
+</html>
