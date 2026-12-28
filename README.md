@@ -22,6 +22,7 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/hillclimb-ci.yml` - runs the `flutter-hillclimb` test suite on Python 3.9-3.12, plus a run without Pillow
 - `.github/workflows/uispec-ci.yml` - runs the `flutter-ui-screenshot` measuring pipeline: spec format, diff tolerance, pixel measurer
 - `.github/workflows/flutter-caching-ci.yml` - checks the `flutter-caching` skill's frontmatter, links, reference routing and file sizes on Python 3.9-3.12
+- `.github/workflows/mobile-design-ci.yml` - runs the `flutter-mobile-design` suite on Python 3.9-3.12, proves the generated motion preview asks for nothing from the network, and fails if the committed demo page is out of date with its spec
 
 ## Where these skills came from
 
@@ -48,7 +49,7 @@ That staging folder also holds older drafts of skills that already exist at the 
 - [`flutter-existing-screen-redesign`](#flutter-existing-screen-redesign) - Redesign an existing Flutter screen while preserving its current data source, state management, navigation, callbacks, A...
 - [`flutter-hillclimb`](#flutter-hillclimb) - Improve one Flutter screen in reversible rounds, using screenshots judged by a separate chat session and tallied by a sm...
 - [`flutter-logic-cubit`](#flutter-logic-cubit) - Build and change Flutter Cubit logic safely.
-- [`flutter-mobile-design`](#flutter-mobile-design) - Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs. Use whenever creating new F...
+- [`flutter-mobile-design`](#flutter-mobile-design) - Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs, with every motion proposal drawn...
 - [`flutter-motion-design`](#flutter-motion-design) - Design Flutter screens with deliberate motion: a screen inventory, a fixed motion catalogue resolved by a script, three pace modes, and a hard performance and accessibility floor.
 - [`flutter-native-google-signin`](#flutter-native-google-signin) - Implement or migrate Native Google Sign-In (`google_sign_in` v7+) in Flutter apps. Use when integrating Google login wit...
 - [`flutter-page-reviewer`](#flutter-page-reviewer) - مراجعة شاملة لصفحة Flutter بدءاً من Widget محدد. استخدم هذه السكيل عندما يطلب المستخدم مراجعة صفحة Flutter أو Widget معي...
@@ -189,11 +190,12 @@ Build and change Flutter Cubit logic safely.
 
 ### `flutter-mobile-design`
 
-Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs. Use whenever creating new Flutter screens, designing mobile app themes, refactoring UI widgets, or building custom design systems so interfaces have a domain-specific visual identity instead of generic AI or Material template defaults.
+Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs. Use whenever creating new Flutter screens, designing mobile app themes, refactoring UI widgets, or building custom design systems so interfaces have a domain-specific visual identity instead of generic AI or Material template defaults. Every motion it proposes is drawn first as one self-contained HTML preview page the user can watch and choose from, carrying the exact durations, curves and springs that will go into the Dart.
 
-- **Invoke:** picked up from its description when the task matches; it has no command line of its own.
-- **Limits:** If the brief does not specify the subject, propose one concrete direction and confirm with the user.
-- **Requires:** the skill's own docs do not list separate requirements.
+- **Invoke:** commands `mp check motion-spec.json`; `mp build motion-spec.json -o motion-preview.html`; `python3 scripts/motion_preview.py build assets/example-spec.json -o preview.html --open`
+- **Produces:** `motion-preview.html` - one file, no CDN and no request of any kind: one card per proposal, each with a 412x915 frame holding the real proposed shapes, Replay, 1x / 0.5x / 0.25x, a reduced-motion toggle, and the exact duration, curve, distance and stagger printed under the frame. `assets/example-preview.html` is the page a worked example builds.
+- **Limits:** If the brief does not specify the subject, propose one concrete direction and confirm with the user. The page cannot fetch the project's font (it falls back to the system stack), and it cannot show blur, shaders, Lottie, Rive or haptics - position, scale and opacity only.
+- **Requires:** Python 3.9+ and the standard library, to build the page. Nothing to install.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-motion-design`
