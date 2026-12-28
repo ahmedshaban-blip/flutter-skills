@@ -98,11 +98,16 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
+      - name: the CLIs the fp suite drives
+        run: |
+          dart pub global activate marionette_cli
+          dart pub global activate patrol_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - name: the fp skill's own suite
         working-directory: flutter-pilot
         run: |
-          # tracked without the exec bit, so a fresh checkout cannot run it
-          chmod +x test/fake_marionette.py
+          # tracked without the exec bit, so a fresh checkout cannot run them
+          chmod +x test/fake_marionette.py scripts/flutter_pilot.py
           python3 -m unittest discover -s test -p "test_*.py"
 
   samples:
