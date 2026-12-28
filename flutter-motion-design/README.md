@@ -8,8 +8,9 @@ What it makes an agent do:
 2. Ask at most five questions, once, when a token is missing, instead of inventing one.
 3. Ask for the animation pace: calm, medium or bold.
 4. Write a short inventory of the screen's elements and events, and resolve it against a fixed motion catalogue with `scripts/pick.py`.
-5. Build with real Flutter APIs, one controller per sequence, and the cost tier each motion is allowed.
-6. Gate every animation on reduced motion, then profile before claiming it is smooth.
+5. Draw the plan as one self-contained HTML page the user watches and chooses from, before any motion code exists.
+6. Build with real Flutter APIs, one controller per sequence, and the cost tier each motion is allowed.
+7. Gate every animation on reduced motion, then profile before claiming it is smooth.
 
 The catalogue holds one row per motion surface in current Flutter: what moves, its duration in each mode, its curve or spring, its package, its cost tier, what reduced motion does instead, and its hard exclusion. The agent never reads the catalogue; the selector returns only the rows that match the screen.
 
@@ -26,8 +27,16 @@ flutter-motion-design/
 │   ├── performance.md          cost tiers, controller discipline, profiling, what needs a device
 │   └── accessibility.md        announcements, focus, flashing, contrast, RTL
 ├── examples/<id>.dart          code for a catalogue row, loaded only when implementing it
-├── scripts/pick.py             the selector: inventory in, five-line plan out
-└── tests/                      catalogue integrity, fixtures, plan stability
+├── assets/
+│   ├── preview-template.html   the preview page: layout, controls, curve and spring solvers
+│   ├── example-spec.json       a worked example: one screen, six rows
+│   └── example-preview.html    the page that example builds
+├── scripts/
+│   ├── pick.py                 the selector: inventory in, five-line plan out
+│   ├── motion_preview.py       the preview: check a spec, build the page
+│   └── preview/                the preview engine, one small module per job
+├── mp                          short wrapper: ./mp check, ./mp build
+└── tests/                      catalogue integrity, fixtures, plan stability, the preview
 ```
 
 ## Install
@@ -126,13 +135,43 @@ MaterialApp(
 
 To let the user switch in-app, store a setting and rebuild the theme with `MotionSpec.calm`, `MotionSpec.medium` or `MotionSpec.bold`.
 
+## The preview
+
+A plan line is not a decision. After the selector returns a plan, the skill draws it: one
+self-contained HTML page, one card per proposal, each card holding a 412x915 frame with the real
+proposed screen moving in it.
+
+```bash
+./mp check docs/motion/tasks.json                 # resolves every row, prints the numbers
+./mp build docs/motion/tasks.json -o preview.html # one file, no CDN, no request of any kind
+```
+
+- A proposal names a catalogue row and the geometry. The duration for the mode, the curve and what
+  reduced motion does come from `references/catalogue.md`, read through the selector's own parser,
+  so the page cannot state a timing the catalogue does not have.
+- Each card prints its row id and cost tier, the duration, the curve with Flutter's control points,
+  the travel, the stagger and the total, plus a Dart block with the exact `Duration`, `Curves.*` and
+  `SpringDescription`. A spring row keeps its own constructor: `spring(400, 0.2)` becomes
+  `SpringDescription.withDurationAndBounce`, and the page solves the equivalent spring so the bounce
+  can be watched.
+- Every card loops, with Replay, 1x / 0.5x / 0.25x and a reduced-motion toggle that does what the
+  row's `reduced` column says.
+- Haptics, sound and cost tier C cannot be drawn, so they are side notes on the card.
+- The frame is drawn with the project's own colours, type scale and radii, and the script refuses a
+  spec without them.
+
+`assets/example-preview.html` is a worked example: six rows on one tasks screen, in medium.
+
 ## Tests
 
 ```bash
 cd flutter-motion-design && python3 -m unittest discover -s tests -v
 ```
 
-Catalogue integrity, inventory fixtures, plan stability, and a check that no file outside `policy.md` and the catalogue restates a timing number.
+Catalogue integrity, inventory fixtures, plan stability, a check that no file outside `policy.md`
+and the catalogue restates a timing number, and the preview: the solvers against Flutter's maths,
+self-containment, every proposal with its numbers, and the committed demo matching what the script
+writes.
 
 ## Notes
 
