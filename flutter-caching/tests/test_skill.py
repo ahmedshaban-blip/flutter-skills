@@ -98,6 +98,22 @@ class HouseRulesTest(unittest.TestCase):
         for key in ("display_name", "short_description", "default_prompt"):
             self.assertIn(key + ":", manifest)
 
+class GateTest(unittest.TestCase):
+    def test_gate_is_in_skill_and_routes_to_strategies(self):
+        skill = read(SKILL)
+        self.assertIn("Should this screen be cached at all", skill)
+        self.assertIn("references/strategies.md", skill)
+
+    def test_the_three_verdicts_are_named(self):
+        skill = read(SKILL).lower()
+        for verdict in ("cache it", "cache for speed only", "do not cache"):
+            self.assertIn(verdict, skill)
+
+    def test_strategies_carries_the_reasoning(self):
+        body = read(REFERENCE_DIR / "strategies.md")
+        self.assertIn("Should this screen be cached at all", body)
+        self.assertIn("Outright no", body)
+
 
 if __name__ == "__main__":
     unittest.main()
