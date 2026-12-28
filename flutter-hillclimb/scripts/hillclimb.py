@@ -2150,7 +2150,7 @@ def cmd_reload(args):
 
 def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                         use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=None,
-                        current_locale=None):
+                        current_locale=None, src=None, hold_check=True, allow_transient=False):
     states = list(states or [])
     need_size = (scroll_mode == "auto") or (scroll_steps > 0) or resume or bool(states)
     w, h = _adb_size(target) if need_size else (1080, 2400)
@@ -2233,6 +2233,10 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
                 taken.append((path, theme, "default", target))
                 last_image = os.path.relpath(path, out_dir)
                 print(f"captured {path}")
+                if hold_check:
+                    sys.stdout.flush()
+                    _transient_gate(root, target, prev_bytes, src=src, allow_transient=allow_transient,
+                                    shot_path=path)
                 swipes_done = swipes_to_unwind = 0
 
             reached_end, last_step = False, start_step
@@ -2325,6 +2329,10 @@ def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, sc
             taken.append((path, theme, "default", target))
             last_image = os.path.relpath(path, out_dir)
             print(f"captured {path}")
+            if hold_check:
+                sys.stdout.flush()
+                _transient_gate(root, target, first_bytes, src=src, allow_transient=allow_transient,
+                                shot_path=path)
             swipes_done = swipes_to_unwind = total_content_px = 0
             header_h, footer_y = locked_bounds if locked_bounds else (None, None)
             pending_strips, stitched_strips = [], []
@@ -2550,6 +2558,9 @@ def cmd_shots(args):
     out_dir = os.path.join(root, "shots", label)
     os.makedirs(out_dir, exist_ok=True)
 
+    src = getattr(args, "src", None)
+    hold_check = not getattr(args, "no_hold_check", False)
+    allow_transient = bool(getattr(args, "allow_transient", False))
     scroll_mode, scroll_steps = _parse_scroll_arg(getattr(args, "scroll", "auto"))
     resume = bool(getattr(args, "resume", False))
     want_stitch = bool(getattr(args, "stitch", False))
@@ -2597,7 +2608,7 @@ def cmd_shots(args):
                     _capture_for_device(
                         root, label, dev, loc_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                         use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=states,
-                        current_locale=loc,
+                        current_locale=loc, src=src, hold_check=hold_check, allow_transient=allow_transient,
                     )
                 else:
                     print(
@@ -2621,6 +2632,7 @@ def cmd_shots(args):
             _capture_for_device(
                 root, label, dev, base_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                 use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=states,
+                src=src, hold_check=hold_check, allow_transient=allow_transient,
             )
 
     # 0-token fake-dark-mode detection: if app ignores system uimode, drop duplicate dark captures
@@ -3339,6 +3351,9 @@ def cmd_start(args):
             scroll=args.scroll, resume=args.resume, stitch=args.stitch, themes=args.themes,
             locales=getattr(args, "locales", None),
             keep_duplicate_dark=bool(getattr(args, "keep_duplicate_dark", False)),
+            src=getattr(args, "src", None),
+            no_hold_check=bool(getattr(args, "no_hold_check", False)),
+            allow_transient=bool(getattr(args, "allow_transient", False)),
         ))
     print()
 
@@ -3504,8 +3519,515 @@ PREFLIGHT_RULES = [
 ]
 
 
+# Transient screens: a timer/animation/callback that navigates the app away on its own. The timer and the
+# navigation routinely live in different files (a Cubit arms the timer, the widget navigates on the emitted
+# state), so detection indexes the whole repo and connects the two by the names they call. All local.
+
+TRANSIENT_TIMER_PATTERNS = [
+    ("await Future.delayed", re.compile(r"\bawait\s+Future\.delayed\s*\(")),
+    ("Future.delayed", re.compile(r"\bFuture\.delayed\s*\(")),
+    ("Timer.periodic", re.compile(r"\bTimer\.periodic\s*\(")),
+    ("Timer", re.compile(r"(?<![\w.])Timer\s*\(")),
+    ("addPostFrameCallback", re.compile(r"\baddPostFrameCallback\s*\(")),
+    (".then", re.compile(r"\.then\s*\(")),
+    ("AnimationStatus.completed", re.compile(r"\bAnimationStatus\.completed\b")),
+]
+
+TRANSIENT_NAV_PATTERNS = [
+    ("pushReplacement", re.compile(r"\bpushReplacement(?:Named)?\b")),
+    ("pushAndRemoveUntil", re.compile(r"\bpushAndRemoveUntil\b")),
+    ("pushNamedAndRemoveUntil", re.compile(r"\bpushNamedAndRemoveUntil\b")),
+    ("goNamed", re.compile(r"\bgoNamed\s*\(")),
+    ("context.go", re.compile(r"\bcontext\.go\s*\(")),
+    ("shouldNavigate", re.compile(r"\bshouldNavigate\b")),
+]
+
+# Kept for anything that imports the old names.
 TRANSIENT_TIMER_RE = re.compile(r"\b(Future\.delayed|Timer(?:\.periodic)?)\s*\(")
 TRANSIENT_NAV_RE = re.compile(r"\b(pushReplacement|pushAndRemoveUntil|goNamed|shouldNavigate|context\.go)\b")
+
+DART_DEF_RE = re.compile(
+    r"^(?:@[\w.]+(?:\([^)]*\))?\s*)*"
+    r"(?:static\s+|abstract\s+|external\s+|const\s+|final\s+|late\s+)*"
+    r"(?:[\w<>,\[\]\?\. ]+\s+)?"
+    r"([A-Za-z_]\w*)\s*(?:<[^<>]*>)?\s*\([^;{}]*\)\s*(?:async\*?|sync\*?)?\s*(?:\{|=>)"
+)
+DART_CLASS_RE = re.compile(
+    r"^\s*(?:abstract\s+|sealed\s+|final\s+|base\s+|interface\s+|augment\s+)*"
+    r"(?:class|mixin|enum|typedef|extension)\s+([A-Za-z_]\w*)", re.M
+)
+DART_KEYWORDS = {
+    "if", "for", "while", "switch", "catch", "return", "else", "try", "assert", "do", "new", "const",
+    "super", "this", "await", "throw", "case", "in", "is", "as", "on", "with", "extends", "implements",
+    "mixin", "class", "enum", "typedef", "get", "set", "operator", "factory", "required", "final", "var",
+    "void", "async", "yield", "when", "break", "continue", "rethrow", "defer",
+}
+
+
+def _dart_defs(text):
+    """Best-effort `[(name, start_line, end_line)]` for the methods/functions/constructors in one Dart file."""
+    lines = text.splitlines()
+    defs = []
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not s or s.startswith(("//", "/*", "*", "}")):
+            continue
+        m = DART_DEF_RE.match(s)
+        if not m:
+            continue
+        name = m.group(1)
+        if name in DART_KEYWORDS:
+            continue
+        defs.append([name, i + 1, len(lines)])
+    for idx in range(len(defs) - 1):
+        defs[idx][2] = max(defs[idx][1], defs[idx + 1][1] - 1)
+    return [tuple(d) for d in defs]
+
+
+def _dart_symbols(text):
+    """Class / mixin / enum / typedef names a Dart file defines (the symbols a Cubit and its widget share)."""
+    return set(DART_CLASS_RE.findall(text))
+
+
+class _TransientIndex:
+    """Every Dart file in the scan, with its timer sites, navigation sites, definitions and symbols."""
+
+    def __init__(self, paths):
+        self.files = {}
+        for p in paths:
+            try:
+                with open(p, encoding="utf-8", errors="ignore") as fh:
+                    self.files[p] = fh.read()
+            except OSError:
+                continue
+        self.defs = {p: _dart_defs(t) for p, t in self.files.items()}
+        self.symbols = {p: _dart_symbols(t) for p, t in self.files.items()}
+        self.defs_by_name = {}
+        for p, ds in self.defs.items():
+            for name, start, end in ds:
+                self.defs_by_name.setdefault(name, []).append((p, start, end))
+        self.timers = []
+        self.navs = []
+        for p, text in self.files.items():
+            real = []
+            for i, line in enumerate(text.splitlines(), 1):
+                s = line.strip()
+                if not s or s.startswith("//"):
+                    continue
+                for kind, rx in TRANSIENT_TIMER_PATTERNS:
+                    if rx.search(line):
+                        real.append((p, i, kind))
+                        break
+                for kind, rx in TRANSIENT_NAV_PATTERNS:
+                    if rx.search(line):
+                        self.navs.append((p, i, kind))
+                        break
+            self.timers.extend(real)
+            if not real and "splash" in os.path.basename(p).lower():
+                # A splash screen that navigates without any timer in sight is still timed (splash plugin, route).
+                self.timers.append((p, 1, "splash screen"))
+        self.guarded = {p for p, t in self.files.items() if "HILLCLIMB_HOLD" in t}
+        self.navs_by_file = {}
+        for p, line, kind in self.navs:
+            self.navs_by_file.setdefault(p, []).append((line, kind))
+        self.timers_by_file = {}
+        for p, line, kind in self.timers:
+            self.timers_by_file.setdefault(p, []).append((line, kind))
+
+    def enclosing_def(self, path, line):
+        """The outermost definition whose body contains `line`, or None."""
+        best = None
+        for name, start, end in self.defs.get(path, []):
+            if start <= line <= end and (best is None or start < best[1]):
+                best = (name, start, end)
+        return best
+
+    def names_near(self, path, line, stop_after=20):
+        """Names defined elsewhere in the repo that this site's code calls or hands around (tear-offs included)."""
+        lines = (self.files.get(path) or "").splitlines()
+        enc = self.enclosing_def(path, line)
+        start = enc[1] if enc else line
+        stop = min(len(lines), max(line, start) + stop_after)
+        found = set()
+        for raw in lines[start - 1:stop]:
+            s = raw.strip()
+            if not s or s.startswith("//"):
+                continue
+            for name in re.findall(r"[A-Za-z_]\w*", s):
+                if name in self.defs_by_name:
+                    found.add(name)
+        if enc:
+            found.discard(enc[0])
+        return found
+
+
+def _same_feature(a, b):
+    """True when two files sit in the same feature folder (same dir, or one dir nests the other)."""
+    da = os.path.dirname(os.path.abspath(a)).split(os.sep)
+    db = os.path.dirname(os.path.abspath(b)).split(os.sep)
+    if da == db:
+        return True
+    shorter, longer = (da, db) if len(da) <= len(db) else (db, da)
+    if len(shorter) < 2:
+        return False
+    return longer[:len(shorter)] == shorter
+
+
+def _transient_findings(index):
+    """Timer sites connected to navigation sites: same file, one call hop either way, or a shared symbol.
+
+    One finding per navigation site, carrying the timer's file:line, the navigation's file:line and the link
+    between them. Files carrying the HILLCLIMB_HOLD guard are treated as already held.
+    """
+    raw = []
+
+    def add(priority, timer, nav, link):
+        raw.append((priority, timer, nav, link))
+
+    for path, timers in index.timers_by_file.items():
+        if path in index.guarded:
+            continue
+        navs = index.navs_by_file.get(path)
+        if navs:
+            timer = timers[0]
+            priority = 3 if timer[1] == "splash screen" else 0
+            add(priority, (path, timer[0], timer[1]), (path, navs[0][0], navs[0][1]), "same file")
+
+    # One call hop: the timer's file calls a method whose body navigates somewhere else.
+    for path, line, kind in index.timers:
+        if path in index.guarded:
+            continue
+        for name in sorted(index.names_near(path, line)):
+            for def_path, def_start, def_end in index.defs_by_name.get(name, []):
+                if def_path == path or def_path in index.guarded:
+                    continue
+                navs = [(l, k) for (l, k) in index.navs_by_file.get(def_path, []) if def_start <= l <= def_end]
+                if navs:
+                    add(1, (path, line, kind), (def_path, navs[0][0], navs[0][1]),
+                        f"{os.path.basename(path)}:{line} calls {name}() defined at "
+                        f"{os.path.basename(def_path)}:{def_start}")
+
+    # One call hop, the other direction: the navigating code calls a method that arms a timer elsewhere.
+    for nav_path, nav_line, nav_kind in index.navs:
+        if nav_path in index.guarded:
+            continue
+        for name in sorted(index.names_near(nav_path, nav_line)):
+            for def_path, def_start, def_end in index.defs_by_name.get(name, []):
+                if def_path == nav_path or def_path in index.guarded:
+                    continue
+                timers = [(l, k) for (l, k) in index.timers_by_file.get(def_path, []) if def_start <= l <= def_end]
+                if timers:
+                    add(1, (def_path, timers[0][0], timers[0][1]), (nav_path, nav_line, nav_kind),
+                        f"{os.path.basename(nav_path)}:{nav_line} navigates; that method calls {name}() defined at "
+                        f"{os.path.basename(def_path)}:{def_start}, which arms the timer")
+
+    # Shared symbol (Cubit / state class) inside one feature folder: the timer emits, the widget navigates.
+    for path, line, kind in index.timers:
+        if path in index.guarded:
+            continue
+        symbols = set(index.symbols.get(path, set()))
+        symbols |= {n for (n, _s, _e) in index.defs.get(path, []) if n[:1].isupper()}
+        if not symbols:
+            continue
+        for nav_path, navs in index.navs_by_file.items():
+            if nav_path == path or nav_path in index.guarded or not _same_feature(path, nav_path):
+                continue
+            nav_text = index.files.get(nav_path) or ""
+            shared = sorted(s for s in symbols if re.search(r"\b" + re.escape(s) + r"\b", nav_text))
+            if shared:
+                add(2, (path, line, kind), (nav_path, navs[0][0], navs[0][1]),
+                    f"{os.path.basename(path)}:{line} arms the timer; {os.path.basename(nav_path)}:"
+                    f"{navs[0][0]} navigates and shares {shared[0]}")
+
+    findings = []
+    seen_nav = set()
+    for priority, timer, nav, link in sorted(raw, key=lambda r: r[0]):
+        if (nav[0], nav[1]) in seen_nav:
+            continue
+        seen_nav.add((nav[0], nav[1]))
+        findings.append({"timer": timer, "nav": nav, "link": link})
+    return findings
+
+
+def _transient_issue_text(finding):
+    tp, tl, tk = finding["timer"]
+    np, nl, nk = finding["nav"]
+    return "\n".join([
+        f"timer:    {tk} at {tp}:{tl}",
+        f"navigate: {nk} at {np}:{nl}",
+        f"link:     {finding['link']}",
+        "Auto-navigating/timed screen detected; guard navigation with "
+        "`if (const bool.fromEnvironment('HILLCLIMB_HOLD')) return;` and run with "
+        "`--dart-define=HILLCLIMB_HOLD=true` during capture.",
+    ])
+
+
+# ---------- transient screen: runtime confirmation & hold (0 tokens) ----------
+
+TRANSIENT_SECOND_FRAME_DELAY = 1.5
+
+
+def _identity_texts(xml_text):
+    """The labels a screen shows, from a uiautomator dump. None when there is no usable dump."""
+    if not xml_text:
+        return None
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return None
+    labels = set()
+    for node in root.iter("node"):
+        for key in ("text", "content-desc"):
+            value = (node.attrib.get(key) or "").strip()
+            if value:
+                labels.add(value)
+    return labels
+
+
+def _hierarchy_signature(xml_text):
+    """A cheap structural fingerprint of one uiautomator dump: node classes and their bounds. None if unusable."""
+    if not xml_text:
+        return None
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return None
+    nodes = []
+    for node in root.iter("node"):
+        nodes.append((node.attrib.get("class", ""), node.attrib.get("bounds", "")))
+    return tuple(nodes) or None
+
+
+def _frame_change_ratio(first, second):
+    """Fraction of the content area that differs between two PNG frames, status bar masked. None without Pillow."""
+    if not _has_pillow():
+        return None
+    try:
+        from PIL import Image, ImageChops
+        a = Image.open(io.BytesIO(first)).convert("L")
+        b = Image.open(io.BytesIO(second)).convert("L")
+        if a.size != b.size:
+            return 1.0
+        w, h = a.size
+        top, bottom = int(h * 0.10), int(h * 0.88)
+        a, b = a.crop((0, top, w, bottom)), b.crop((0, top, w, bottom))
+        diff = ImageChops.difference(a, b).point(lambda p: 255 if p > 14 else 0)
+        changed = diff.histogram()[255]
+        total = diff.size[0] * diff.size[1]
+        return (changed / float(total)) if total else 0.0
+    except Exception:
+        return None
+
+
+def _runtime_transient_check(target, base_bytes, delay=None, dump_ui=None):
+    """Second frame `delay` seconds after the settled baseline: did the screen become a different screen?
+
+    Local only - two screencaps, a masked hash compare, a uiautomator dump. No model calls.
+    Returns (verdict, info) with verdict "stable", "same-screen-change" or "different-screen".
+    """
+    delay = TRANSIENT_SECOND_FRAME_DELAY if delay is None else delay
+    dump_ui = dump_ui or _try_adb_dump_ui_xml
+    base_fp = _content_fingerprint(base_bytes)
+    base_xml, _base_err = dump_ui(target)
+    if delay:
+        time.sleep(delay)
+    later = _adb_screencap(target)
+    later_fp = _content_fingerprint(later)
+    info = {"base_fingerprint": base_fp, "later_fingerprint": later_fp, "delay_s": delay}
+    if later_fp == base_fp:
+        info["reason"] = "identical after the delay"
+        return "stable", info
+    later_xml, _later_err = dump_ui(target)
+    base_sig, later_sig = _hierarchy_signature(base_xml), _hierarchy_signature(later_xml)
+    if base_sig is not None and base_sig == later_sig:
+        info["reason"] = "the same widget tree, only pixels moved"
+        return "same-screen-change", info
+    base_texts, later_texts = _identity_texts(base_xml), _identity_texts(later_xml)
+    ratio = _frame_change_ratio(base_bytes, later)
+    info["change_ratio"] = ratio
+    if base_texts and later_texts:
+        overlap = len(base_texts & later_texts) / float(max(len(base_texts), len(later_texts)))
+        info["text_overlap"] = overlap
+        if overlap < 0.5:
+            info["reason"] = f"only {overlap:.0%} of the on-screen labels survived"
+            return "different-screen", info
+        info["reason"] = f"{overlap:.0%} of the labels are still on screen"
+        return "same-screen-change", info
+    if base_texts is not None and not base_texts and later_texts and len(later_texts) >= 2:
+        info["reason"] = "an unlabelled frame became a labelled screen"
+        return "different-screen", info
+    if base_texts is None:
+        info["reason"] = "no baseline hierarchy (a running animation blocks uiautomator)"
+        return "same-screen-change", info
+    if ratio is not None and ratio >= 0.75:
+        info["reason"] = f"{ratio:.0%} of the frame changed and no labels survived"
+        return "different-screen", info
+    info["reason"] = "the frame changed inside the same screen"
+    return "same-screen-change", info
+
+
+def _guard_insert_point(lines, line_no):
+    """The line number a `return;` guard can safely go in front of, or None when it is not a plain statement."""
+    if not (1 <= line_no <= len(lines)):
+        return None
+    statement = lines[line_no - 1].strip()
+    if not statement.endswith(";") or statement.startswith((")", "}", "=>", ",", "?", ":")):
+        return None
+    previous = ""
+    for i in range(line_no - 2, -1, -1):
+        if lines[i].strip():
+            previous = lines[i].strip()
+            break
+    if previous and not previous.endswith((";", "{", "}", ":")) and not previous.startswith("//"):
+        return None
+    return line_no
+
+
+def _hold_path(root):
+    return os.path.join(root, "transient_hold.json")
+
+
+def _apply_transient_guard(root, finding):
+    """Insert `if (kDebugMode) return;` in front of the timed navigation and record it for the cleanup."""
+    nav_path, nav_line = finding["nav"][0], finding["nav"][1]
+    timer_path, timer_line = finding["timer"][0], finding["timer"][1]
+    for path, line in ((nav_path, nav_line), (timer_path, timer_line)):
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                lines = fh.read().splitlines(keepends=True)
+        except OSError:
+            continue
+        if "HILLCLIMB_HOLD" in "".join(lines):
+            continue
+        at = _guard_insert_point(lines, line)
+        if at is None:
+            continue
+        indent = re.match(r"[ \t]*", lines[at - 1]).group(0)
+        guard = f"{indent}if (kDebugMode) return; // hillclimb: temporary hold - remove after climb\n"
+        lines.insert(at - 1, guard)
+        import_added = False
+        text = "".join(lines)
+        if not re.search(r"import\s+'package:flutter/(foundation|material|widgets|cupertino)\.dart'", text):
+            imports = [i for i, l in enumerate(lines) if l.strip().startswith("import ")]
+            lines.insert((imports[-1] + 1) if imports else 0, "import 'package:flutter/foundation.dart';\n")
+            import_added = True
+            text = "".join(lines)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        record = {
+            "file": os.path.abspath(path), "line": at, "guard_line": guard, "import_added": import_added,
+            "timer": [timer_path, timer_line], "timer_kind": finding["timer"][2],
+            "nav": [nav_path, nav_line], "link": finding["link"],
+            "when": now(), "reverted": False,
+        }
+        holds = load(_hold_path(root), [])
+        holds = holds if isinstance(holds, list) else []
+        holds = [h for h in holds if h.get("reverted") or h.get("file") != record["file"]]
+        holds.append(record)
+        dump(_hold_path(root), holds)
+        return record
+    die("transient screen: no safe place for an `if (kDebugMode) return;` guard.\n"
+        f"  timer    {timer_path}:{timer_line}\n  navigate {nav_path}:{nav_line}\n  link     {finding['link']}\n"
+        "  (if a HILLCLIMB_HOLD guard is already there, run `hc reload` then `hc reload --restart`.)\n"
+        "  add the guard by hand around the timed callback, or pass --allow-transient to keep this capture.")
+
+
+def _drop_shot(path):
+    """Remove a capture that would show the destination screen instead of the screen under review."""
+    if not path:
+        return
+    try:
+        os.remove(path)
+        print(f"dropped {path}", file=sys.stderr)
+    except OSError:
+        pass
+
+
+def _transient_gate(root, target, base_bytes, src=None, allow_transient=False, shot_path=None):
+    """Confirm the baseline after the fact: a screen that walks away on its own gets held, never captured wrong."""
+    verdict, info = _runtime_transient_check(target, base_bytes)
+    if verdict == "stable":
+        return
+    if verdict == "same-screen-change":
+        print(f"frame moved after {info['delay_s']}s but the screen stayed put ({info['reason']})")
+        return
+    print(f"TRANSIENT_SCREEN: a different screen appeared {info['delay_s']}s after the baseline "
+          f"({info['reason']})", file=sys.stderr)
+    if allow_transient:
+        print("capturing anyway (--allow-transient)", file=sys.stderr)
+        return
+    if not src:
+        _drop_shot(shot_path)
+        die("transient screen: the app navigated on its own, so this capture would be the destination screen, "
+            "not the screen under review.\n"
+            "  re-run with `--src lib` (or the screen's own folder) so the timed callback is located and held, "
+            "or pass --allow-transient to keep this capture.")
+    index = _TransientIndex(_dart_files(src))
+    findings = _transient_findings(index)
+    if not findings:
+        _drop_shot(shot_path)
+        if index.guarded:
+            die("transient screen: the HILLCLIMB_HOLD guard is already in the source, so the running app is still "
+                "on the old kernel.\n  run `hc reload` then `hc reload --restart`, then capture again.")
+        die(f"transient screen: no timer/navigation pair found under {src}, so the auto-navigation cannot be "
+            "identified and held.\n  widen --src, or pass --allow-transient to keep this capture.")
+    if len(findings) > 1:
+        _drop_shot(shot_path)
+        lines = "\n".join(
+            f"  - timer {f['timer'][0]}:{f['timer'][1]} -> navigate {f['nav'][0]}:{f['nav'][1]} ({f['link']})"
+            for f in findings)
+        die("transient screen: several timed navigations match, so none was guarded:\n" + lines +
+            "\n  narrow --src to the screen's own folder, or pass --allow-transient.")
+    record = _apply_transient_guard(root, findings[0])
+    _drop_shot(shot_path)
+    die(f"transient screen held: guard inserted at {record['file']}:{record['line']}\n"
+        f"  timer    {record['timer_kind']} at {record['timer'][0]}:{record['timer'][1]}\n"
+        f"  navigate {record['nav'][0]}:{record['nav'][1]}\n"
+        f"  link     {record['link']}\n"
+        "  next: run `hc reload` then `hc reload --restart`, then capture again.\n"
+        f"  cleanup: `hc hold {root} --revert` once the climb is done.")
+
+
+def cmd_hold(args):
+    root = args.run_dir
+    holds = load(_hold_path(root), [])
+    holds = holds if isinstance(holds, list) else []
+    pending = [h for h in holds if not h.get("reverted")]
+    if getattr(args, "revert", False):
+        if not pending:
+            print("hold: nothing to revert")
+            return
+        for h in pending:
+            path = h["file"]
+            if not os.path.exists(path):
+                print(f"hold: {path} is gone; dropping the record", file=sys.stderr)
+                h["reverted"] = True
+                continue
+            with open(path, encoding="utf-8", errors="ignore") as fh:
+                lines = fh.read().splitlines(keepends=True)
+            guard = h["guard_line"]
+            kept = [l for l in lines if l.rstrip("\n") != guard.rstrip("\n")]
+            if h.get("import_added"):
+                kept = [l for l in kept if l.strip() != "import 'package:flutter/foundation.dart';"]
+            removed = len(kept) != len(lines)
+            if removed:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write("".join(kept))
+            h["reverted"] = True
+            h["reverted_at"] = now()
+            print(f"reverted {path}" + ("" if removed else " (the guard line was not found)"))
+        dump(_hold_path(root), holds)
+        print("now run `hc reload` once so timed navigation works normally again.")
+        return
+    if not pending:
+        print("hold: no pending transient holds")
+        return
+    for h in pending:
+        print(f"pending hold: {h['file']}:{h['line']}  ({h['when']})")
+        print(f"  guard:    {h['guard_line'].strip()}")
+        print(f"  timer:    {h['timer'][0]}:{h['timer'][1]}")
+        print(f"  navigate: {h['nav'][0]}:{h['nav'][1]}  ({h['link']})")
+    print(f"revert with `hc hold {root} --revert` once the climb is done (mandatory cleanup).")
 
 
 def cmd_preflight(args):
@@ -3542,14 +4064,6 @@ def cmd_preflight(args):
             issues.append((path, 1, "missing-safearea", "Scaffold found without SafeArea; verify status/gesture bar insets."))
         if "MaterialApp(" in text and "debugShowCheckedModeBanner: false" not in text:
             issues.append((path, 1, "debug-banner", "MaterialApp without `debugShowCheckedModeBanner: false`; banner leaks into shots."))
-        is_splash_or_timed = bool(TRANSIENT_TIMER_RE.search(text)) or ("splash" in os.path.basename(path).lower())
-        if is_splash_or_timed and TRANSIENT_NAV_RE.search(text) and "HILLCLIMB_HOLD" not in text:
-            issues.append((
-                path, 1, "transient-screen",
-                "Auto-navigating/timed screen detected; guard navigation with "
-                "`if (const bool.fromEnvironment('HILLCLIMB_HOLD')) return;` and run with "
-                "`--dart-define=HILLCLIMB_HOLD=true` during capture.",
-            ))
         for idx, line in enumerate(lines, 1):
             stripped = line.strip()
             if stripped.startswith("//"):
@@ -3557,6 +4071,10 @@ def cmd_preflight(args):
             for code, rx, msg in PREFLIGHT_RULES:
                 if rx.search(line):
                     issues.append((path, idx, code, msg))
+
+    for finding in _transient_findings(_TransientIndex(dart_files)):
+        nav_path, nav_line, _nav_kind = finding["nav"]
+        issues.append((nav_path, nav_line, "transient-screen", _transient_issue_text(finding)))
 
     if dark_theme_app_files and not has_theme_hook:
         issues.append((
@@ -3578,7 +4096,8 @@ def cmd_preflight(args):
     print(f"preflight: {len(issues)} warning(s) across {len(dart_files)} file(s):\n")
     for path, lineno, code, msg in issues:
         print(f"  [{code:<16}] {path}:{lineno}")
-        print(f"                     {msg}")
+        for detail in msg.splitlines():
+            print(f"                     {detail}")
     if args.strict:
         sys.exit(1)
 
@@ -4118,6 +4637,10 @@ def cmd_status(args):
         elif c:
             parts.append(f"compare pending ({c.get('reason')})")
         print(f"  {label:<6} {' | '.join(parts) or 'no verdict yet'}")
+    holds = load(_hold_path(root), [])
+    pending = [h for h in holds if not h.get("reverted")] if isinstance(holds, list) else []
+    if pending:
+        print(f"  cleanup: {len(pending)} transient hold(s) still in the source - `hc hold {root} --revert`")
 
 
 def cmd_locate(args):
@@ -4190,6 +4713,12 @@ def main():
     s.add_argument("--stitch", action="store_true")
     s.add_argument("--keep-duplicate-dark", action="store_true",
                    help="keep dark capture even when identical to light (app ignores system uimode)")
+    s.add_argument("--src", help="Dart source path (lib, or the screen's own folder) so a screen that "
+                                 "navigates on its own can be located and held before the capture")
+    s.add_argument("--no-hold-check", action="store_true",
+                   help="skip the second frame taken after the baseline (turns the transient check off)")
+    s.add_argument("--allow-transient", action="store_true",
+                   help="capture even when the screen navigates away on its own")
     g = s.add_mutually_exclusive_group(); g.add_argument("--both", action="store_true")
     g.add_argument("--emu", action="store_true"); g.add_argument("--device", action="store_true")
     s.set_defaults(fn=cmd_shots)
@@ -4228,6 +4757,12 @@ def main():
     s.add_argument("--no-clip", action="store_true", help="do not copy prompt to clipboard")
     s.add_argument("--keep-duplicate-dark", action="store_true",
                    help="keep dark capture even when identical to light (app ignores system uimode)")
+    s.add_argument("--src", help="Dart source path (lib, or the screen's own folder) so a screen that "
+                                 "navigates on its own can be located and held before the capture")
+    s.add_argument("--no-hold-check", action="store_true",
+                   help="skip the second frame taken after the baseline (turns the transient check off)")
+    s.add_argument("--allow-transient", action="store_true",
+                   help="capture even when the screen navigates away on its own")
     s.add_argument("--lint-path", help="path the free design lint scans (default: lib)")
     s.add_argument("--strict", action="store_true", help="abort before capture while lint finds a suspect")
     s.add_argument("--api", choices=["gemini", "openai", "openrouter"], help="optional automated vision API call")
@@ -4289,6 +4824,11 @@ def main():
     s = sub.add_parser("preflight"); s.add_argument("target", help="Dart file or directory to inspect")
     s.add_argument("--strict", action="store_true", help="exit 1 if any warning is found")
     s.set_defaults(fn=cmd_preflight)
+
+    s = sub.add_parser("hold"); s.add_argument("run_dir")
+    s.add_argument("--revert", action="store_true",
+                   help="remove the transient-screen guards this run inserted (mandatory cleanup)")
+    s.set_defaults(fn=cmd_hold)
 
     s = sub.add_parser("lint"); s.add_argument("run_dir")
     s.add_argument("--path", help="dart file or directory to scan (default: lib)")
