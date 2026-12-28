@@ -26,7 +26,7 @@ permissions:
 
 env:
   BUILD_LOG: ${{ github.workspace }}/build.log
-  APP_DIR: ${{ github.workspace }}/.build/app
+  APP_DIR: ${{ runner.temp }}/app
 
 jobs:
   tokens:
@@ -92,12 +92,19 @@ jobs:
         working-directory: ${{ env.APP_DIR }}
         run: |
           set -o pipefail
-          flutter build apk --release 2>&1 | tee -a "$BUILD_LOG" || {
-            echo "::error::flutter build apk failed"
-            grep -iE 'error|exception|failed|what went wrong|caused by' "$BUILD_LOG" | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
-            tail -n 25 "$BUILD_LOG" | while IFS= read -r line; do echo "::error::$line"; done
-            exit 1
-          }
+          # The Flutter tool's file watcher has thrown "Already watching path"
+          # on this runner before; it is transient, so one clean retry.
+          for attempt in 1 2; do
+            echo "== flutter build apk, attempt $attempt" | tee -a "$BUILD_LOG"
+            if flutter build apk --release 2>&1 | tee -a "$BUILD_LOG"; then
+              exit 0
+            fi
+            rm -rf build/app/outputs/flutter-apk
+            sleep 5
+          done
+          echo "::error::flutter build apk failed"
+          grep -iE 'error|exception|failed|what went wrong|caused by' "$BUILD_LOG" | tail -n 25 | while IFS= read -r line; do echo "::error::$line"; done
+          exit 1
 
       - name: what he is installing
         run: |
@@ -111,7 +118,10 @@ jobs:
           abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ')"
 
           build_tools="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
-          signer="$("$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -m1 'certificate DN' || echo 'signer not readable')"
+          signer="signer not readable"
+          if [ -n "$build_tools" ] && [ -x "$build_tools/apksigner" ]; then
+            signer="$("$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -m1 'certificate DN' || echo 'signer not readable')"
+          fi
 
           for line in "size: $size" "sha256: $sha" "$sdk" "abis: $abis" "$signer"; do
             echo "$line" | tee -a "$BUILD_LOG"
