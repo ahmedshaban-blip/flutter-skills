@@ -33,7 +33,7 @@ class CatalogueTest(unittest.TestCase):
             self.assertIn(key, self.catalogue["list.stagger"])
 
     def test_a_row_supplies_its_duration_for_the_mode(self):
-        for mode, expected in (("calm", 250), ("medium", 600), ("bold", 950)):
+        for mode, expected in (("calm", 250), ("medium", 600), ("bold", 1200)):
             raw = minimal()
             raw["screen"]["mode"] = mode
             raw["proposals"][0]["row"] = "overlay.dialog"
