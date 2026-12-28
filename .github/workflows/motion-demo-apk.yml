@@ -104,10 +104,19 @@ jobs:
           set -euo pipefail
           apk="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
           cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
-          ls -l "$RUNNER_TEMP/motion-demo.apk"
-          echo "size: $(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)" | tee -a "$BUILD_LOG"
-          echo "minSdk: $(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$APP_DIR/android/app/build.gradle.kts" | head -1)" | tee -a "$BUILD_LOG"
-          echo "sha256: $(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)" | tee -a "$BUILD_LOG"
+
+          size="$(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
+          sha="$(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)"
+          sdk="$(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$APP_DIR/android/app/build.gradle.kts" | head -1)"
+          abis="$(unzip -l "$RUNNER_TEMP/motion-demo.apk" | grep -oE 'lib/[^/]+' | sort -u | tr '\n' ' ')"
+
+          build_tools="$(ls -d "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/* 2>/dev/null | sort -V | tail -1)"
+          signer="$("$build_tools/apksigner" verify --print-certs "$RUNNER_TEMP/motion-demo.apk" 2>/dev/null | grep -m1 'certificate DN' || echo 'signer not readable')"
+
+          for line in "size: $size" "sha256: $sha" "$sdk" "abis: $abis" "$signer"; do
+            echo "$line" | tee -a "$BUILD_LOG"
+            echo "::notice::$line"
+          done
 
       - name: attach it to the release
         uses: softprops/action-gh-release@v2
