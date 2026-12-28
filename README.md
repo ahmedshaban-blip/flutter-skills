@@ -23,6 +23,7 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/uispec-ci.yml` - runs the `flutter-ui-screenshot` measuring pipeline: spec format, diff tolerance, pixel measurer
 - `.github/workflows/flutter-caching-ci.yml` - checks the `flutter-caching` skill's frontmatter, links, reference routing and file sizes on Python 3.9-3.12
 - `.github/workflows/mobile-design-ci.yml` - runs the `flutter-mobile-design` suite on Python 3.9-3.12, proves the generated motion preview asks for nothing from the network, and fails if the committed demo page is out of date with its spec
+- `.github/workflows/flutter-page-doctor-ci.yml` - checks the `flutter-page-doctor` skill's frontmatter, links, routing costs, house rules, and the rules the skill exists for, on Python 3.9-3.12
 
 ## Where these skills came from
 
@@ -31,6 +32,8 @@ Copied unchanged from `ahmedshaban-blip/Flutter-Skills-Workflow`, branch `skills
 A group of skills in this repo came from a staging folder in the source tree called `New folder`, and are at the repo root here instead of nested inside it: `clean-arch-flutter`, `flutter-ads-integration`, `flutter-bloc-development`, `flutter-caching`, `flutter-existing-screen-redesign`, `flutter-page-reviewer`, `flutter-planning-spec-writer`, `flutter-screen-performance-reviewer`, `flutter-screenshot-to-code`, `flutter-split-screen-to-widgets`.
 
 That staging folder also holds older drafts of skills that already exist at the top level of the source tree. Those drafts were not copied, because two folders with the same skill name cannot live in one repo and the top-level copy is the one that is installed and maintained: ask-matt, caveman (as cave-man), codebase-design, diagnosing-bugs, domain-modeling, flutter-testing, grill-me, grill-with-docs, grilling, handoff, improve-codebase-architecture, prototype, react-performance-testing (as 'React Performance Testing Skill'), react-seo-enhancer (as 'React SEO Enhancer'), setup-matt-pocock-skills, tdd, teach, triage, web-security-testing (as 'Web Security Testing Skill' and 'web-security-testing-skill').
+
+`flutter-page-doctor` is new in this repo rather than copied: it merges `flutter-page-reviewer` and `optimizing-flutter-performance` into one skill, and both of those stay until they are deleted.
 
 `live-check/` is not a skill: it is the small Flutter app and `run-live.sh` harness that `fp-live-check.yml` drives, carried over because that workflow needs it at this path.
 
@@ -52,6 +55,7 @@ That staging folder also holds older drafts of skills that already exist at the 
 - [`flutter-mobile-design`](#flutter-mobile-design) - Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs, with every motion proposal drawn...
 - [`flutter-motion-design`](#flutter-motion-design) - Design Flutter screens with deliberate motion: a screen inventory, a fixed motion catalogue resolved by a script, three pace modes, and a hard performance and accessibility floor.
 - [`flutter-native-google-signin`](#flutter-native-google-signin) - Implement or migrate Native Google Sign-In (`google_sign_in` v7+) in Flutter apps. Use when integrating Google login wit...
+- [`flutter-page-doctor`](#flutter-page-doctor) - Reviews one Flutter page or widget and then fixes what it finds: asks review only or review plus fix, then measured or static, traces the page to file:line, and reports findings in a fixed order with each one labelled measured or suspected-from-reading, a defined severity and a rubric score. Use when reviewing a Flutter page, widget or screen, or fixing what a review finds.
 - [`flutter-page-reviewer`](#flutter-page-reviewer) - مراجعة شاملة لصفحة Flutter بدءاً من Widget محدد. استخدم هذه السكيل عندما يطلب المستخدم مراجعة صفحة Flutter أو Widget معي...
 - [`flutter-performance`](#flutter-performance) - | Comprehensive Flutter performance optimization covering build optimization, rendering performance, memory management, ...
 - [`flutter-pilot`](#flutter-pilot) - Drive a running Flutter app (debug) from the shell - see the screen, tap, type, swipe, back, keys, batch steps - through...
@@ -214,6 +218,14 @@ Implement or migrate Native Google Sign-In (`google_sign_in` v7+) in Flutter app
 - **Requires:** `google_sign_in` v7+, a Web OAuth 2.0 Client ID from Google Cloud Console (used as `serverClientId`), and Debug/Release/Play App Signing SHA-1 Android OAuth clients matching the app's `applicationId`; Supabase or Firebase Auth as the backend.
 - **Limits:** Never invent OAuth client IDs and never put the Web Client Secret in Flutter code or git. `[16] Account reauth failed.` almost always means a signing SHA-1 is missing from the Android OAuth clients, the Google account is not a test user, or another Google Cloud project holds a conflicting Android client.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
+
+### `flutter-page-doctor`
+
+Reviews one Flutter page or widget and then fixes what it finds. Asks review only or review plus fix, then measured or static, traces the page to file:line, and reports findings in a fixed order (performance, layout and design, architecture, clean code) with each one labelled measured or suspected-from-reading, severity defined, a score built from a stated rubric, and a numbered fix plan when asked. Use when reviewing a Flutter screen, widget or page for performance, layout, architecture or clean code, or when a review's findings should be fixed.
+
+- **Invoke:** picked up from its description when the task matches; it asks its two questions on the first turn. In measured mode it drives `flutter run --profile` and DevTools.
+- **Requires:** a Flutter project to read; a device or emulator only for measured mode, and static mode runs without one.
+- **Standalone:** yes, nothing else in this repo has to be installed for it to work. It is the merged successor of `flutter-page-reviewer` and `optimizing-flutter-performance`, which are still here until they are removed.
 
 ### `flutter-page-reviewer`
 
