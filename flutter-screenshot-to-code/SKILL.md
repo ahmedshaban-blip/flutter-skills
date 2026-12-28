@@ -137,14 +137,16 @@ Rules for extraction:
 
 Use this order:
 
-1. Flutter imports.
-2. Third-party package imports.
+1. Flutter SDK imports (`package:flutter/...`).
+2. Design-library and third-party package imports (`package:material_ui/...`, `package:cupertino_ui/...`, `package:flutter_screenutil/...`).
 3. Project/local imports.
+
+Which design library to import depends on the project's Flutter version - see "Design-library imports" below.
 
 Example:
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'widgets/home_header.dart';
@@ -252,3 +254,20 @@ class HomeScreen extends StatelessWidget {
 - Do not invent architecture beyond the request.
 - Do not add hidden dependencies.
 - Prefer clarity, responsiveness, and reusable widget boundaries over cleverness.
+
+## Design-library imports: read the Flutter version first
+
+`package:flutter/material.dart` and `package:flutter/cupertino.dart` are
+deprecated from Flutter 3.50; from 3.47 the design libraries are standalone
+packages. Before writing an import, read the project's version: the
+`environment:` constraint in `pubspec.yaml`, `flutter --version`, or `.fvmrc`
+when the project has one.
+
+- **3.47 or newer**: `import 'package:material_ui/material_ui.dart';`, and
+  `package:cupertino_ui/cupertino_ui.dart` for Cupertino widgets.
+- **Older than 3.47**: keep `import 'package:flutter/material.dart';`.
+  `material_ui` is not part of the SDK there and its own constraint
+  (`flutter: >=3.47.0`) refuses to resolve, so the code would not compile.
+- **Never migrate a project unless the user asks.** When they ask, the
+  migration is `dart fix --apply --code=migrate_design_widgets`, not a hand
+  edit of the imports.

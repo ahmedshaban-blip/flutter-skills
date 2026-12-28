@@ -88,12 +88,32 @@ file behind `kDebugMode`, not inline in `main.dart`.
 
 ## 4. `material_ui` / `cupertino_ui` apps
 
-Upstream ships two integration packages, `marionette_material` and
-`marionette_cupertino`, which extend `MarionetteConfiguration`. They are **not
-forked here**, so an app that imports `package:material_ui/` or
-`package:cupertino_ui/` sees those widgets as opaque until the same rename is
-applied to them. Everything Flutter's own `package:flutter/material.dart`
-widgets do works without them.
+Flutter 3.50 deprecates `package:flutter/material.dart` and
+`package:flutter/cupertino.dart` in favour of the standalone `material_ui` and
+`cupertino_ui` packages, and they are **separate copies of the widgets, not a
+re-export**: in 3.50 the framework's `material.dart` still declares its own
+`src/material/*`, so an app's `ElevatedButton` is a different type depending on
+which library it imported.
+
+`pilot_flutter` here is a fork of `marionette_flutter` 1.1.0 and matches the
+framework's own widget types (`package:flutter/material.dart`,
+`package:flutter/cupertino.dart`). It is deliberately **not** migrated:
+
+- its `pubspec.yaml` supports Flutter `>=3.27.0`, and `material_ui` requires
+  `>=3.47.0`, so moving the fork would drop every app older than 3.47;
+- matching on `material_ui` types instead would make an app still on the
+  framework imports opaque, which is the common case today.
+
+So an app that has migrated to `package:material_ui/` sees those widgets as
+opaque until an integration that imports `material_ui` exists. Upstream solves
+this with the separate `marionette_material` and `marionette_cupertino`
+packages; they are not forked here. Until then, drive such an app with
+`PilotConfiguration.isInteractiveElement` / `extractText` (section 3) covering
+its widgets.
+
+For the app's own code, follow the project's version: `package:material_ui/`
+on 3.47 or newer, `package:flutter/material.dart` below that, and migrate only
+when asked (`dart fix --apply --code=migrate_design_widgets`).
 
 ## 5. Check what the running app reports
 

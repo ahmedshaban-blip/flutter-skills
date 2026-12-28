@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # The design libraries are standalone packages from Flutter 3.47; the probe
+  # classifies their widgets, so the fixture needs them.
+  material_ui: ^1.14.0
+  cupertino_ui: ^1.1.8
 
 dev_dependencies:
   flutter_test:

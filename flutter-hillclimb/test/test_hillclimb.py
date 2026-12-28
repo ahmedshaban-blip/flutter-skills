@@ -145,18 +145,19 @@ class M1Baseline(Fixture):
         code, out = run_cli("start", self.run, "--golden")
         self.assertEqual(code, 0, out)
         self.assertTrue(self.exists("rounds", "0", "prompt.md"))
-        self.assertNotIn("0b", out)
+        # the printed paths carry the random run dir: check the text, not the path
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
         reply = self.write("reply-0.txt", score_reply())
         code, out = run_cli("finish", self.run, "0", reply)
         self.assertEqual(code, 0, out)
         self.assertIn("start", out)
-        self.assertNotIn("0b", out)
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
         make_shots(self.run, "1", rgb=(9, 9, 9))
         code, out = run_cli("start", self.run, "--golden", "--label", "1")
         self.assertEqual(code, 0, out)
-        self.assertNotIn("0b", out)
+        self.assertNotIn("0b", out.replace(self.tmp, "<run>"))
 
 
 # ---------- M2: alternating A/B sides + bias watch ----------
@@ -836,7 +837,9 @@ class M12ExactScroll(Fixture):
         out_dir = os.path.join(self.run, "shots", "0")
         os.makedirs(out_dir, exist_ok=True)
         state_path = os.path.join(out_dir, "scroll_state.json")
-        caps = iter([png_bytes((10, 10, 10)), png_bytes((90, 90, 90)), png_bytes((180, 180, 180))])
+        # settled baseline, the transient check's second frame, then the two scroll steps
+        caps = iter([png_bytes((10, 10, 10)), png_bytes((90, 90, 90)), png_bytes((180, 180, 180)),
+                     png_bytes((240, 240, 240))])
         buf = io.StringIO()
         taken = []
         with redirect_stdout(buf), \
@@ -1663,6 +1666,802 @@ class GoldenStaging(Fixture):
         self.assertIn("dark, light", out)
         self.assertTrue(self.exists("rounds", "0", "prompt.md"))
         self.assertTrue(self.exists("shots", "0", "light", "light_screen.png"))
+
+
+# ---------- M14: repo-wide transient detection (timer and navigation in different files) & runtime hold ----------
+
+SPLASH_XML = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node index="0" text="Acme" bounds="[0,0][1080,2400]" class="android.view.View" />
+</hierarchy>
+"""
+
+HOME_XML = """<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node index="0" text="Home" bounds="[0,0][1080,2400]" class="android.view.View" />
+  <node index="1" text="Profile" bounds="[0,2280][360,2400]" class="android.view.View" />
+</hierarchy>
+"""
+
+
+class M14TransientRepoWide(Fixture):
+    def dart(self, rel, text):
+        path = os.path.join(self.tmp, "lib", rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def preflight(self, target=None):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            hc.cmd_preflight(hc.argparse.Namespace(
+                target=target or os.path.join(self.tmp, "lib"), strict=False))
+        return buf.getvalue()
+
+    # ---- static, repo-wide ----
+
+    def test_cubit_timer_links_to_widget_navigation(self):
+        cubit = self.dart("features/splash/splash_cubit.dart",
+                          "class SplashCubit {\n"
+                          "  void startCountdown() {\n"
+                          "    Timer(const Duration(seconds: 2), () {});\n"
+                          "  }\n"
+                          "}\n")
+        screen = self.dart("features/splash/splash_screen.dart",
+                           "class SplashScreen {\n"
+                           "  void init(BuildContext context) {\n"
+                           "    context.read<SplashCubit>().startCountdown();\n"
+                           "  }\n"
+                           "  void onState(SplashState state) {\n"
+                           "    if (state is SplashDone) {\n"
+                           "      context.go('/home');\n"
+                           "    }\n"
+                           "  }\n"
+                           "}\n")
+        out = self.preflight()
+        self.assertIn("transient-screen", out)
+        self.assertIn(f"{cubit}:3", out)        # the timer, in the cubit
+        self.assertIn(f"{screen}:7", out)       # the navigation, in the widget
+        self.assertIn("link:", out)
+        self.assertIn("SplashCubit", out)
+
+    def test_service_timer_links_through_a_called_method(self):
+        service = self.dart("features/session/session_service.dart",
+                            "class SessionService {\n"
+                            "  void arm() {\n"
+                            "    Future.delayed(const Duration(seconds: 1), _expire);\n"
+                            "  }\n"
+                            "}\n")
+        screen = self.dart("features/session/session_screen.dart",
+                           "class SessionScreen {\n"
+                           "  void boot(SessionService service) {\n"
+                           "    service.arm();\n"
+                           "  }\n"
+                           "  void _expire() {\n"
+                           "    Navigator.pushReplacement(ctx, route);\n"
+                           "  }\n"
+                           "}\n")
+        out = self.preflight()
+        self.assertIn(f"{service}:3", out)
+        self.assertIn(f"{screen}:6", out)
+        self.assertIn("calls _expire()", out)
+
+    def test_nested_timer_inside_a_private_method_is_located(self):
+        flow = self.dart("features/otp/otp_flow.dart",
+                         "class OtpFlow {\n"
+                         "  void begin() {\n"
+                         "    _startTimer();\n"
+                         "  }\n"
+                         "  void _startTimer() {\n"
+                         "    Timer(const Duration(seconds: 5), () {});\n"
+                         "  }\n"
+                         "}\n")
+        screen = self.dart("features/otp/otp_screen.dart",
+                           "class OtpScreen {\n"
+                           "  void init(OtpFlow flow) {\n"
+                           "    flow.begin();\n"
+                           "  }\n"
+                           "  void done() {\n"
+                           "    context.go('/home');\n"
+                           "  }\n"
+                           "}\n")
+        out = self.preflight()
+        self.assertIn(f"{flow}:6", out)
+        self.assertIn(f"{screen}:6", out)
+
+    def test_animation_completion_navigation_is_detected(self):
+        path = self.dart("features/intro/intro_controller.dart",
+                         "class IntroController {\n"
+                         "  void run(AnimationController controller) {\n"
+                         "    controller.addStatusListener((status) {\n"
+                         "      if (status == AnimationStatus.completed) {\n"
+                         "        Navigator.pushReplacementNamed(context, '/home');\n"
+                         "      }\n"
+                         "    });\n"
+                         "  }\n"
+                         "}\n")
+        out = self.preflight()
+        self.assertIn("transient-screen", out)
+        self.assertIn(f"{path}:5", out)
+        self.assertIn("AnimationStatus.completed", out)
+
+    def test_post_frame_callback_and_then_are_detected(self):
+        frame = self.dart("features/gate/gate_screen.dart",
+                          "class GateScreen {\n"
+                          "  void boot() {\n"
+                          "    WidgetsBinding.instance.addPostFrameCallback((_) {\n"
+                          "      Navigator.pushReplacementNamed(context, '/home');\n"
+                          "    });\n"
+                          "  }\n"
+                          "}\n")
+        loader = self.dart("features/gate/loader_screen.dart",
+                           "class LoaderScreen {\n"
+                           "  void start() {\n"
+                           "    api.load().then((_) {\n"
+                           "      context.go('/home');\n"
+                           "    });\n"
+                           "  }\n"
+                           "}\n")
+        out = self.preflight()
+        self.assertIn(f"{frame}:3", out)
+        self.assertIn("addPostFrameCallback", out)
+        self.assertIn(f"{loader}:3", out)
+        self.assertIn(".then", out)
+
+    def test_awaited_delay_inside_a_mixin_is_detected(self):
+        path = self.dart("features/auth/session_mixin.dart",
+                         "mixin SessionMixin {\n"
+                         "  Future<void> boot() async {\n"
+                         "    await Future.delayed(const Duration(seconds: 3));\n"
+                         "    context.go('/login');\n"
+                         "  }\n"
+                         "}\n")
+        out = self.preflight()
+        self.assertIn(f"{path}:3", out)
+        self.assertIn("await Future.delayed", out)
+
+    def test_a_timer_without_navigation_is_not_transient(self):
+        self.dart("features/clock/clock_cubit.dart",
+                  "class ClockCubit {\n"
+                  "  void start() {\n"
+                  "    Timer.periodic(const Duration(seconds: 1), (t) => emit(Now()));\n"
+                  "  }\n"
+                  "}\n")
+        self.dart("features/clock/clock_screen.dart",
+                  "class ClockScreen {\n"
+                  "  void build(BuildContext context) {\n"
+                  "    return Text('now');\n"
+                  "  }\n"
+                  "}\n")
+        self.assertNotIn("transient-screen", self.preflight())
+
+    def test_the_hold_guard_silences_the_linked_finding(self):
+        self.dart("features/splash/splash_cubit.dart",
+                  "class SplashCubit {\n"
+                  "  void startCountdown() {\n"
+                  "    Timer(const Duration(seconds: 2), () {});\n"
+                  "  }\n"
+                  "}\n")
+        self.dart("features/splash/splash_screen.dart",
+                  "class SplashScreen {\n"
+                  "  void onState(SplashState state) {\n"
+                  "    if (const bool.fromEnvironment('HILLCLIMB_HOLD')) return;\n"
+                  "    context.go('/home');\n"
+                  "  }\n"
+                  "}\n")
+        self.assertNotIn("transient-screen", self.preflight())
+
+    # ---- runtime confirmation ----
+
+    def test_runtime_check_flags_a_different_screen(self):
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([SPLASH_XML, HOME_XML])
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None):
+            verdict, info = hc._runtime_transient_check(
+                "dev", base, dump_ui=lambda dev=None: (next(dumps), None))
+        self.assertEqual(verdict, "different-screen")
+        self.assertLess(info["text_overlap"], 0.5)
+
+    def test_runtime_check_ignores_spinner_to_content(self):
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        # A running spinner blocks uiautomator, so there is no baseline hierarchy to compare against.
+        dumps = iter([(None, "could not get idle state"), (HOME_XML, None)])
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None):
+            verdict, info = hc._runtime_transient_check(
+                "dev", base, dump_ui=lambda dev=None: next(dumps))
+        self.assertEqual(verdict, "same-screen-change")
+        self.assertIn("blocks uiautomator", info["reason"])
+
+    def test_runtime_check_ignores_a_change_inside_one_widget_tree(self):
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None):
+            verdict, info = hc._runtime_transient_check(
+                "dev", base, dump_ui=lambda dev=None: (HOME_XML, None))
+        self.assertEqual(verdict, "same-screen-change")
+        self.assertIn("widget tree", info["reason"])
+
+    def test_runtime_check_is_quiet_when_the_frame_holds_still(self):
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        frames = iter([base, base])
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None):
+            verdict, info = hc._runtime_transient_check("dev", base, dump_ui=lambda dev=None: (HOME_XML, None))
+        self.assertEqual(verdict, "stable")
+
+    def test_gate_holds_the_screen_and_the_hold_command_reverts_it(self):
+        self.dart("features/splash/splash_cubit.dart",
+                  "class SplashCubit {\n"
+                  "  void startCountdown() {\n"
+                  "    Timer(const Duration(seconds: 2), () {});\n"
+                  "  }\n"
+                  "}\n")
+        screen = self.dart("features/splash/splash_screen.dart",
+                           "class SplashScreen {\n"
+                           "  void onState(SplashState state) {\n"
+                           "    if (state is SplashDone) {\n"
+                           "      context.go('/home');\n"
+                           "    }\n"
+                           "  }\n"
+                           "}\n")
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([SPLASH_XML, HOME_XML])
+        shot = os.path.join(self.run, "shots", "0", "light", "screen.png")
+        write_png(shot, rgb=(240, 240, 240))
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: (next(dumps), None)), \
+             redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"), shot_path=shot,
+                                   auto_hold=False)
+        # the wrong screen never stays in the run
+        self.assertFalse(os.path.exists(shot))
+
+        guarded = open(screen, encoding="utf-8").read()
+        self.assertIn("if (kDebugMode) return; // hillclimb: temporary hold", guarded)
+        self.assertIn("import 'package:flutter/foundation.dart';", guarded)
+        holds = self.load("transient_hold.json")
+        self.assertEqual(len(holds), 1)
+        self.assertEqual(holds[0]["nav"][1], 4)
+        self.assertFalse(holds[0]["reverted"])
+
+        code, out = run_cli("status", self.run)
+        self.assertEqual(code, 0, out)
+        self.assertIn("cleanup: 1 transient hold", out)
+
+        code, out = run_cli("hold", self.run, "--revert")
+        self.assertEqual(code, 0, out)
+        reverted = open(screen, encoding="utf-8").read()
+        self.assertNotIn("if (kDebugMode) return;", reverted)
+        self.assertNotIn("foundation.dart", reverted)
+        self.assertIn("context.go('/home');", reverted)
+        self.assertTrue(self.load("transient_hold.json")[0]["reverted"])
+
+    def test_gate_stops_instead_of_capturing_when_the_callback_is_unknown(self):
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([SPLASH_XML, HOME_XML])
+        buf = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: (next(dumps), None)), \
+             redirect_stderr(buf):
+            with self.assertRaises(SystemExit):
+                hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"), auto_hold=False)
+        self.assertIn("cannot be identified", buf.getvalue())
+        self.assertFalse(self.exists("transient_hold.json"))
+
+
+# ---------- M15: auto-hold loop (hold, reload, return, re-capture; pause when no line can be guarded) ----------
+
+SPLASH_SCREEN_DART = """class SplashScreen {
+  void onState(SplashState state) {
+    if (state is SplashDone) {
+      context.go('/home');
+    }
+  }
+}
+"""
+
+SPLASH_CUBIT_DART = """class SplashCubit {
+  void startCountdown() {
+    Timer(const Duration(seconds: 2), () {});
+  }
+}
+"""
+
+
+class AutoHoldLoop(Fixture):
+    """The loop the user asked for: no human step between 'the screen walked away' and 'capture the right one'."""
+
+    def dart(self, rel, text):
+        path = os.path.join(self.tmp, "lib", rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        return path
+
+    def plan(self, **extra):
+        cfg = {
+            "screen": "Splash", "criteria": ["clarity"], "rounds": 4, "themes": ["light"],
+            "states": [], "settled": [], "created": hc.now(),
+            "vm_service_uri": "http://127.0.0.1:9999/", "route": "/splash", "nav_steps": [],
+            "reload_method": "dds", "return_mode": "hook",
+        }
+        cfg.update(extra)
+        hc.dump(os.path.join(self.run, "config.json"), cfg)
+        return cfg
+
+    def shot(self, rgb=(240, 240, 240)):
+        path = os.path.join(self.run, "shots", "0", "light", "screen.png")
+        write_png(path, rgb=rgb)
+        return path
+
+    def test_the_loop_holds_the_screen_reloads_returns_and_recaptures(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        screen = self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        held = png_bytes((235, 235, 235), w=64, h=128)
+        frames = iter([later, held])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None), (SPLASH_XML, None)])
+        out = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_wait_until_settled", return_value=held), \
+             mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")) as reloaded, \
+             mock.patch.object(hc, "_vm_service_navigate", return_value=True) as navigated, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            result = hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                        shot_path=self.shot())
+        self.assertEqual(result["status"], "held")
+        self.assertEqual(result["bytes"], held)
+        # `hc reload` then `hc reload --restart`, in that order, and one trip back to the screen
+        self.assertEqual(reloaded.call_count, 2)
+        self.assertFalse(reloaded.call_args_list[0].kwargs["restart"])
+        self.assertTrue(reloaded.call_args_list[1].kwargs["restart"])
+        navigated.assert_called_once()
+        printed = out.getvalue()
+        self.assertIn("candidate 1/1", printed)
+        self.assertIn("holds the screen", printed)
+        self.assertIn("if (kDebugMode) return; // hillclimb: temporary hold", open(screen, encoding="utf-8").read())
+        holds = self.load("transient_hold.json")
+        self.assertEqual(len(holds), 1)
+        self.assertFalse(holds[0]["reverted"])
+
+    def test_a_candidate_that_still_navigates_is_reverted_and_the_next_one_wins(self):
+        self.dart("features/gate/gate_cubit.dart",
+                  "class GateCubit {\n"
+                  "  void start() {\n"
+                  "    Timer(const Duration(seconds: 2), () {});\n"
+                  "  }\n"
+                  "}\n")
+        first = self.dart("features/gate/gate_alt.dart",
+                          "class GateAlt {\n"
+                          "  void onState(GateCubit cubit) {\n"
+                          "    context.go('/b');\n"
+                          "  }\n"
+                          "}\n")
+        second = self.dart("features/gate/gate_screen.dart",
+                           "class GateScreen {\n"
+                           "  void onState(GateCubit cubit) {\n"
+                           "    context.go('/a');\n"
+                           "  }\n"
+                           "}\n")
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        held = png_bytes((235, 235, 235), w=64, h=128)
+        frames = iter([later, held, held])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None),
+                      (SPLASH_XML, None), (HOME_XML, None),
+                      (SPLASH_XML, None)])
+        baselines = iter([later, held])
+        out = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_wait_until_settled", side_effect=lambda *a, **k: next(baselines)), \
+             mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")), \
+             mock.patch.object(hc, "_vm_service_navigate", return_value=True), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            result = hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                        shot_path=self.shot())
+        self.assertEqual(result["status"], "held")
+        printed = out.getvalue()
+        self.assertIn("candidate 1/2", printed)
+        self.assertIn("candidate 2/2", printed)
+        self.assertIn("did not hold", printed)
+        self.assertIn("reverted", printed)
+        # exactly one guard is left across the two files: the candidate that actually held
+        guards = sum(open(p, encoding="utf-8").read().count("if (kDebugMode) return;")
+                     for p in (first, second))
+        self.assertEqual(guards, 1)
+
+    def test_no_safe_line_falls_back_to_pausing_the_isolate(self):
+        arrowed = """class GateScreen {
+  void start() =>
+      Timer(const Duration(seconds: 2), () {});
+  void go() =>
+      context.go('/home');
+}
+"""
+        screen = self.dart("features/gate/gate_screen.dart", arrowed)
+        original = open(screen, encoding="utf-8").read()
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        paused_frame = png_bytes((250, 250, 250), w=64, h=128)
+        frames = iter([later, paused_frame])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None)])
+        out = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")), \
+             mock.patch.object(hc, "_vm_service_navigate", return_value=True), \
+             mock.patch.object(hc, "_pause_isolate", return_value=(True, "PauseInterrupted")) as paused, \
+             mock.patch.object(hc, "_resume_isolate", return_value=True) as resumed, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            result = hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                        shot_path=self.shot())
+        self.assertEqual(result["status"], "paused")
+        self.assertEqual(result["bytes"], paused_frame)
+        paused.assert_called_once()
+        resumed.assert_called_once()
+        self.assertIn("no safe line", out.getvalue())
+        self.assertIn("paused", out.getvalue())
+        # nothing was edited in the source
+        self.assertEqual(open(screen, encoding="utf-8").read(), original)
+
+    def test_no_hook_and_no_nav_steps_wires_ext_hillclimb_navigate_once(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        with open(os.path.join(self.tmp, "pubspec.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("name: acme\n")
+        main = self.dart("main.dart",
+                         "import 'package:flutter/material.dart';\n"
+                         "\n"
+                         "void main() {\n"
+                         "  runApp(const App());\n"
+                         "}\n"
+                         "\n"
+                         "class App extends StatelessWidget {\n"
+                         "  const App({super.key});\n"
+                         "  @override\n"
+                         "  Widget build(BuildContext context) {\n"
+                         "    return MaterialApp(\n"
+                         "      home: const SplashScreen(),\n"
+                         "    );\n"
+                         "  }\n"
+                         "}\n")
+        self.plan(route="", nav_steps=[], return_mode="auto")
+        helper = os.path.join(self.tmp, hc.HOOK_HELPER_REL)
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        held = png_bytes((235, 235, 235), w=64, h=128)
+        frames = iter([later, held])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None), (SPLASH_XML, None)])
+        session = hc._AutoHoldSession(self.run)
+        out = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_wait_until_settled", return_value=held), \
+             mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")), \
+             mock.patch.object(hc, "_vm_service_navigate", side_effect=[False, True]) as navigated, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            result = hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                        shot_path=self.shot(), session=session)
+        self.assertEqual(result["status"], "held")
+        self.assertEqual(navigated.call_count, 2)
+        self.assertTrue(os.path.exists(helper))
+        hooked = open(helper, encoding="utf-8").read()
+        self.assertIn("ext.hillclimb.navigate", hooked)
+        self.assertIn("if (!kDebugMode || _hillclimbRegistered) return;", hooked)
+        wired = open(main, encoding="utf-8").read()
+        self.assertIn("import 'package:acme/app/hillclimb_debug_extensions.dart';", wired)
+        self.assertIn("registerHillclimbDebugExtensions();", wired)
+        self.assertIn("navigatorKey: hillclimbNavigatorKey,", wired)
+        self.assertIn("wired ext.hillclimb.navigate", out.getvalue())
+
+    def test_an_app_with_its_own_navigator_key_is_left_alone(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        main = self.dart("main.dart",
+                         "void main() {\n"
+                         "  runApp(const App());\n"
+                         "}\n"
+                         "\n"
+                         "Widget build() {\n"
+                         "  return MaterialApp(navigatorKey: appNavigatorKey, home: const SplashScreen());\n"
+                         "}\n")
+        original = open(main, encoding="utf-8").read()
+        ok, detail = hc._wire_navigate_hook(self.run, os.path.join(self.tmp, "lib"))
+        self.assertFalse(ok)
+        self.assertIn("already sets navigatorKey: appNavigatorKey", detail)
+        self.assertEqual(open(main, encoding="utf-8").read(), original)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, hc.HOOK_HELPER_REL)))
+
+    def test_the_run_puts_every_file_back_and_leaves_no_guard_behind(self):
+        cubit = self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        screen = self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        with open(os.path.join(self.tmp, "pubspec.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("name: acme\n")
+        main = self.dart("main.dart",
+                         "void main() {\n"
+                         "  runApp(const App());\n"
+                         "}\n"
+                         "\n"
+                         "Widget build() {\n"
+                         "  return MaterialApp(home: const SplashScreen());\n"
+                         "}\n")
+        before = {p: open(p, encoding="utf-8").read() for p in (cubit, screen, main)}
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        held = png_bytes((235, 235, 235), w=64, h=128)
+        frames = iter([later, held])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None), (SPLASH_XML, None)])
+        session = hc._AutoHoldSession(self.run)
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_wait_until_settled", return_value=held), \
+             mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")), \
+             mock.patch.object(hc, "_vm_service_navigate", side_effect=[False, True]), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(io.StringIO()):
+            hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                               shot_path=self.shot(), session=session)
+            self.assertTrue(session.records)
+            session.revert_all(verbose=False)
+        for path, text in before.items():
+            self.assertEqual(open(path, encoding="utf-8").read(), text, f"{path} was not put back")
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, hc.HOOK_HELPER_REL)))
+        holds = self.load("transient_hold.json")
+        self.assertTrue(all(h["reverted"] for h in holds))
+
+    def test_paused_mode_keeps_scrolling_and_pauses_only_around_each_shot(self):
+        self.plan(themes=["light", "dark"])
+        out_dir = os.path.join(self.run, "shots", "0")
+        light_base = png_bytes((240, 240, 240), w=64, h=128)
+        dark_base = png_bytes((30, 30, 30), w=64, h=128)
+        light_page = png_bytes((200, 200, 200), w=64, h=128)
+        dark_page = png_bytes((60, 60, 60), w=64, h=128)
+        taken, stitched = [], []
+        gates = iter([{"status": "paused", "bytes": light_base, "detail": "isolate paused"},
+                      {"status": "stable"}])
+        settled = iter([light_base, dark_base])
+        paused_shots = iter([light_page, dark_page])
+        with mock.patch.object(hc, "_adb_size", return_value=(1080, 2400)), \
+             mock.patch.object(hc, "_discover_vm_service", return_value=("http://127.0.0.1:9/", None)), \
+             mock.patch.object(hc, "_switch_app_theme", return_value="uimode"), \
+             mock.patch.object(hc, "_wait_until_settled", side_effect=lambda *a, **k: next(settled)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", return_value=(None, "no dump")), \
+             mock.patch.object(hc, "_adb_screencap", return_value=light_base), \
+             mock.patch.object(hc, "_paused_screencap", side_effect=lambda *a, **k: (next(paused_shots), "paused")) \
+                as paused_shot, \
+             mock.patch.object(hc, "_transient_gate", side_effect=lambda *a, **k: next(gates)), \
+             mock.patch.object(hc, "_auto_hold_cycle", return_value=(True, "hook")) as cycled, \
+             mock.patch.object(hc, "_cleanup_vm_forward", return_value=None), \
+             mock.patch.object(hc, "adb", return_value=None), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(io.StringIO()):
+            hc._capture_for_device(
+                self.run, "0", "dev", "", ["light", "dark"], "fixed", 1, False, False, False,
+                out_dir, {}, os.path.join(out_dir, "scroll_state.json"), taken, stitched,
+                states=[], cfg=self.load("config.json"), session=hc._AutoHoldSession(self.run),
+            )
+        light = os.path.join(out_dir, "light", "screen.png")
+        dark = os.path.join(out_dir, "dark", "screen.png")
+        self.assertEqual(open(light, "rb").read(), light_base)
+        self.assertEqual(open(os.path.join(out_dir, "light", "screen-scroll-1.png"), "rb").read(), light_page)
+        self.assertEqual(open(dark, "rb").read(), dark_base)
+        self.assertEqual(open(os.path.join(out_dir, "dark", "screen-scroll-1.png"), "rb").read(), dark_page)
+        # one paused shot per scroll page, and the app came back for the second theme
+        self.assertEqual(paused_shot.call_count, 2)
+        cycled.assert_called_once()
+
+    def test_no_auto_hold_keeps_the_stop_and_the_steps(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        screen = self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None)])
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                   shot_path=self.shot(), auto_hold=False)
+        self.assertIn("if (kDebugMode) return;", open(screen, encoding="utf-8").read())
+
+
+    def test_paused_mode_takes_interactive_states_through_the_paused_shot(self):
+        state_dir = os.path.join(self.run, "shots", "0", "light")
+        os.makedirs(state_dir, exist_ok=True)
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        opened = png_bytes((120, 120, 120), w=64, h=128)
+        paused_shot = png_bytes((250, 250, 250), w=64, h=128)
+        taken = []
+        with mock.patch.object(hc, "_resolve_state_tap", return_value=(100, 200)), \
+             mock.patch.object(hc, "_wait_until_settled", return_value=opened), \
+             mock.patch.object(hc, "adb", return_value=None), \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(io.StringIO()):
+            hc._capture_interactive_states(
+                [{"name": "sheet", "tap": "Open", "reset": "back"}], "dev", "light", "light", state_dir,
+                1080, 2400, hc._content_fingerprint(base), taken, shot=lambda: paused_shot,
+            )
+        saved = [p for p, _t, _s, _d in taken]
+        self.assertTrue(saved, "the state was not captured")
+        self.assertEqual(open(saved[0], "rb").read(), paused_shot)
+
+    def test_the_reload_route_comes_from_the_run_dir_before_logcat(self):
+        self.plan(vm_service_uri="")
+        hc._remember_vm_service_uri(self.run, "http://127.0.0.1:4242/")
+        out = io.StringIO()
+        with mock.patch.object(hc, "_dds_reload_sources", return_value=(True, "s1.reloadSources")) as reloaded, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stdout(out):
+            ok, detail = hc._auto_hold_reload(self.run, "dev", self.load("config.json"),
+                                              vm_base="http://127.0.0.1:9999/")
+        self.assertTrue(ok, detail)
+        self.assertEqual(reloaded.call_args_list[0].args[0], "http://127.0.0.1:4242/")
+        self.assertIn("the run's saved URI", out.getvalue())
+
+    def test_the_launch_line_writes_the_uri_where_the_skill_reads_it(self):
+        line = hc._launch_command(self.run)
+        self.assertIn("flutter run", line)
+        self.assertIn(os.path.join(self.run, hc.VM_URI_FILE), line)
+
+    def test_the_hook_drives_go_router_without_touching_the_app_widget(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        with open(os.path.join(self.tmp, "pubspec.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("name: acme\n")
+        self.dart("router.dart", "final router = GoRouter(routes: []);\n")
+        main = self.dart("main.dart",
+                         "void main() {\n"
+                         "  runApp(const App());\n"
+                         "}\n"
+                         "\n"
+                         "Widget build() {\n"
+                         "  return MaterialApp.router(routerConfig: router);\n"
+                         "}\n")
+        ok, detail = hc._wire_navigate_hook(self.run, os.path.join(self.tmp, "lib"))
+        self.assertTrue(ok, detail)
+        helper = open(os.path.join(self.tmp, hc.HOOK_HELPER_REL), encoding="utf-8").read()
+        self.assertIn("router.go(params['route'] ?? '/')", helper)
+        self.assertIn("import 'package:acme/router.dart';", helper)
+        self.assertIn("drives router.go(route)", detail)
+        self.assertNotIn("navigatorKey:", open(main, encoding="utf-8").read())
+
+    def test_the_hook_drives_a_router_delegate_through_route_information(self):
+        self.dart("features/splash/splash_cubit.dart", SPLASH_CUBIT_DART)
+        self.dart("features/splash/splash_screen.dart", SPLASH_SCREEN_DART)
+        self.dart("app_router.dart", "class AppRouterDelegate extends RouterDelegate<AppRoute> {}\n")
+        self.dart("main.dart",
+                  "void main() {\n"
+                  "  runApp(const App());\n"
+                  "}\n"
+                  "\n"
+                  "Widget build() {\n"
+                  "  return MaterialApp.router(routerDelegate: AppRouterDelegate());\n"
+                  "}\n")
+        ok, detail = hc._wire_navigate_hook(self.run, os.path.join(self.tmp, "lib"))
+        self.assertTrue(ok, detail)
+        helper = open(os.path.join(self.tmp, hc.HOOK_HELPER_REL), encoding="utf-8").read()
+        self.assertIn("routeInformationUpdated", helper)
+        self.assertIn("setNewRoutePath", detail)
+
+    def test_duration_seconds_parses_the_forms_the_framework_uses(self):
+        self.assertAlmostEqual(hc._duration_seconds("Timer(const Duration(seconds: 2), () {})"), 2.0)
+        self.assertAlmostEqual(hc._duration_seconds("Duration(milliseconds: 800)"), 0.8)
+        self.assertAlmostEqual(hc._duration_seconds("Duration(minutes: 1, seconds: 30)"), 90.0)
+        self.assertIsNone(hc._duration_seconds("Timer(period, () {})"))
+
+    def test_a_short_timer_skips_the_pause_and_says_why(self):
+        self.dart("features/gate/gate_screen.dart",
+                  "class GateScreen {\n"
+                  "  void start() =>\n"
+                  "      Timer(const Duration(milliseconds: 800), () {});\n"
+                  "  void go() =>\n"
+                  "      context.go('/home');\n"
+                  "}\n")
+        self.plan()
+        base = png_bytes((240, 240, 240), w=64, h=128)
+        later = png_bytes((20, 20, 20), w=64, h=128)
+        frames = iter([later])
+        dumps = iter([(SPLASH_XML, None), (HOME_XML, None)])
+        buf = io.StringIO()
+        with mock.patch.object(hc, "_adb_screencap", side_effect=lambda dev=None: next(frames)), \
+             mock.patch.object(hc, "_try_adb_dump_ui_xml", side_effect=lambda dev=None: next(dumps)), \
+             mock.patch.object(hc, "_paused_screencap", return_value=(later, "paused")) as paused, \
+             mock.patch.object(hc.time, "sleep", return_value=None), \
+             redirect_stderr(buf):
+            with self.assertRaises(SystemExit):
+                hc._transient_gate(self.run, "dev", base, src=os.path.join(self.tmp, "lib"),
+                                   shot_path=self.shot())
+        printed = buf.getvalue()
+        self.assertIn("lose the race", printed)
+        self.assertIn("HILLCLIMB_HOLD", printed)
+        paused.assert_not_called()
+
+
+class IsolatePause(Fixture):
+    """The pause path against a real local VM Service stand-in: the RPC goes over the HTTP interface."""
+
+    def test_pause_and_resume_go_over_the_http_interface_and_wait_for_the_pause(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        import threading
+
+        seen = []
+        state = {"polls": 0}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                method = self.path.split("?")[0].strip("/")
+                seen.append(method)
+                if method == "getVM":
+                    body = {"jsonrpc": "2.0", "id": 1, "result": {"isolates": [
+                        {"id": "isolates/7", "name": "main"}]}}
+                elif method == "pause":
+                    body = {"jsonrpc": "2.0", "id": 1, "result": {"type": "Success"}}
+                elif method == "resume":
+                    body = {"jsonrpc": "2.0", "id": 1, "result": {"type": "Success"}}
+                elif method == "getIsolatePauseEvent":
+                    state["polls"] += 1
+                    # pause only enqueues the interrupt: the first poll still reports the old state
+                    kind = "Resume" if state["polls"] == 1 else "PauseInterrupted"
+                    body = {"jsonrpc": "2.0", "id": 1, "result": {"type": "Event", "kind": kind}}
+                else:
+                    body = {"jsonrpc": "2.0", "id": 1, "error": {"message": "unknown method"}}
+                payload = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_address[1]}/"
+        try:
+            with mock.patch.object(hc.time, "sleep", return_value=None):
+                ok, detail = hc._pause_isolate(base)
+            self.assertTrue(ok, detail)
+            self.assertEqual(detail, "PauseInterrupted")
+            # the pause is only accepted once the isolate actually reports it
+            self.assertEqual(seen, ["getVM", "pause", "getIsolatePauseEvent", "getIsolatePauseEvent"])
+            with mock.patch.object(hc.time, "sleep", return_value=None):
+                self.assertTrue(hc._resume_isolate(base))
+            self.assertEqual(seen[-2:], ["getVM", "resume"])
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 # ---------- entry point ----------

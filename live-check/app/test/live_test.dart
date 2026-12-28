@@ -1,6 +1,5 @@
 // Pumps the app and then holds the test open, so `flutter test --start-paused`
 // keeps a VM service endpoint alive for fp to drive.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:live_check/main.dart';
 

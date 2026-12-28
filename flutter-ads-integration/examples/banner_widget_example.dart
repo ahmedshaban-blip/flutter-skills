@@ -4,7 +4,7 @@
 // Manages BannerAd lifecycle (load, show, dispose).
 // Hides itself gracefully if the ad fails to load.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../services/ad_service.dart'; // adjust import path
 
