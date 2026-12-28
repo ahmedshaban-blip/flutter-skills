@@ -99,6 +99,7 @@ Fifteen lines at most, no code blocks, decisions and `file:line` only:
 caching: <screen>   verdict: cache it | speed only | do not cache (reason in one clause)
 sources: <backend> <file:line>, <backend> <file:line>
 promise: offline | online with cache    mix: <text offline, images speed only | none>
+types: <the types he picked, and nothing else>
 freshness: <the user's number, per content type>
 ceiling: <the user's number>   evict first: <the user's order>
 sensitive: <classes found | none>   encrypted: <where | n/a>
@@ -118,5 +119,6 @@ Anything longer is a diff, not a report.
 - The gate verdict and the promise are stated, with reasons, and the numbers came from the user.
 - The sensitive list was shown, corrected if needed, and encrypted.
 - No second cache exists on the screen: the project's own store, interceptor or persistence flag was checked first.
+- The types in the code are exactly the ones he picked, none added and none dropped.
 - The cache sits at one owner of the read and write, the four tests pass, and sign-out clears the user's entries.
 - The report fits the template above.

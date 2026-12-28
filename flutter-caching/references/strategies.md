@@ -15,6 +15,25 @@ Default to cache-first with background revalidation. Move to network-first only 
 
 On an online screen the cache is speed, nothing else: the cached copy paints, the network result replaces it when it arrives, and a failure shows the app's ordinary error state. No marked stale copy, no "showing old data" banner.
 
+## Cache types to offer
+
+The menu the user picks from. The first two are the promise; the rest ride on top of it.
+
+| Type | Watch out |
+| --- | --- |
+| offline | the last copy is normal state; edits need the write queue, which is out of scope here |
+| online for speed | never a stale marker and never a fallback copy: a failure is the ordinary error |
+| prefetch | cap it: one screen ahead, a handful of images |
+| single flight | drop the in-flight entry on error, so a retry can start |
+| negative cache | anything that can appear later must invalidate it, or the user sees "not found" for a row that now exists |
+| pagination | a write invalidates every page, not one |
+| shared entity | invalidation has to reach every screen reading it |
+| computed | invalidate on any source change, or it drifts silently |
+
+- Single flight and prefetch go on almost every screen: one stops two requests racing on the same key, the other stops the same bytes being fetched twice. Say that when you offer them.
+- Implement exactly the picks. A type he did not pick is not added because it was easy, and one he picked is not dropped because it looked hard.
+- The offline write queue is not in this pass. If a pick needs it, say so and scope it on its own.
+
 ## Freshness
 
 There is no default, and this file does not carry one. The number comes from the user, per screen, and per content type when the screen mixes.

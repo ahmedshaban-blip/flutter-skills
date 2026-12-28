@@ -29,6 +29,32 @@ class GateTest(unittest.TestCase):
         self.assertIn("Outright no", read(REF_DIR / "decisions.md"))
 
 
+class MenuTest(unittest.TestCase):
+    def test_menu_opens_the_skill(self):
+        skill = read(SKILL)
+        self.assertIn("Ask which cache types this screen gets", skill)
+        self.assertIn("Before the trace, mark nothing as recommended", skill)
+
+    def test_all_eight_types_are_listed(self):
+        skill = read(SKILL).lower()
+        for name in ("offline", "online for speed", "prefetch", "single flight",
+                     "negative cache", "pagination", "shared entity", "computed"):
+            self.assertIn(name, skill)
+
+    def test_his_pick_comes_before_implementation(self):
+        skill = read(SKILL)
+        self.assertIn("Implement exactly the picks", skill)
+        self.assertIn("He picks one, two or all", skill)
+        self.assertIn("types: <the types he picked", read(REF_DIR / "decisions.md"))
+
+    def test_write_queue_is_out_of_scope(self):
+        self.assertIn("out of scope", read(SKILL))
+
+    def test_desktop_rule_is_intact(self):
+        body = read(REF_DIR / "platforms.md")
+        self.assertIn("read-only, or inside the install folder", body)
+        self.assertIn("fall back to memory", body)
+
 class PlatformTest(unittest.TestCase):
     def test_web_never_promises_a_disk_cache(self):
         body = read(REF_DIR / "platforms.md")
