@@ -47,3 +47,27 @@ jobs:
       - name: every package row is real, and every verdict still holds
         working-directory: flutter-motion-design
         run: python3 tests/check_packages.py
+
+  analyze:
+    name: analyze the examples (reports, does not block)
+    runs-on: ubuntu-latest
+    # The examples are written against the Flutter 3.50 APIs and the material_ui
+    # packages. This job compiles them so a wrong API shows up in the log. It
+    # reports rather than blocks: a new Flutter release deprecating something
+    # should not turn the catalogue tests red.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: scaffold a package around the examples
+        run: |
+          flutter create --template=package motion_examples
+          cd motion_examples
+          flutter pub add material_ui cupertino_ui skeletonizer
+          cp ../flutter-motion-design/examples/*.dart lib/
+      - name: analyze
+        working-directory: motion_examples
+        run: flutter analyze --no-fatal-infos lib
