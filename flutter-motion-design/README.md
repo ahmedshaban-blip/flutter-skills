@@ -71,17 +71,19 @@ Read ~/.codex/skills/flutter-motion-design/SKILL.md and follow it for: $ARGUMENT
 
 ### Antigravity
 
+Antigravity reads project skills from `.agent/skills/`, which is where the rest of this repo's skills go:
+
 ```bash
-mkdir -p .agent/rules
-cp -r flutter-motion-design .agent/
+mkdir -p .agent/skills
+cp -r flutter-motion-design .agent/skills/
 ```
 
-`.agent/rules/flutter-motion-design.md`:
+If your build reads rules instead, put the same pointer in `.agent/rules/flutter-motion-design.md`:
 
 ```markdown
 # Flutter motion design
 Before designing, restyling or animating any Flutter screen, read
-`.agent/flutter-motion-design/SKILL.md` and follow it.
+`.agent/skills/flutter-motion-design/SKILL.md` and follow it.
 ```
 
 ### Any other agent
