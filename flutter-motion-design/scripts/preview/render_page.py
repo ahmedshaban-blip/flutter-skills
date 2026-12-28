@@ -26,13 +26,13 @@ def render_groups(spec, screen):
     for group in group_cards(spec):
         cards = "".join(render_card(index, prop, screen) for index, prop in group["props"])
         out.append(
-            '<section class="group" data-group="%s">'
+            '<section class="group" data-group="%s" data-cards="%d">'
             '<div class="group-head">'
             '<label class="pick"><input type="checkbox" data-group-check aria-label="Choose this group">'
             '<span class="group-name">%s</span></label>'
             '<span class="count" data-group-count><b>0</b> / %d chosen</span>'
             '</div><div class="grid">%s</div></section>'
-            % (_e(group["name"]), _e(group["name"]), len(group["props"]), cards))
+            % (_e(group["name"]), len(group["props"]), _e(group["name"]), len(group["props"]), cards))
     return "".join(out)
 
 

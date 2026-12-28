@@ -88,6 +88,21 @@ class SelectionTest(unittest.TestCase):
         self.assertIn("%d ms" % row_durations("list.stagger")[1], medium)
         self.assertNotIn("%d ms" % row_durations("nav.push")[1], bold)
 
+    def test_each_group_says_how_many_cards_it_holds(self):
+        groups = mp.group_cards(self.spec)
+        for group in groups:
+            self.assertIn('data-group="%s" data-cards="%d"' % (group["name"], len(group["props"])),
+                          self.page)
+
+    def test_a_lone_card_takes_the_row_and_a_pair_keeps_the_grid(self):
+        css = re.search(r"<style>(.*?)</style>", self.page, re.S).group(1)
+        self.assertIn('.group[data-cards="1"] .grid', css)
+        self.assertIn('.group[data-cards="1"] .card', css)
+        self.assertIn('"stage nums"', css)
+        # only the single-card rule is added: the three-column grid is untouched
+        self.assertIn(".grid{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}", css)
+        self.assertEqual(css.count('data-cards="1"'), css.count('.group[data-cards="1"]'))
+
     def test_the_summary_panel_and_its_two_ways_out_are_on_the_page(self):
         for needed in ('class="summary"', 'id="summary-body"', 'id="summary-count"',
                        'id="copy"', 'id="select-text"', 'id="summary-text"'):
