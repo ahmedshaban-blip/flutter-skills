@@ -9,10 +9,12 @@ on:
     branches: ['**']
     paths:
       - 'flutter-motion-design/**'
+      - 'motion-demo-app/**'
       - '.github/workflows/motion-design-ci.yml'
   pull_request:
     paths:
       - 'flutter-motion-design/**'
+      - 'motion-demo-app/**'
       - '.github/workflows/motion-design-ci.yml'
   workflow_dispatch:
 

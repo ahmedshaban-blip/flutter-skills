@@ -1,0 +1,18 @@
+name: motion_demo
+description: One real screen, animated with the flutter-motion-design skill's own numbers, with calm / medium / bold and reduced motion switchable while it runs.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

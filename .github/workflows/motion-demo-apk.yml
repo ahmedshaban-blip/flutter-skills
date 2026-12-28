@@ -1,0 +1,103 @@
+name: motion demo apk
+
+# Builds the demo app from motion-demo-app/ and attaches the APK to the
+# `motion-demo-latest` release, so the download link is always the newest build:
+#   https://github.com/ahmedshaban-blip/flutter-skills/releases/download/motion-demo-latest/motion-demo.apk
+#
+# The Android platform folder is generated here rather than committed, so the
+# app is always built against the Flutter toolchain the runner actually has.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'motion-demo-app/**'
+      - 'flutter-motion-design/references/policy.md'
+      - 'flutter-motion-design/references/catalogue.md'
+      - 'flutter-motion-design/tests/test_app_tokens.py'
+      - '.github/workflows/motion-demo-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tokens:
+    name: the app's numbers are the skill's numbers
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: mode table, catalogue rows, reduced fade, no stray durations
+        working-directory: flutter-motion-design
+        run: python3 -m unittest discover -s tests -p 'test_app_tokens.py' -v
+
+  apk:
+    name: build the apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: scaffold android around the committed source
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/app"
+          flutter create --platforms=android --org com.ahmedshaban --project-name motion_demo "$app"
+          rm -rf "$app/lib" "$app/test"
+          cp -r motion-demo-app/lib motion-demo-app/test "$app/"
+          cp motion-demo-app/pubspec.yaml motion-demo-app/analysis_options.yaml "$app/"
+          cd "$app"
+          flutter pub get
+          echo "flutter $(flutter --version | head -1)"
+
+      - name: analyze
+        working-directory: ${{ runner.temp }}/app
+        run: flutter analyze
+
+      - name: test
+        working-directory: ${{ runner.temp }}/app
+        run: flutter test
+
+      - name: build the release apk
+        working-directory: ${{ runner.temp }}/app
+        run: flutter build apk --release
+
+      - name: what he is installing
+        run: |
+          set -euo pipefail
+          apk="$RUNNER_TEMP/app/build/app/outputs/flutter-apk/app-release.apk"
+          cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
+          ls -l "$RUNNER_TEMP/motion-demo.apk"
+          echo "size: $(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
+          echo "minSdk: $(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" | head -1)"
+          echo "sha256: $(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)"
+
+      - name: attach it to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: motion-demo-latest
+          name: Motion demo (latest)
+          prerelease: false
+          make_latest: 'true'
+          body: |
+            The motion demo: one real task screen animated with the numbers from
+            `flutter-motion-design`, with calm / medium / bold and reduced motion
+            switchable while it runs.
+
+            Built from `${{ github.sha }}` on `${{ github.ref_name }}`.
+            Install it on Android; it is signed with the debug key, so the phone
+            will ask you to allow installs from this source.
+          files: ${{ runner.temp }}/motion-demo.apk
+          fail_on_unmatched_files: true

@@ -1,0 +1,6 @@
+# No lints package on purpose: this app resolves nothing beyond the Flutter SDK,
+# so `flutter analyze` reports the analyzer's own errors and warnings only.
+analyzer:
+  language:
+    strict-casts: true
+    strict-raw-types: true
