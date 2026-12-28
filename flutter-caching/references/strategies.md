@@ -105,12 +105,6 @@ The list the user corrected is the one that holds. Keep it in the report.
 - For REST, this is the interceptor's job; do not hand-roll it (see [api.md](api.md)).
 - For anything else: store the validator beside the body, send it back as `If-None-Match`, and treat `304` as "keep the body, refresh the timestamp". `Last-Modified` works the same way.
 
-## Prefetch
-
-- On a list tap, warm the detail key for that item.
-- On resume, refresh the visible screen's key only.
-- Cap it: one screen ahead, a handful of images. Prefetch that runs ahead of the user's intent is just traffic.
-
 ## Single flight
 
 Two widgets opening the same key must share one request.
@@ -138,6 +132,11 @@ Write them in the project's own setup and naming, with the transport faked rathe
 4. Failure without a cache: the error state, and no hang.
 
 Fake the data source or the HTTP adapter and a fixed clock, not the class under test. A cache test that needs a network is a flaky test.
+
+## Seeing it work
+
+- One line per cache read, no package: `debugPrint('cache ${hit ? 'hit' : 'miss'} $key')` behind `kDebugMode` or an `assert`, so a debug run shows what happened and release ships no noise.
+- TTL tests never sleep. Use the project's own time control (fake_async, a clock interface, or an injected `DateTime Function() now`), advance it, and assert that the entry expires.
 
 ## Offline writes are not a cache
 

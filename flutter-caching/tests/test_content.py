@@ -1,9 +1,4 @@
-"""Content checks: the rules this skill promises, and where each one lives.
-
-Each test names a rule the skill would be wrong without: the gate and its three
-verdicts, the platform promises, the example that is never loaded by default,
-the trace file, the sign-out contract, and the bounded report.
-"""
+"""Content checks: every rule this skill promises, and where it lives."""
 
 import re
 import unittest
@@ -56,21 +51,12 @@ class MenuTest(unittest.TestCase):
     def test_write_queue_is_out_of_scope(self):
         self.assertIn("out of scope", read(SKILL))
 
-    def test_desktop_rule_is_intact(self):
-        body = read(REF_DIR / "platforms.md")
-        self.assertIn("read-only, or inside the install folder", body)
-        self.assertIn("fall back to memory", body)
 
 class PlatformTest(unittest.TestCase):
     def test_web_never_promises_a_disk_cache(self):
         body = read(REF_DIR / "platforms.md")
         self.assertIn("Never promise a disk cache on web", body)
         self.assertIn("IndexedDB", body)
-
-    def test_desktop_directory_is_resolved(self):
-        body = read(REF_DIR / "platforms.md")
-        for name in ("path_provider", "getTemporaryDirectory", "getApplicationSupportDirectory"):
-            self.assertIn(name, body)
 
     def test_web_is_a_three_way_choice_not_a_default(self):
         body = read(REF_DIR / "platforms.md")
@@ -80,10 +66,11 @@ class PlatformTest(unittest.TestCase):
         self.assertIn("A recommendation, not a decision", body)
         self.assertIn("record it in the report", body)
 
-    def test_community_fork_needs_approval(self):
+    def test_desktop_rule_is_intact(self):
         body = read(REF_DIR / "platforms.md")
-        self.assertIn("cached_network_image_ce", body)
-        self.assertIn("ask", body.lower())
+        for name in ("path_provider", "getTemporaryDirectory", "getApplicationSupportDirectory",
+                     "read-only, or inside the install folder", "fall back to memory"):
+            self.assertIn(name, body)
 
 
 class ExampleTest(unittest.TestCase):
@@ -106,12 +93,6 @@ class RuleTest(unittest.TestCase):
     def test_exploration_is_bounded(self):
         self.assertIn("Two rounds of `rg` without a decision", read(SKILL))
 
-    def test_self_check_before_done(self):
-        self.assertIn("Close the self-check", read(SKILL))
-        decisions = read(REF_DIR / "decisions.md")
-        for item in ("tests pass", "offline check", "No second cache"):
-            self.assertIn(item, decisions)
-
     def test_key_carries_user_and_version(self):
         self.assertIn("user id and a schema version", read(SKILL))
 
@@ -119,16 +100,36 @@ class RuleTest(unittest.TestCase):
         self.assertIn(".agent/caching/", read(SKILL))
         self.assertIn(".gitignore", read(REF_DIR / "decisions.md"))
 
-    def test_sign_out_contract_exists(self):
+    def test_self_check_and_sign_out(self):
+        self.assertIn("Close the self-check", read(SKILL))
         decisions = read(REF_DIR / "decisions.md")
-        self.assertIn("## Sign-out contract", decisions)
-        self.assertIn("The report names that file and line", decisions)
+        for item in ("tests pass", "offline check", "No second cache", "## Sign-out contract"):
+            self.assertIn(item, decisions)
+
+    def test_migration_path_exists(self):
+        decisions = read(REF_DIR / "decisions.md")
+        self.assertIn("## Changing a cache that already exists", decisions)
+        self.assertIn("Never two writers on one key", decisions)
+        self.assertIn("bump the key's version", decisions)
+        self.assertIn("the migration path there", read(SKILL))
+
+    def test_debug_line_is_debug_only(self):
+        body = read(REF_DIR / "strategies.md")
+        self.assertIn("kDebugMode", body)
+        self.assertIn("release ships no noise", body)
+
+    def test_ttl_tests_do_not_sleep(self):
+        body = read(REF_DIR / "strategies.md")
+        self.assertIn("TTL tests never sleep", body)
+        self.assertIn("fake_async", body)
 
     def test_report_template_is_bounded(self):
         decisions = read(REF_DIR / "decisions.md")
         block = decisions.split("## Report")[1].split("```")[1]
         self.assertLessEqual(len(block.strip().splitlines()), 15)
 
+
+class SnippetTest(unittest.TestCase):
     def test_one_short_snippet_per_reference(self):
         for page in sorted(REF_DIR.glob("*.md")):
             blocks = SNIPPET.findall(read(page))

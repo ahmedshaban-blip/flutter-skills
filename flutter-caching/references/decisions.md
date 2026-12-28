@@ -91,6 +91,16 @@ A cache that outlives a session shows one account's data to the next. Write the 
 - How it is proven: a test that writes as user A, signs out, and asserts that user B reads nothing of A.
 - The report names that file and line.
 
+## Changing a cache that already exists
+
+When the project already caches this data, do not build a second one. In order:
+
+- Read what exists: the store, the key shape, who writes it, who clears it, and whether another screen reads it. Name the files.
+- Decide between extending it (a field, a version, a clear path) and replacing it. Extend when the store and the shape fit this screen; replace when the key or the shape is wrong.
+- Move or drop: if the old entries can be read into the new shape, migrate them once on the first read; if not, bump the key's version and let the old entries age out or delete them.
+- Switch in one step: write the new store behind the same call site, ship it, then remove the old writer, and only then the old data. Never two writers on one key.
+- Prove it: a test that starts from an old entry and ends with the new one read correctly, and one that shows the old store is no longer written.
+
 ## Report
 
 Fifteen lines at most, no code blocks, decisions and `file:line` only:

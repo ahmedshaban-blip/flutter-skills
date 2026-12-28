@@ -69,11 +69,11 @@ State one verdict and why: **cache it**, **cache for speed only** (revalidate on
 | Network images, avatars, thumbnails, files | [media.md](references/media.md) | ≈0.9k |
 | Web, desktop, or more than one platform | [platforms.md](references/platforms.md) | ≈1.0k |
 | Cache types, strategy, freshness, eviction, keys, isolation, encryption, tests | [strategies.md](references/strategies.md) | ≈2.2k |
-| Gate reasoning, promises, placement, sign-out, report, done when | [decisions.md](references/decisions.md) | ≈1.6k |
+| Gate reasoning, promises, placement, migration, sign-out, report, done when | [decisions.md](references/decisions.md) | ≈1.9k |
 
-A normal task is the source row plus `strategies.md`: about 3.0k tokens. All eight are about 8.6k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
+A normal task is the source row plus `strategies.md`: about 3.0k tokens. All eight are about 8.9k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
 
-**6. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md). Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
+**6. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md), and if the project already caches this data, the migration path there instead of a second store. Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
 
 **7. Wire the states.** A cache hit paints with no spinner, a refresh is silent, and an error appears only when there is nothing to show. A stale marker belongs to offline screens only.
 
