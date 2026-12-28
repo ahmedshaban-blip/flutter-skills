@@ -77,6 +77,14 @@ Hand over the page, not the path: attach the HTML in the chat, or send a URL to 
 
 **8. Report.** The preview page and the card that was picked, the mode, the motions applied per interaction, the rows excluded and why, the tokens you asked for, what you verified, and what you could not verify.
 
+## The preview and an interview pass
+
+The preview obligation belongs to proposing motion, not to whichever skill started the conversation. When a requirements or interview pass is driving - numbered rounds of decisions, a recommended answer per question, nothing acted on until the user confirms a shared understanding - the motion questions in that pass are answered by watching the page, not by reading a description of it.
+
+- **Generate the preview as soon as the screen, its content and the mode are settled.** Then the interview's motion questions are answered by the page instead of by a paragraph.
+- **The preview is a proposal artifact, not implementation.** It writes no app code and changes nothing in the project: one HTML file, outside the app. It does not break a rule that says do not act yet. Implementation still waits for the explicit go-ahead.
+- **Before the screen, the content or the mode are settled, say the preview comes once they are.** Do not generate a half-specified one.
+
 ## Imports
 
 Flutter 3.50 deprecates the in-framework design libraries. Current code imports:
