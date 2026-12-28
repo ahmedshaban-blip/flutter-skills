@@ -6,6 +6,9 @@ name: motion demo apk
 #
 # The Android platform folder is generated here rather than committed, so the
 # app is always built against the Flutter toolchain the runner actually has.
+#
+# Every step tees into one log and a failing run re-emits the error lines as
+# annotations, so a red build says why without anyone opening the log page.
 
 on:
   push:
@@ -20,6 +23,10 @@ on:
 
 permissions:
   contents: write
+
+env:
+  BUILD_LOG: ${{ github.workspace }}/build.log
+  APP_DIR: ${{ github.workspace }}/.build/app
 
 jobs:
   tokens:
@@ -53,36 +60,35 @@ jobs:
       - name: scaffold android around the committed source
         run: |
           set -euo pipefail
-          app="$RUNNER_TEMP/app"
-          flutter create --platforms=android --org com.ahmedshaban --project-name motion_demo "$app"
-          rm -rf "$app/lib" "$app/test"
-          cp -r motion-demo-app/lib motion-demo-app/test "$app/"
-          cp motion-demo-app/pubspec.yaml motion-demo-app/analysis_options.yaml "$app/"
-          cd "$app"
-          flutter pub get
-          echo "flutter $(flutter --version | head -1)"
+          flutter create --platforms=android --org com.ahmedshaban --project-name motion_demo "$APP_DIR" 2>&1 | tee -a "$BUILD_LOG"
+          rm -rf "$APP_DIR/lib" "$APP_DIR/test"
+          cp -r motion-demo-app/lib motion-demo-app/test "$APP_DIR/"
+          cp motion-demo-app/pubspec.yaml motion-demo-app/analysis_options.yaml "$APP_DIR/"
+          cd "$APP_DIR"
+          flutter --version | tee -a "$BUILD_LOG"
+          flutter pub get 2>&1 | tee -a "$BUILD_LOG"
 
       - name: analyze
-        working-directory: ${{ runner.temp }}/app
-        run: flutter analyze
+        working-directory: ${{ env.APP_DIR }}
+        run: set -o pipefail; flutter analyze 2>&1 | tee -a "$BUILD_LOG"
 
       - name: test
-        working-directory: ${{ runner.temp }}/app
-        run: flutter test
+        working-directory: ${{ env.APP_DIR }}
+        run: set -o pipefail; flutter test --reporter expanded 2>&1 | tee -a "$BUILD_LOG"
 
       - name: build the release apk
-        working-directory: ${{ runner.temp }}/app
-        run: flutter build apk --release
+        working-directory: ${{ env.APP_DIR }}
+        run: set -o pipefail; flutter build apk --release 2>&1 | tee -a "$BUILD_LOG"
 
       - name: what he is installing
         run: |
           set -euo pipefail
-          apk="$RUNNER_TEMP/app/build/app/outputs/flutter-apk/app-release.apk"
+          apk="$APP_DIR/build/app/outputs/flutter-apk/app-release.apk"
           cp "$apk" "$RUNNER_TEMP/motion-demo.apk"
           ls -l "$RUNNER_TEMP/motion-demo.apk"
-          echo "size: $(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)"
-          echo "minSdk: $(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$RUNNER_TEMP/app/android/app/build.gradle.kts" | head -1)"
-          echo "sha256: $(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)"
+          echo "size: $(du -h "$RUNNER_TEMP/motion-demo.apk" | cut -f1)" | tee -a "$BUILD_LOG"
+          echo "minSdk: $(grep -rhoE 'minSdk[^0-9]*[0-9]+' "$APP_DIR/android/app/build.gradle.kts" | head -1)" | tee -a "$BUILD_LOG"
+          echo "sha256: $(sha256sum "$RUNNER_TEMP/motion-demo.apk" | cut -d' ' -f1)" | tee -a "$BUILD_LOG"
 
       - name: attach it to the release
         uses: softprops/action-gh-release@v2
@@ -101,3 +107,19 @@ jobs:
             will ask you to allow installs from this source.
           files: ${{ runner.temp }}/motion-demo.apk
           fail_on_unmatched_files: true
+
+      - name: say why it failed
+        if: failure()
+        run: |
+          echo "== the failing lines, as annotations =="
+          if [ -f "$BUILD_LOG" ]; then
+            grep -inE 'error|exception|failed|cannot|undefined|not found|no such' "$BUILD_LOG" \
+              | tail -n 40 \
+              | while IFS= read -r line; do
+                  echo "::error::$line"
+                done
+            echo "---- tail ----"
+            tail -n 30 "$BUILD_LOG"
+          else
+            echo "::error::the build log was never written"
+          fi
