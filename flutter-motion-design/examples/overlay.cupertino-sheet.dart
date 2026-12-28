@@ -2,7 +2,6 @@
 // previous route behind it and dismisses on a downward drag. Pass the provided
 // ScrollController to any scrollable inside, or the drag will not dismiss.
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:material_ui/material_ui.dart';
 
 void openFilters(BuildContext context) {
   Navigator.of(context).push(

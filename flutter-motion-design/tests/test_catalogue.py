@@ -128,9 +128,14 @@ class Packages(unittest.TestCase):
 class Examples(unittest.TestCase):
     def test_every_example_is_named_after_a_row(self):
         names = {p.stem for p in (ROOT / "examples").glob("*.dart")}
-        self.assertIn("motion-spec", names)
-        unknown = sorted(names - set(BY_ID) - {"motion-spec"})
+        self.assertIn("motion_spec", names)
+        unknown = sorted(names - set(BY_ID) - {"motion_spec"})
         self.assertEqual([], unknown, "examples named after no row")
+
+    def test_relative_imports_resolve(self):
+        for path in (ROOT / "examples").glob("*.dart"):
+            for target in re.findall(r"import '(?!package:)([^']+)'", path.read_text(encoding="utf-8")):
+                self.assertTrue((path.parent / target).exists(), "%s imports missing %s" % (path.name, target))
 
     def test_examples_import_the_current_design_library(self):
         for path in (ROOT / "examples").glob("*.dart"):

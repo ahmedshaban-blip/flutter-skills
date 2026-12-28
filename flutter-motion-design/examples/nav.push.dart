@@ -2,12 +2,11 @@
 // user has reduced motion on. A custom route does not honour the flag itself.
 import 'package:material_ui/material_ui.dart';
 
-import 'motion-spec.dart';
+import 'motion_spec.dart';
 
 class RisePageRoute<T> extends PageRouteBuilder<T> {
   RisePageRoute({required this.child, required MotionSpec motion, super.settings})
-      : _motion = motion,
-        super(
+      : super(
           transitionDuration: motion.enter,
           reverseTransitionDuration: motion.exit,
           pageBuilder: (context, animation, secondaryAnimation) => child,
@@ -33,7 +32,6 @@ class RisePageRoute<T> extends PageRouteBuilder<T> {
         );
 
   final Widget child;
-  final MotionSpec _motion;
 }
 
 void openDetails(BuildContext context) {

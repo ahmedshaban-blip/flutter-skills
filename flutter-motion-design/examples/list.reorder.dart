@@ -18,13 +18,10 @@ class _QueueScreenState extends State<QueueScreen> {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return ReorderableListView.builder(
       itemCount: _queue.length,
-      // Flutter 3.44 deprecated `onReorder`; if the SDK warns, follow the
-      // migration notice for the replacement callback.
-      onReorder: (oldIndex, newIndex) {
-        setState(() {
-          if (newIndex > oldIndex) newIndex -= 1;
-          _queue.insert(newIndex, _queue.removeAt(oldIndex));
-        });
+      // onReorderItem replaced onReorder in 3.44 and already adjusts newIndex
+      // for the item removed at oldIndex, so no off-by-one correction here.
+      onReorderItem: (oldIndex, newIndex) {
+        setState(() => _queue.insert(newIndex, _queue.removeAt(oldIndex)));
       },
       // With reduced motion the rows still reorder, they just do not lift.
       buildDefaultDragHandles: !reduce,

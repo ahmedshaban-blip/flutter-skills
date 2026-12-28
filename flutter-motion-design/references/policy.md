@@ -80,7 +80,7 @@ Duration gate(BuildContext c, Duration d, String policy) => switch (policy) {
 
 ## Tokens
 
-Put the mode in the theme so one switch changes the whole app. Full class, with a `lerp` that actually interpolates: `examples/motion-spec.dart`.
+Put the mode in the theme so one switch changes the whole app. Full class, with a `lerp` that actually interpolates: `examples/motion_spec.dart`.
 
 ```dart
 final motion = Theme.of(context).extension<MotionSpec>() ?? MotionSpec.medium;

@@ -2,7 +2,7 @@
 // barrier is the route's; the content scales and rises inside it.
 import 'package:material_ui/material_ui.dart';
 
-import 'motion-spec.dart';
+import 'motion_spec.dart';
 
 Future<bool?> confirmDelete(BuildContext context) {
   final motion = Theme.of(context).extension<MotionSpec>() ?? MotionSpec.medium;

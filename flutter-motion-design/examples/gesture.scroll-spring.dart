@@ -2,7 +2,6 @@
 // This is where a spring belongs: the ballistic settle after a fling, not a
 // curve wrapped around a list.
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/physics.dart';
 
 class SpringyScrollPhysics extends ScrollPhysics {
   const SpringyScrollPhysics({super.parent});
@@ -12,11 +11,11 @@ class SpringyScrollPhysics extends ScrollPhysics {
 
   @override
   Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
-    if (velocity.abs() < tolerance.velocity) return null;
+    if (velocity.abs() < toleranceFor(position).velocity) return null;
     // withDurationAndBounce survives changes to the spring formula; stiffness
     // and damping constants do not.
     return ScrollSpringSimulation(
-      const SpringDescription.withDurationAndBounce(
+      SpringDescription.withDurationAndBounce(
         duration: Duration(milliseconds: 500),
         bounce: 0.2,
       ),

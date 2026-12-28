@@ -30,7 +30,8 @@ class _SavePanelState extends State<SavePanel> {
   void _save() {
     setState(() => _status = 'Saved');
     // The announcement is the information; a check mark alone is not.
-    SemanticsService.announce('Saved', Directionality.of(context));
+    // announce() was deprecated after 3.35; sendAnnouncement takes the view.
+    SemanticsService.sendAnnouncement(View.of(context), 'Saved', Directionality.of(context));
   }
 
   @override

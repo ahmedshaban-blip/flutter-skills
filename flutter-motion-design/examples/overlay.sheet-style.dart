@@ -3,7 +3,7 @@
 // wrap the sheet in another transition.
 import 'package:material_ui/material_ui.dart';
 
-import 'motion-spec.dart';
+import 'motion_spec.dart';
 
 Future<void> showEditSheet(BuildContext context, Widget child) {
   final motion = Theme.of(context).extension<MotionSpec>() ?? MotionSpec.medium;

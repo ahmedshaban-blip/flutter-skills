@@ -60,7 +60,7 @@ python3 scripts/pick.py inventory.txt --plan-json plan.json
 
 Read the plan, not the catalogue. The plan names each motion with its duration, curve, cost tier and exclusion. If it excluded something you expected, that is a decision: the exclusion is the answer, or the inventory is wrong.
 
-**5. Build.** Use the implicit widget for one property change, and one controller for a sequence. Read `examples/<id>.dart` only for the rows you are actually implementing, and adapt it to the project's tokens. Register `MotionSpec` in the theme when the project has no motion tokens yet (`examples/motion-spec.dart`).
+**5. Build.** Use the implicit widget for one property change, and one controller for a sequence. Read `examples/<id>.dart` only for the rows you are actually implementing, and adapt it to the project's tokens. Register `MotionSpec` in the theme when the project has no motion tokens yet (`examples/motion_spec.dart`).
 
 **6. Verify.** Check the reduced-motion gate on every animated surface, the cost tier of each motion, the accessibility rules in `references/accessibility.md`, then profile in profile mode on a device. Report what you measured and what you could not.
 

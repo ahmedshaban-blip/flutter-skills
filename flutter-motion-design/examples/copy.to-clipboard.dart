@@ -20,7 +20,7 @@ class _CopyFieldState extends State<CopyField> {
     await Clipboard.setData(ClipboardData(text: widget.value));
     if (!mounted) return;
     setState(() => _copied = true);
-    SemanticsService.announce('Copied', Directionality.of(context));
+    SemanticsService.sendAnnouncement(View.of(context), 'Copied', Directionality.of(context));
     await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _copied = false);
   }

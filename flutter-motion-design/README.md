@@ -116,7 +116,7 @@ The plan marks the shared element as the single hero and drops every other hero 
 
 ## Changing the default mode
 
-The mode is a `ThemeExtension` (`MotionSpec` in `examples/motion-spec.dart`):
+The mode is a `ThemeExtension` (`MotionSpec` in `examples/motion_spec.dart`):
 
 ```dart
 MaterialApp(

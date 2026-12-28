@@ -4,7 +4,6 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/physics.dart';
 
 /// Exponential decay from an initial velocity: x(t) = v0 * (1 - e^(-k t)) / k.
 class DecaySimulation extends Simulation {

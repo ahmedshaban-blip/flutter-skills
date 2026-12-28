@@ -2,7 +2,7 @@
 // fold get no animation, and a long list never animates at all.
 import 'package:material_ui/material_ui.dart';
 
-import 'motion-spec.dart';
+import 'motion_spec.dart';
 
 class StaggeredList extends StatefulWidget {
   const StaggeredList({super.key, required this.items});
