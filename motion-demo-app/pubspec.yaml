@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # The design library the skill targets: package:flutter/material.dart is
+  # deprecated from Flutter 3.47 on, and the skill's examples import material_ui.
+  material_ui: any
 
 dev_dependencies:
   flutter_test:
