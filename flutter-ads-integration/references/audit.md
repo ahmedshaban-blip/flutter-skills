@@ -31,6 +31,7 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 | P2 | all | Not covering content | the ad does not sit on top of text or an input |
 | P3 | all | No accidental-click risk | no ad inside a scroll where a swipe lands on it, no ad under a close button |
 | P4 | all | No dead-end screen | no screen whose only control is a close button, with an ad on it |
+| P5 | all | Sign-up and sign-in banners | not over the fields or the submit button, and not moved or covered when the keyboard opens |
 ### 3. Timing
 
 | Id | Platform | Case | How to check |
@@ -123,8 +124,7 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 Case V2 is not a number comparison, and it is not about AdMob only: whatever network the project uses, fetch each ad package's current version from that network's own official source at audit time, then read the changelog and classify the update:
 - **Material**: a breaking API change, a security or policy fix, a new SDK or store requirement, or a required migration.
 - **Routine**: no material effect on this project.
-- **Routine** update: say plainly that it is not material, and offer it as an ordinary choice.
-- **Material** update: understand the change and put it inside the choice itself: what changes, and what happens if he skips it. "There is a newer version" is not an acceptable choice.
+- **Routine**: say plainly that it is not material, and offer it as an ordinary choice. **Material**: understand the change and put it inside the choice itself: what changes, and what happens if he skips it. "There is a newer version" is not an acceptable choice.
 - The decision is always his, and an audit never performs an update on its own.
 
 ## The report
