@@ -14,17 +14,22 @@ import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import app_surface
+
 ROOT = Path(".")
 DART = []
+TESTS = []
 MANIFEST = None
 PLIST = None
 PUBSPEC = None
 
 
 def load(root):
-    global ROOT, MANIFEST, PLIST, PUBSPEC, DART
+    global ROOT, MANIFEST, PLIST, PUBSPEC, DART, TESTS
     ROOT = Path(root).resolve()
     DART = sorted((ROOT / "lib").rglob("*.dart")) if (ROOT / "lib").is_dir() else []
+    TESTS = sorted((ROOT / "test").rglob("*.dart")) if (ROOT / "test").is_dir() else []
     MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
     PLIST = ROOT / "ios/Runner/Info.plist"
     PUBSPEC = ROOT / "pubspec.yaml"
@@ -79,9 +84,11 @@ def file_check(cid, title, path, pattern, want_absent=False, na_ok=False):
 
 
 def main(argv):
-    root = "."
+    root, base = ".", "HEAD"
     if "--root" in argv:
         root = argv[argv.index("--root") + 1]
+    if "--base" in argv:
+        base = argv[argv.index("--base") + 1]
     load(root)
     if not DART:
         print("MISSING A0 no Dart code under lib/: point --root at the app")
@@ -128,18 +135,9 @@ def main(argv):
                              r"RETURN_ADS_ENABLED|SPLASH_ADS_ENABLED")
     if PUBSPEC is not None and re.search(r"levelplay|ironsource", text(PUBSPEC), re.I):
         failed += code("H1", "the LevelPlay app key is in the build", r"appKey")
-    # C and D. no scan reaches these
-    check("MANUAL", "C1", "demand for this format in this region",
-          "test ads render means the integration is sound and this is demand")
-    check("MANUAL", "C2", "the ad unit is older than an hour, the account is approved", "")
-    check("MANUAL", "D1", "no ad blocker and no private DNS filter on the test device", "")
-    check("MANUAL", "D2", "no VPN on the test device", "")
-    check("MANUAL", "D3", "a real device, not an emulator", "")
-    check("MANUAL", "D4", "the device clock is right", "")
-    check("MANUAL", "C3", "app-ads.txt is live at the developer website root", "")
-    check("MANUAL", "H3", "the ad unit is switched to live", "")
-    check("MANUAL", "H4", "the network is activated on both dashboards", "")
-    check("MANUAL", "H7", "the integration helper and the test module were run", "")
+    # A12, A14, A16 and B15: the app's own access pattern, its flow test, the diff
+    failed += app_surface.run(ROOT, base, DART, TESTS)
+    # C, D and the consoles are printed as MANUAL lines by app_surface.run
     return 1 if failed else 0
 
 

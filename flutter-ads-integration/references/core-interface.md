@@ -58,6 +58,8 @@ Ads are additive. The integration adds a connection point and changes nothing ab
 - **Never convert one into the other.** A screen that called `AdCore.instance` and starts calling `context.read<AdCore>()` throws when nothing above it provides that type, and the throw lands before whatever the screen was doing. The case that produced this rule: a `Navigator.push` never ran, so the page and its ad broke together.
 - **One connection point.** One place registers the adapter, one place initializes, and screens call the core. Anything else the integration touches is a defect.
 - **The ad can never break the screen.** A missing ad, a failed load or a refused consent leaves the screen working and the user's action running.
+- **Nothing outside the surface moves.** A flow, a state class, a route or a name outside `lib/ads/` that looks wrong goes in the walkthrough as a note, not in the diff. `scripts/app_surface.py` fails the run if the diff touched it, and fails a new pubspec dependency that is not an ad package.
+- **Prove it.** One test under `test/` runs the screen's own action with ads off and with an ad failing: the action completes, the screen opens, and nothing throws. `no-show.md` has the row, and the pre-flight looks for the test.
 
 ## Adding a network in three steps
 

@@ -28,6 +28,10 @@ Every row below has four parts: what the log shows, what the shipped code does a
 | A9 | An ad held so long it expired | show failed, expired | app open is reloaded when it is older than its own lifetime | a handle kept across a long session | S2 |
 | A10 | Two shows in flight at once | show failed, already showing | one show per handle, a second returns false | a trigger fired twice from one tap | S2 |
 | A11 | An app open shown before the first frame, or on every resume | it covers the splash, or shows twice | `appOpenMode` decides in the core, and the listener starts after the first frame | the call site that starts the listener | S10, S14 |
+| A12 | A call site reaching the core through something the app never registered: a provider, a locator, a singleton of its own | an exception before the navigation, and no ad | the call site uses the way the app already reaches its objects, and `app_surface.py` fails a pattern the app does not use | grep the app for that pattern: if it exists only in the ad code, it is new | S10 |
+| A13 | An ad that is not ready or fails changes the app's behaviour | the action never completes, or a screen does not open | `show` returns false and the caller runs its action; nothing waits on an ad | the flow test, with ads off and with an ad failing | S10 |
+| A14 | A change outside the ad surface: a flow, navigation, state, routing or business logic | behaviour differs once the ads are removed | `app_surface.py` fails every changed file outside the ad surface, instead of noting it | the diff, before the merge | S10 |
+| A16 | No proof that the flow is unchanged | nothing | the plan requires a test of the flow with ads off and with an ad failing | the test, or its absence | S10 |
 
 ## B. IDs and setup
 
@@ -49,6 +53,7 @@ Every row below has four parts: what the log shows, what the shipped code does a
 | B12 | A Start.io app ID missing or empty | invalid app id passed to init | the app ID is the whole integration, in both platform files | both files, and the portal's value | S9, S8 |
 | B13 | An AppLovin SDK key with a trailing space, or the wrong key | SDK key is invalid | the key is read from the build, never typed into a screen | the dashboard's key, pasted again | S7 |
 | B14 | Test device IDs left in a release build | test ads in production, or an invalid-traffic flag | test devices are registered in debug only, from the log line | the release build's request configuration | S10, S4 |
+| B15 | A dependency the app did not already have | a build error, or a second provider in the tree | `app_surface.py` fails a new pubspec dependency that is not an ad package | the pubspec diff | S10 |
 
 ## C. Fill and demand
 
@@ -104,6 +109,8 @@ Run `python3 scripts/preflight.py --root <project>` in integration mode before t
 - A `MISSING` line is the integration not being done, whatever the plan says. Fix it, or say plainly that it is not done.
 - A `MANUAL` line is a check no scan can make: the device, the network's demand, the unit's age. Each one gets an answer in the walkthrough or the report.
 - An `NA` line is a check that does not apply to this project, such as an iOS file in an Android-only app. Say why it does not apply.
+
+It also runs `scripts/app_surface.py`, which prints the app-side checks: the call sites use the access pattern the app already uses (A12), the app's own action completes when an ad is skipped or fails (A13), the diff stays inside the ad surface (A14), a test proves the flow with ads off (A16), and no dependency the app did not have is added (B15). Pass `--base <the commit before the ad work>` so the diff has something to compare against.
 
 In audit mode the script's output is a finding list, never an edit: the audit reports, then asks whether to fix.
 

@@ -38,6 +38,9 @@ class PreflightTest(unittest.TestCase):
         (ads / "consent_gate.dart").write_text(
             "Future<void> start() async { if (await canRequestAds()) {} }\n"
             "Future<void> options() => showPrivacyOptionsForm(onError: (e) {});\n")
+        (root / "test").mkdir(parents=True)
+        (root / "test" / "flow_test.dart").write_text(
+            "void main() { test('the flow works with ads off', () { AdCore.instance; }); }\n")
         (ads / "startup.dart").write_text(
             "void boot() { WidgetsBinding.instance.addPostFrameCallback((_) {}); }\n")
         (root / "android/app/src/main/AndroidManifest.xml").write_text(

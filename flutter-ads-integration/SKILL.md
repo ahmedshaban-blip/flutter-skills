@@ -104,7 +104,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 ## Step 8 - Verify and summarize
 
 - Run on a device or in a browser with test ads, read the log or the console (`verification.md` has what a fill and a failed fill look like), then write `report.md`'s template. Done when every line of the template has an answer. **Ceilings**: placement plan one line per screen, audit report one line per case, walkthrough one page.
-- Run `python3 scripts/preflight.py --root <project>` before you call it done, in both modes. A `MISSING` line is unfinished work, whatever the plan says, and every `MANUAL` line is answered in the walkthrough or the report (`no-show.md` says what each id means).
+- Run `python3 scripts/preflight.py --root <project> --base <the commit before the ad work>` before you call it done, in both modes. A `MISSING` line is unfinished work, whatever the plan says, and every `MANUAL` line is answered in the walkthrough or the report (`no-show.md` says what each id means).
 
 ## Hard rules
 
@@ -117,7 +117,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 - **Audit mode never runs on a project with no ads**, never edits code on its own, and asks no level: it reads which level the project behaves like and reports it.
 - **Test IDs never ship in release**, and **one show method per format**: no format borrows another's, and the switch lives in the adapter.
 - **Initialization happens once**, in the core, after consent. The consent helper never initializes.
-- **Ads are additive: never change app logic.** One connection point, and the ad object is reached the way the app already reaches its services: a singleton stays a singleton, and a provider the app already has is used as it is. Never introduce a provider, a locator or an inherited widget the app does not have, and never swap a call that works for one that can throw. `core-interface.md` has the case that broke a page and its ad at once.
+- **Ads are additive: never change app logic.** One connection point, and the ad object is reached the way the app already reaches its services: a singleton stays a singleton, and a provider the app already has is used as it is. Never introduce a provider, a locator, an inherited widget or a dependency the app does not have, never swap a call that works for one that can throw, and never refactor, rename or reorder anything outside the ad surface: report it instead. An ad that is not ready or fails never changes behaviour, and a test proves the flow with ads off. `core-interface.md` has the case that broke a page and its ad at once, and `scripts/app_surface.py` fails a diff outside the ad surface.
 - **App open honours the mode he chose.** A resume listener that always shows is a defect.
 - **Frequency caps are his numbers**, with no default and no recommendation. **No invented ID and no real-looking placeholder.** A missing value stops the plan.
 - **No code before plan approval**, no ad code before the placement proposal is approved, **no dependency is ever removed**, and the screen inventory comes from the tree and the routes, not from reading every file.
