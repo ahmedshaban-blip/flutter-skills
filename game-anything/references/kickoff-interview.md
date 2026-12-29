@@ -15,6 +15,11 @@ the requirements.
 If the owner says to decide, or answers only part, use the recommendations for the rest and
 mark them `assumed: true`.
 
+The creation mode is not one of these questions. It was asked in SKILL.md step 1, before this message,
+and is remembered for the project, so do not reopen it here. In Native creation ask only what
+materially changes the game: skip the interview entirely when the brief already answers it, and never
+run the full four-question version on the Native path.
+
 ### 1. Settle the decisions that shape the game
 
 Read the prompt and any supplied references. Extract the owner's words and preserve them in

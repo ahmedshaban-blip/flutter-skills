@@ -10,9 +10,10 @@ When a decision fails in play, match the observed problem to [sound and mute](au
 
 ## Start a Game-Anything Game
 
-Run `ga start <dir> "<request>" --mode auto` with the exact active model via --model
-when known. For an existing project run `ga next <dir>`. Follow the printed creation
-mode. For Native use Native creation and its optional craft guides.
+Run `ga start <dir> "<request>" --mode native` or `--mode guided`, the mode the owner chose in
+SKILL.md step 1, with the exact active model via `--model` when known. Never pass `--mode auto` unless
+the owner asked for model-based routing. For an existing project run `ga next <dir>`; an explicit mode
+the owner names wins over any stored one. For Native use Native creation and its optional craft guides.
 For a new Guided creation (flow version 9), follow Guided creation
 and choose [craft guidance](game-design.md), the [interaction skill](interactions.md) or game tools as needed. Use your own host to search. Start with the playable decision. A UI game
 can use the browser play route directly. Use the agent and policy interfaces
@@ -24,6 +25,14 @@ Once the main action works in `game/index.html`, check the host's `play_game` fe
 Follow [first-play research](playtest-research.md). Find a concrete mismatch, change the game itself and call `replay_guest` on the relevant input. When a second invitation is authorized, call `fresh_player` on the edit and compare reports. Keep the original player, author replay and new player separate. Leave missing checks pending.
 
 For a change after delivery use `ga start <existing-dir> "<change>"`.
+
+## The first loop, and the delivery
+
+Aim for a playable first loop in 3-5 minutes. Run `ga serve --json` in a live session and share the
+unverified URL as soon as the loop is playable, then keep building the remaining requested content.
+Restart the frozen preview after edits. Skip screenshots and verification for local play unless the
+owner asks for them; `ga next <dir> --all` is the formal delivery and keeps its checks. Respect
+explicit checkpoints and older project workflows. Resolve paths from `npx --no-install ga where`.
 
 ## Command routes for host tools and engines
 

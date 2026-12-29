@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / 'SKILL.md'
 REFERENCES = ROOT / 'references'
-AUTHORED = [SKILL, REFERENCES / 'verify.md', *sorted((ROOT / 'scripts').glob('*.mjs')), *sorted((ROOT / 'tests').glob('*.py'))]
+AUTHORED = [SKILL, REFERENCES / 'verify.md', REFERENCES / 'cli.md', *sorted((ROOT / 'scripts').glob('*.mjs')), *sorted((ROOT / 'tests').glob('*.py'))]
 CAP = 150
 
 
