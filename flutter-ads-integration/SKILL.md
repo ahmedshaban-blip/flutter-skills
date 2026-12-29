@@ -4,7 +4,7 @@ description: "Integrate ads into a Flutter app, or audit an integration that alr
 ---
 
 # Flutter Ads Integration
-Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
 
 A mode gate, a platform choice, a network choice, an intensity level, then the work. Never skip a gate, never skip a step, and check each completion criterion before moving on.
 

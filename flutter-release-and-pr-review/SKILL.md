@@ -12,7 +12,7 @@ metadata:
 ---
 
 # Flutter Release and PR Review
-Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
 
 Run one of two independent workflows: prepare and verify a Flutter release, or perform a local pull-request review. Release work stops before publishing or uploading; review work produces a local report and never changes the reviewed code unless separately requested.
 
