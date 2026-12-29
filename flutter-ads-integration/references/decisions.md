@@ -1,6 +1,6 @@
 # Decisions: one network, or a mediator
 
-Read this when: Step 2a starts, before you ask him which network.
+Read this when: Step 3a starts, before you ask him which network.
 
 ## The question that decides the architecture
 
@@ -31,9 +31,11 @@ Every "no", and a single named network, means a direct adapter.
 | Unity Ads (`unity_ads_plugin`) | banner and video ads only | adapter plan, **no implementation ships** |
 | AppLovin MAX (`applovin_max`) | interstitial, rewarded, banner, MREC | adapter plan, **no implementation ships** |
 | Meta Audience Network | no usable Flutter SDK | plan only, reach it through a mediator |
+| Google AdSense and Ad Manager (web) | no official plugin for an ordinary web app | a web adapter over the page: a page-level script or a platform view |
 
 - Meta is **bidding only** now, and `facebook_audience_network` was last published 4 years ago. Do not build on it.
 - `applovin_max` lists no native and no app open format in its own description, and its pub.dev publisher is an unverified uploader. Read its page before promising a format.
+- The `google_adsense` package is not the web route: its own page says web games only, H5 Games Ads in beta with an application, and the Ad Unit Widget experimental and invitation-only. `web.md` covers what to do instead.
 - A mediator does not remove the need for an adapter. It changes what the adapter talks to: GMA or MAX stays the only SDK in `pubspec.yaml`, and the partners live in the mediator's dashboard.
 
 ## The honest-scope rule
