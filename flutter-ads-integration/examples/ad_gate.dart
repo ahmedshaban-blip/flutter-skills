@@ -53,11 +53,11 @@ class AdGate {
     if (premium) return shut(AdBlock.premium);
     if (!consent) return shut(AdBlock.consent);
     if (!ready) return shut(AdBlock.notReady);
-    open();
+    allow();
   }
 
   /// Open the gate and replay every held request, in the order it arrived.
-  void open() {
+  void allow() {
     _block = null;
     _saidSo = false;
     final held = List<void Function()>.from(_held);

@@ -85,7 +85,7 @@ class ReferenceTest(unittest.TestCase):
 class PreventionInCodeTest(unittest.TestCase):
     def test_the_request_is_held_and_replayed(self):
         gate = example("ad_gate.dart")
-        for phrase in ("Future<bool> waitUntilReady", "void hold(", "void open()",
+        for phrase in ("Future<bool> waitUntilReady", "void hold(", "void allow()",
                        "for (final request in held)", "void shutFor("):
             self.assertIn(phrase, gate, "ad_gate.dart is missing: %s" % phrase)
         core = example("ad_core.dart")

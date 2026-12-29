@@ -2,6 +2,7 @@
 // format code lives in the mobile_*.dart files beside this one, one per format,
 // and only those files import the SDK. Screens and the core never do.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../ad_core.dart';
 import 'mobile_banner.dart';
