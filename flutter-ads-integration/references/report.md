@@ -24,6 +24,8 @@ Consent: <UMP yes/no, ATT yes/no, privacy options entry point: where>.
 App open: <cold start only | also on resume>.
 Caps: <file:line>.
 Verification: <device, what served, error codes seen>.
+Pre-flight: <every check PASS, and the answer for each MANUAL line>.
+Outside the ad surface: <none, or what looked wrong and was reported instead of changed>.
 Left for you: <ad units, app-ads.txt, store data answers>.
 ```
 

@@ -108,12 +108,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # Every ads example is copied here and analyzed as it ships, because each one
-    # is meant to be copied into an app unchanged: the core, the AdMob adapter,
-    # and the adapters for AppLovin MAX, Unity LevelPlay, Unity Ads and Start.io,
-    # plus the waterfall. The analyze step is blocking: a sample that does not
-    # compile is a defect in the skill, not a note. A format claim that the
-    # package does not back shows up here as a missing member or a wrong
-    # signature, on the first run, before anyone copies it into an app.
+    # is meant to be copied into an app unchanged: the types, the gate, the core,
+    # the per-format call surface, the slot, the AdMob adapter, and the adapters
+    # for AppLovin MAX, Unity LevelPlay, Unity Ads and Start.io, with one file per
+    # format beside each one, plus the waterfall. The analyze step is blocking: a
+    # sample that does not compile is a defect in the skill, not a note. A format
+    # claim that the package does not back shows up here as a missing member or a
+    # wrong signature, on the first run, before anyone copies it into an app.
     #
     # web_ads.dart is the one exception and is left out: it imports browser-only
     # APIs (dart:js_interop, package:web) that do not analyze in a plain package.
@@ -137,6 +138,11 @@ jobs:
           # The samples are written for a real app's lib/ads layout, so lay them
           # out the way the app they were taken from is laid out.
           mkdir -p lib/ads/adapters
+          cp ../flutter-ads-integration/examples/ads.dart lib/ads/ads.dart
+          cp ../flutter-ads-integration/examples/ad_types.dart lib/ads/ad_types.dart
+          cp ../flutter-ads-integration/examples/ad_gate.dart lib/ads/ad_gate.dart
+          cp ../flutter-ads-integration/examples/ad_calls.dart lib/ads/ad_calls.dart
+          cp ../flutter-ads-integration/examples/ad_slot.dart lib/ads/ad_slot.dart
           cp ../flutter-ads-integration/examples/ad_core.dart lib/ads/ad_core.dart
           # One adapter file per network, plus one file per format beside it.
           for f in mobile_ads mobile_banner mobile_native mobile_fullscreen \
