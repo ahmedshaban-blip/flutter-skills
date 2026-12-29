@@ -63,8 +63,8 @@ Which network, and which formats: banner, interstitial, rewarded, rewarded inter
 ### 3c. Placement, trigger and caps
 For each format: which screens, where, and which action triggers it. The frequency cap is **his choice**: ask for the number and do not propose a default.
 
-### 3d. IDs
-The app ID per platform (the one with `~`), and a production ad unit ID per format and platform. On web, the publisher or network ID and the ad slot IDs.
+### 3d. IDs, from the checklist
+Print `prerequisites.md` for the platforms he chose and walk it in order. It says what each value is, the exact page to open, and what to paste back. A missing value stops the step; never invent one or leave a placeholder.
 
 ### 3e. Consent, ATT, ad-free tier
 Consent through the mobile consent tool on Android and iOS, and a consent platform on web. ATT on iOS. Whether an ad-free tier exists, and how it is stored.
@@ -117,6 +117,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 - **Frequency caps are his numbers.** No default, no recommendation.
 - **No code before plan approval**, and never remove an existing dependency or migrate an unrelated file.
 - **A network with no adapter is labelled as planned**, in the plan and in the walkthrough.
+- **No invented ID and no real-looking placeholder.** A missing value stops the plan.
 - **No ad while a screen is loading**, and no ad that covers a control.
 
 ## Design-library imports
@@ -126,7 +127,6 @@ Before writing a design import, read the project's own Flutter version: the `env
 - If that version ships the design libraries as standalone packages, import `package:material_ui/material_ui.dart` (and `cupertino_ui` for Cupertino widgets).
 - If it does not, keep `import 'package:flutter/material.dart';`. The standalone package refuses to resolve there.
 - **Never migrate a project unless the user asks.** When they ask, it is `dart fix --apply --code=migrate_design_widgets`.
-- The ad files in `examples/` import only `package:flutter/widgets.dart` and the ad package, so they compile either way.
 
 ## References
 
@@ -145,5 +145,6 @@ Open one when its row says so. Costs are approximate.
 | [versions.md](references/versions.md) | any step that touches a dependency or an API: read it today | about 0.5k |
 | [report.md](references/report.md) | Step 6: the walkthrough template | about 0.3k |
 | [audit.md](references/audit.md) | Step 0 audit mode: the cases, the report, and the no-edit rule | about 2.3k |
+| [prerequisites.md](references/prerequisites.md) | Step 3d: every ID, the exact page, and what to paste back | about 1.2k |
 
-All eleven are about 8.8k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, and `audit.md` only in audit mode.
+All twelve are about 10k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, and `audit.md` only in audit mode.
