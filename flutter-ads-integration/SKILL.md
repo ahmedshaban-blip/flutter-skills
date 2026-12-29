@@ -44,7 +44,7 @@ Ask which level he wants, and say what each one costs him, not just its name:
 
 The level changes frequency, never the safety rules; `intensity.md` has the per-format table for each one.
 
-**Invariant at every level**: no ads on first run, on a data-entry screen, or on any screen with an operation in progress. Sign-up, sign-in and settings may carry a banner at Intensive and Normal, never over the fields or the submit button and never shifting when the keyboard opens; Light keeps them ad-free. A level raises frequency and never lifts a rule.
+**Invariant at every level**: no ads on first run, or on any screen with an operation in progress. Sign-up, sign-in, settings and data-entry screens may carry a banner at Intensive and Normal, never over the fields or the submit button and never shifting when the keyboard opens; Light keeps them ad-free. A level raises frequency and never lifts a rule.
 
 Asked here because it decides how deep discovery goes and what the plan proposes; asking afterwards means analysing the same screens twice. Done when he has named one level and it is written into the plan.
 
