@@ -1,0 +1,57 @@
+# The core interface and the adapter contract
+
+Read this when: Step 5 plans files, or a new network is added.
+
+## Why a core
+
+Screens must never import a network SDK. When they do, a network change becomes a screen change, and every screen carries that network's types, loaders and dispose rules.
+
+One small interface, one adapter per network, and screens talk to the core only.
+
+## The five types
+
+```dart
+enum AdFormat { banner, interstitial, rewarded, native, appOpen }
+
+abstract class AdHandle {
+  AdFormat get format;
+  bool get isReady;
+  Future<void> load();
+  Future<bool> show({void Function(int amount, String type)? onReward});
+  void dispose();
+}
+
+abstract class AdNetworkAdapter {
+  String get id;
+  Set<AdFormat> get supportedFormats;
+  Future<void> initialize();
+  AdHandle create(AdFormat format, {required String placement});
+}
+```
+
+- `show` returns whether it actually showed. The caller decides what to do with a `false`, and never assumes the action was interrupted.
+- `onReward` exists on the interface because the core cannot know which format rewards. Only a rewarded handle calls it; every other format ignores it.
+- `isReady` is false before the first load, false while showing, and false again after a show until a reload starts.
+
+## Adapter contract
+
+1. One file per network: `lib/ads/adapters/<network>_adapter.dart`. Nothing else in the app imports it.
+2. `supportedFormats` is declared, not implied. A format the SDK does not have is absent from the set, and the core refuses it with a clear message instead of a silent no-op.
+3. One show method per format, named for the format. No shared "show anything" method.
+4. Every handle disposes in one place: the owner's `dispose`, or the dismiss callback for full-screen formats.
+5. The adapter never initializes the SDK. The core does, once, after consent. See `consent.md`.
+6. Test IDs live in the adapter, chosen by `kDebugMode`, and nowhere else.
+
+## Adding a network in three steps
+
+1. Read the plugin's page and changelog for the current major, today.
+2. Write `supportedFormats` from what the plugin actually exposes.
+3. Implement `create` for those formats only, with the per-format rules in `formats.md`.
+
+That is the whole point of the split: a new network is a new file, not a rewrite. A web adapter is its own adapter for the same reason: the same interface, a completely different implementation behind it.
+
+## The core owns three things
+
+- **Initialization once.** One `initialize()` that the app calls once, before the first ad request.
+- **The gate.** Premium, consent, and offline are checked once in the core, not in each screen.
+- **The registry.** `AdCore.instance.handle(format, placement: 'home_banner')` returns the handle for that placement, so a screen never constructs an ad.

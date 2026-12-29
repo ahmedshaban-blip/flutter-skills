@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flutter Ads Integration"
+  short_description: "Integrate ads, or audit an existing integration"
+  default_prompt: "Use $flutter-ads-integration: ask integration or audit first, then the platform (Android, iOS, Web), then follow the steps in order with one method per format, consent before one initialization, and no pinned versions."
