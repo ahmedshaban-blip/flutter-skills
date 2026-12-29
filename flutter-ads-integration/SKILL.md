@@ -116,6 +116,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 - **Audit mode never runs on a project with no ads**, never edits code on its own, and asks no level: it reads which level the project behaves like and reports it.
 - **Test IDs never ship in release**, and **one show method per format**: no format borrows another's, and the switch lives in the adapter.
 - **Initialization happens once**, in the core, after consent. The consent helper never initializes.
+- **Ads are additive: never change app logic.** One connection point, and the ad object is reached the way the app already reaches its services: a singleton stays a singleton, and a provider the app already has is used as it is. Never introduce a provider, a locator or an inherited widget the app does not have, and never swap a call that works for one that can throw. `core-interface.md` has the case that broke a page and its ad at once.
 - **App open honours the mode he chose.** A resume listener that always shows is a defect.
 - **Frequency caps are his numbers.** No default, no recommendation.
 - **No invented ID and no real-looking placeholder.** A missing value stops the plan.
@@ -132,7 +133,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [networks.md](references/networks.md) | Step 2: the routes, the three shapes, the formats, and what to do when his AdMob account is unusable | about 2.5k |
 | [mediation.md](references/mediation.md) | Step 2 chose AdMob with mediation: the adapters, the groups, the consent lists, the test modes | about 1.0k |
 | [decisions.md](references/decisions.md) | Step 5a: one network or a mediator, and what each route really covers | about 1.2k |
-| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the adapter contract, and the adapters that ship | about 0.8k |
+| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the adapter contract, and the adapters that ship | about 1.1k |
 | [formats.md](references/formats.md) | Step 7: per-format wiring, retry, disposal, caps, app open, and what each network has | about 1.1k |
 | [consent.md](references/consent.md) | Step 7: consent, ATT, regions, the single initialization, and each network's own consent call | about 1.1k |
 | [platform-setup.md](references/platform-setup.md) | Step 7: manifest, plist, SKAdNetwork, app-ads.txt, test devices, per network | about 1.1k |
@@ -146,4 +147,4 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [placement.md](references/placement.md) | Step 4b: which screen carries which format, cheaply | about 0.8k |
 | [intensity.md](references/intensity.md) | Step 3: what each level changes, and what it never changes | about 0.8k |
 
-All sixteen are about 18.6k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 8.4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
+All sixteen are about 19.0k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 8.9k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.

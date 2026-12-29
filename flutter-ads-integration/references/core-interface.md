@@ -50,6 +50,15 @@ Banner and native are the two inline formats: `slot()` returns their widget, and
 
 A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready once the core has asked for it, and the widget reports the real outcome in the log. `formats.md` says so, and the walkthrough repeats it.
 
+## Reaching the ad object the app's way
+
+Ads are additive. The integration adds a connection point and changes nothing about how the app runs: no new provider, no new service locator, no inherited widget the app did not already have, and no change to navigation, state or startup order.
+
+- **Find how the app already reaches its services, and use that.** If a screen calls a singleton (`AdCore.instance`), the ad code calls the same singleton. If the app already injects its services through a provider or a locator, the ad object is registered there and reached the way its other services are.
+- **Never convert one into the other.** A screen that called `AdCore.instance` and starts calling `context.read<AdCore>()` throws when nothing above it provides that type, and the throw lands before whatever the screen was doing. The case that produced this rule: a `Navigator.push` never ran, so the page and its ad broke together.
+- **One connection point.** One place registers the adapter, one place initializes, and screens call the core. Anything else the integration touches is a defect.
+- **The ad can never break the screen.** A missing ad, a failed load or a refused consent leaves the screen working and the user's action running.
+
 ## Adding a network in three steps
 
 1. Read the plugin's page and changelog for the current major, today.
