@@ -22,9 +22,9 @@ This phase is where a token budget disappears. Keep it to one pass:
 | a real thing to pay for: extra use, extra feature, a hint | rewarded | the user gets something back |
 | the app entry point | app open | cold start only |
 
-**Never on**: first run, any data-entry screen, or any screen with an operation in progress.
+**Never on**: first run, or any screen with an operation in progress.
 
-**Sign-up, sign-in and settings** depend on the level, and the rule and its conditions live in `intensity.md`. Do not restate them here.
+**Sign-up, sign-in, settings and data entry** depend on the level, and the rule and its conditions live in `intensity.md`. Do not restate them here.
 
 ## The rules behind the table
 
