@@ -13,7 +13,7 @@ One page at a time: trace it, report what is wrong with evidence, fix it only if
 - He names a widget or a file and wants it judged, not redesigned.
 - A review exists and he wants its findings fixed.
 
-Not this skill: a redesign (flutter-existing-screen-redesign), caching (flutter-caching), motion (flutter-motion-design), a whole app (flutter-app-audit). When the work turns into one of those, say so and stop.
+Not this skill: a redesign, caching (flutter-caching), motion (flutter-motion-design), a whole app (flutter-app-audit). When the work turns into one of those, say so and stop.
 
 ## Non-negotiables
 
