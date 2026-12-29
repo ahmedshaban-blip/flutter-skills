@@ -64,7 +64,7 @@ class ImportTest(unittest.TestCase):
                 self.assertFalse(package in body, "%s imports %s" % (page.name, package))
 
     def test_the_mobile_sdk_stays_out_of_the_web_adapter(self):
-        self.assertFalse("google_mobile_ads" in read(EXAMPLES / "web_adapter.dart"))
+        self.assertFalse("google_mobile_ads" in read(EXAMPLES / "web_ads.dart"))
 
 
 class HonestScopeTest(unittest.TestCase):
