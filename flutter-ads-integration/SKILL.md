@@ -36,7 +36,6 @@ Ask this before Discover, and take one or several answers: **Android, iOS, Web.*
 - **Web**: the web adapter and `web.md`. No mobile SDK call belongs in that build.
 - **Both**: two adapters behind one core. Say so in the plan; it is not one adapter with a flag.
 - **Desktop**: out of scope. Say it once, plainly, and do not offer a workaround.
-**Done when**: the platform list is written down, and it appears in the plan.
 
 ## Step 2 - Discover
 
@@ -48,7 +47,10 @@ Scan before asking anything else.
 4. `web/index.html` and `web/`: any existing ad script, consent platform or ads.txt route.
 5. Every screen file (`*_screen.dart`, `*_page.dart`, or the project's own naming), any existing reward or premium flag, `lib/main.dart` for an existing SDK initialization, and `lib/services/` for an existing ad service.
 
-**Done when**: you have the screen list, the installed ad packages, the Flutter constraint, the platform list, and a flag for existing ad code.
+### 2b. Placement discovery, before any code
+For a project with no ads yet, propose where they go before the interview: `placement.md`. Build the screen inventory from the tree and the routes only, open just the candidates once, and print one line per screen with a format and a reason. **Wait for approval**; no ad code before it.
+
+**Done when**: you have the screen list, the installed ad packages, the Flutter constraint, the platform list, a flag for existing ad code, and an approved placement proposal.
 
 ## Step 3 - Interview
 
@@ -115,18 +117,11 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 - **Initialization happens once**, in the core, after consent. The consent helper never initializes.
 - **App open honours the mode he chose.** A resume listener that always shows is a defect.
 - **Frequency caps are his numbers.** No default, no recommendation.
-- **No code before plan approval**, and never remove an existing dependency or migrate an unrelated file.
+- **No code before plan approval**, and no ad code before the placement proposal is approved.
+- **Never remove an existing dependency**, and take the screen inventory from the tree and the routes, not from reading every file.
 - **A network with no adapter is labelled as planned**, in the plan and in the walkthrough.
 - **No invented ID and no real-looking placeholder.** A missing value stops the plan.
 - **No ad while a screen is loading**, and no ad that covers a control.
-
-## Design-library imports
-
-Before writing a design import, read the project's own Flutter version: the `environment:` constraint, `flutter --version`, or `.fvmrc`.
-
-- If that version ships the design libraries as standalone packages, import `package:material_ui/material_ui.dart` (and `cupertino_ui` for Cupertino widgets).
-- If it does not, keep `import 'package:flutter/material.dart';`. The standalone package refuses to resolve there.
-- **Never migrate a project unless the user asks.** When they ask, it is `dart fix --apply --code=migrate_design_widgets`.
 
 ## References
 
@@ -146,5 +141,6 @@ Open one when its row says so. Costs are approximate.
 | [report.md](references/report.md) | Step 6: the walkthrough template | about 0.3k |
 | [audit.md](references/audit.md) | Step 0 audit mode: the cases, the report, and the no-edit rule | about 2.3k |
 | [prerequisites.md](references/prerequisites.md) | Step 3d: every ID, the exact page, and what to paste back | about 1.2k |
+| [placement.md](references/placement.md) | Step 2b: which screen carries which format, cheaply | about 0.6k |
 
-All twelve are about 10k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, and `audit.md` only in audit mode.
+All thirteen are about 11k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, and `audit.md` only in audit mode.
