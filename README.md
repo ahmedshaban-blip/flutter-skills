@@ -50,6 +50,7 @@ A few skills came from a staging folder in the source tree called `New folder` a
 - [`flutter-release-and-pr-review`](#flutter-release-and-pr-review) - Review Flutter PRs and prepare verified releases.
 - [`flutter-security-audit`](#flutter-security-audit) - Audit a Flutter app's security against OWASP MASVS: a read-only scanner returns evidence with `file:line`, every finding is mapped to its MASVS control, MASWE weakness, Mobile Top 10 tag and MAS profile, and the report comes with JSON. Never changes app logic.
 - [`flutter-ui-screenshot`](#flutter-ui-screenshot) - Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS and Linux - from a reference screenshot ...
+- [`game-anything`](#game-anything) - Turn a topic into a playable browser game, then carry it to a release: kickoff interview, design, art, level, narrative, audio, controls, QA, playtesting and release, with every claim checked by a real run of the build.
 - [`live-check`](#live-check) - CI harness for flutter-pilot, not a skill.
 
 ## Skills
@@ -158,6 +159,15 @@ Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS 
 
 - **Invoke:** commands `fspec detect --in lib/`; `fspec measure --in shot.png --dpr 3 --screen checkout --state default`; `fspec measure --in uispec-out/checkout.default.json --from tree`; `fspec show .uispec/approved/checkout.default.json`; `fspec approve .uispec/spec.json --variant default`
 - **Limits:** Say this out loud rather than guessing: Anything painted by a `CustomPainter`, a `Canvas`, a shader or a platform view: a chart, a map, a video, a signature pad. The spec gives you its box and nothing inside it. `references/limits.md` has the full list and what to do instead for each.
+- **Standalone:** yes, nothing else in this repo has to be installed for it to work.
+
+### `game-anything`
+
+Turns a topic into a playable browser game where the knowledge lives in the rules of play rather than in lesson screens, and carries it from the first brief to a release: the kickoff interview, the product and working rules, the nine stages, game design and genre teardowns, art direction, level design, narrative, audio, accessibility, controls, engines, QA, playtesting and release. A build is not called verified, tested or working until `ga verify` or the bundled `scripts/verify.mjs` has opened it in a real browser and played it.
+
+- **Invoke:** commands `ga --version`; `npx game-anything --version`; `node scripts/verify.mjs <game-dir>`
+- **Requires:** Node.js 20.10 or newer, npm and git for the local `ga` CLI. The fallback verifier needs Node 20+ and one Playwright Chromium download, about 150 MB, installed only with a yes.
+- **Limits:** This folder is the one exception to the repo's 150-line cap: `references/` holds the upstream skills converted to plain reference files and is exempt, while everything authored here stays under 150 lines. A build nobody ran is **Not verified**, however careful the reading.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `live-check`
