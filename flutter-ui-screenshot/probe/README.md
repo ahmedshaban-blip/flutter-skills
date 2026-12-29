@@ -36,7 +36,10 @@ accuracy test for this skill; run it after changing anything in the probe.
 ## What it needs
 
 - Flutter 3.47 or newer for the probe as it ships: the design libraries are
-  standalone packages there, and the probe classifies their widgets.
+  standalone packages there, and the probe classifies their widgets. CI runs
+  this on every change to `probe/` (`.github/workflows/uispec-probe.yml`): it
+  compiles the probe, measures the fixture, compares the golden, and asserts
+  the spec's numbers.
 - On a project older than 3.47, change the three `package:material_ui/...`
   imports back to `package:flutter/material.dart` when you copy the probe in.
   Those three lines are the only difference, and `package:flutter/material.dart`
