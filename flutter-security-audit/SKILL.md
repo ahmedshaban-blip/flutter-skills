@@ -4,7 +4,7 @@ description: "Audit a Flutter project for security and report every finding agai
 ---
 
 # SecurityAudit
-Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md), and `lessons.local.md` if it exists. Write every new lesson to `lessons.local.md`; the rules are in [LESSONS.md](../LESSONS.md).
 
 Audit one Flutter project for security. The scanner collects the facts. The agent judges reachability and impact, then writes the report.
 

@@ -4,7 +4,7 @@ description: "Audits a whole Flutter app, read-only and with no mode question: c
 ---
 
 # Flutter app audit
-Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md), and `lessons.local.md` if it exists. Write every new lesson to `lessons.local.md`; the rules are in [LESSONS.md](../LESSONS.md).
 
 Whole app, one pass, read-only. Findings leave as fix prompts; this skill never edits.
 

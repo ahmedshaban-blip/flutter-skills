@@ -4,7 +4,7 @@ description: Cache one Flutter screen's data and media so it paints instantly, s
 ---
 
 # Flutter caching
-Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md), and `lessons.local.md` if it exists. Write every new lesson to `lessons.local.md`; the rules are in [LESSONS.md](../LESSONS.md).
 
 A method for caching one Flutter screen without inventing an architecture around it. Ask what kind of cache the screen gets, find where the data comes from, decide whether it should be cached at all, then propose what fits and build only that.
 
