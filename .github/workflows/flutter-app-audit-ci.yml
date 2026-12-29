@@ -1,0 +1,43 @@
+name: flutter-app-audit
+
+# The skill is guidance, so its tests check what breaks a reader or an audit:
+# frontmatter, links that point at files that exist, the routing costs it
+# states, a file that outgrew the house limit, the detection script against a
+# real project on disk, and the rules the skill exists for (no mode question,
+# read-only, measurement opt-in, the eight scored dimensions, the top five,
+# the five fields, the OWASP mapping, and the audit domains).
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'flutter-app-audit/**'
+      - '.github/workflows/flutter-app-audit-ci.yml'
+  pull_request:
+    paths:
+      - 'flutter-app-audit/**'
+      - '.github/workflows/flutter-app-audit-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: frontmatter, links, routing costs, house rules
+        working-directory: flutter-app-audit
+        run: python3 -m unittest discover -s tests -v
+      - name: the detection script runs on a real project
+        working-directory: flutter-app-audit
+        run: python3 scripts/detect.py --root tests --out /tmp/detect.json > /dev/null && test -s /tmp/detect.json

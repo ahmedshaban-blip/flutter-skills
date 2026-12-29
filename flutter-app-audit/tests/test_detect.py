@@ -1,0 +1,110 @@
+"""The detection script: one pass, deterministic, and honest about what it finds."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from project import build_project  # noqa: E402
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "detect.py"
+
+def run(root, *extra):
+    done = subprocess.run([sys.executable, str(SCRIPT), "--root", str(root)] + list(extra),
+                          capture_output=True, text=True)
+    return done
+
+
+class DetectTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        build_project(self.root)
+        self.done = run(self.root)
+        self.data = json.loads(self.done.stdout)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_it_runs_clean(self):
+        self.assertEqual(self.done.returncode, 0, self.done.stderr)
+        self.assertEqual(self.done.stderr, "")
+
+    def test_project_shape(self):
+        self.assertEqual(self.data["project"]["name"], "demo")
+        self.assertEqual(self.data["project"]["environment"]["flutter"], ">=3.16.0")
+        self.assertEqual([p["kind"] for p in self.data["project"]["packages"]], ["app"])
+
+    def test_platforms_and_flavors(self):
+        self.assertEqual(self.data["platforms"], ["android", "ios"])
+        self.assertEqual(self.data["flavors"], ["dev", "prod"])
+
+    def test_entrypoints(self):
+        self.assertEqual(self.data["entrypoints"], ["lib/main.dart", "lib/main_dev.dart"])
+
+    def test_dependencies_carry_the_manifest_constraint(self):
+        direct = self.data["dependencies"]["direct"]
+        self.assertEqual(direct["http"], ["^1.2.0", "pub"])
+        self.assertIn("patrol", self.data["dependencies"]["dev"])
+
+    def test_tests_are_counted_by_kind(self):
+        tests = self.data["tests"]
+        self.assertEqual(tests["files"], 3)
+        self.assertEqual(tests["integration"], 1)
+        self.assertEqual(tests["widget"], 2)
+        self.assertEqual(tests["unit"], 1)
+
+    def test_localization_reports_the_missing_key(self):
+        l10n = self.data["l10n"]
+        self.assertTrue(l10n["enabled"])
+        self.assertTrue(l10n["template"].endswith("app_en.arb"))
+        self.assertEqual(l10n["missing"]["l10n/app_ar.arb"], ["bye"])
+        self.assertEqual(l10n["missing_total"]["l10n/app_ar.arb"], 1)
+
+    def test_assets_and_fonts(self):
+        self.assertEqual(self.data["assets"]["entries"], 1)
+        self.assertEqual(self.data["assets"]["fonts"], ["Cairo"])
+
+    def test_release_signals(self):
+        android = self.data["release"]["android"]
+        self.assertEqual(android["application_id"], "com.example.demo")
+        self.assertEqual(android["target_sdk"], "34")
+        self.assertTrue(android["debug_signed_release"])
+        self.assertEqual(self.data["release"]["ios"]["deployment_target"], "13.0")
+        self.assertTrue(self.data["release"]["workflows"][0]["release"])
+
+    def test_secret_candidates_never_carry_the_value(self):
+        self.assertEqual(self.data["secrets"][0]["pattern"], "google-api-key")
+        self.assertEqual(self.data["secrets"][0]["line"], 3)
+        self.assertNotIn("AIzaSy", self.done.stdout)
+
+    def test_signals_name_the_areas_per_file(self):
+        screen = next(item for item in self.data["signals"]["files"]
+                      if item["file"].endswith("home_screen.dart"))
+        self.assertEqual(screen["areas"], ["l10n", "network"])
+
+    def test_duplicates_and_unreferenced_files(self):
+        self.assertEqual(len(self.data["duplicates"]), 1)
+        self.assertEqual(len(self.data["duplicates"][0]["files"]), 2)
+        self.assertIn("lib/features/home/home_screen.dart", self.data["unreferenced"])
+
+    def test_it_is_deterministic(self):
+        self.assertEqual(run(self.root).stdout, self.done.stdout)
+
+    def test_it_writes_the_scratch_file(self):
+        out = self.root / ".audit" / "detect.json"
+        run(self.root, "--out", str(out))
+        self.assertEqual(json.loads(out.read_text())["project"]["name"], "demo")
+
+    def test_a_missing_root_is_an_error_not_a_crash(self):
+        done = run(self.root / "nope")
+        self.assertEqual(done.returncode, 1)
+        self.assertIn("error", json.loads(done.stdout))
+
+
+if __name__ == "__main__":
+    unittest.main()
