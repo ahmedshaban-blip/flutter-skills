@@ -90,7 +90,32 @@ def collapse(raws):
             parent = parent_of.get(parent)
         raw["parent"] = parent
     _merge_identical(resolved, parent_of)
+    _attach_orphans(resolved)
     return list(resolved.values())
+
+
+def _attach_orphans(resolved):
+    """A spec has one root, whatever the collapsing did.
+
+    A node whose parent was dropped can be left with nothing above it, or with
+    a parent that is no longer in the set. Neither makes it a second screen:
+    it hangs from the root, which is the parentless node covering the largest
+    area.
+    """
+    def area(key):
+        rect = _rect(resolved[key])
+        return 0 if rect is None else rect[2] * rect[3]
+
+    roots = [key for key, raw in resolved.items() if raw.get("parent") is None]
+    if not roots:
+        return
+    root = max(roots, key=area)
+    for key, raw in resolved.items():
+        if key == root:
+            continue
+        parent = raw.get("parent")
+        if parent is None or parent not in resolved:
+            raw["parent"] = root
 
 
 VISUAL_MERGE = ("fill", "st", "sw", "rad", "sh", "op")
