@@ -52,7 +52,7 @@ One deterministic pass, Python standard library only, no network except the tool
 
 Profiles default to all four: `MAS-L1`, `MAS-L2`, `MAS-R`, `MAS-P`. `--profiles MAS-L1,MAS-L2` narrows them. A check outside the chosen profiles is `skipped`, with that reason in the report.
 
-One input changes a check's status today: `--store-listing` for PV-04. Without it that check is `skipped` with the reason, never `pass`.
+One input changes a check's status today: `--store-listing` for PV-04. Without it that check is `skipped` with the reason, never `pass`. `--artifact <path>` adds the scan of a built APK or IPA; without it the source checks still run and the report says the artifact was not read.
 
 Done when: the JSON exists and its `checks` array holds every check in the catalogue.
 
