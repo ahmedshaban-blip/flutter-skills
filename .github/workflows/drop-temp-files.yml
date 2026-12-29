@@ -1,0 +1,33 @@
+name: drop-temp-files
+
+# Temporary helper: removes the two leftover files from the workflow-file
+# repair on this branch (a helper workflow that could not push, and a copy the
+# upload page named "material-ui-ci (3).yml"), then deletes itself.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/drop-temp-files.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  drop:
+    if: github.ref == 'refs/heads/remove-unused-skills'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: remove-unused-skills
+      - name: remove the leftovers
+        run: |
+          set -e
+          git config user.name "Ahmed Shaban"
+          git config user.email "ahmedshaban-blip@users.noreply.github.com"
+          git rm -q --ignore-unmatch .github/workflows/fix-material-ui-file.yml
+          git rm -q --ignore-unmatch ".github/workflows/material-ui-ci (3).yml"
+          git rm -q .github/workflows/drop-temp-files.yml
+          git commit -q -m "ci: drop the temporary helper files"
+          git push origin HEAD:remove-unused-skills
