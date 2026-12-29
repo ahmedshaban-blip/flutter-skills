@@ -1,11 +1,12 @@
 # Platform setup and test devices
 
-Read this when: Step 4 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
+Read this when: Step 5 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
 
 ## Before any of it
 
-- The Google Mobile Ads Flutter plugin supports **Android and iOS only**. It does not support web or desktop, so do not offer ads on a web build or a desktop target.
-- Its own quick start asks for **Flutter 3.38.1 or higher**. Check `environment:` in `pubspec.yaml` first. Below that, say so instead of pinning an older plugin.
+- The Google Mobile Ads Flutter plugin supports **Android and iOS only**. It does not support web or desktop, so it is never the answer for a web build.
+- Its own quick start states the Flutter version it needs. Read that page today and check `environment:` in `pubspec.yaml` against it. Do not carry a number from memory.
+- A **web** target follows a different path entirely: `web.md`. Nothing in this file applies to it.
 - Ask which platforms he ships. A web build in the same repo gets no ad code.
 
 ## Android
@@ -20,6 +21,7 @@ Read this when: Step 4 touches `pubspec.yaml`, the manifest, `Info.plist`, or a 
 
 - The value is the **app ID**, the one with `~`, not an ad unit ID with `/`. A wrong value crashes at launch.
 - Add `<uses-permission android:name="android.permission.INTERNET"/>` if it is missing.
+- The ads SDK declares the advertising ID permission itself. Check the merged manifest: if it was stripped to tighten privacy, ad serving and measurement on newer Android versions are affected, and that trade has to be his decision.
 - Do not add `DELAY_APP_MEASUREMENT_INIT` to fix a consent bug. Consent is a code path, not a manifest flag.
 
 ## iOS
