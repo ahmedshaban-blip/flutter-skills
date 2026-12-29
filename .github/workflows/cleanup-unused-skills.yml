@@ -1,0 +1,46 @@
+name: cleanup-unused-skills
+
+# Temporary helper: the web UI cannot delete a directory in this repo, so this
+# job removes the skills that are no longer used on the remove-unused-skills
+# branch and deletes itself in the same commit. It does nothing on any other
+# branch and is not part of the cleanup's result.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/cleanup-unused-skills.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  remove:
+    if: github.ref == 'refs/heads/remove-unused-skills'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: remove-unused-skills
+      - name: remove the unused skills and this workflow
+        run: |
+          set -e
+          git config user.name "Ahmed Shaban"
+          git config user.email "ahmedshaban-blip@users.noreply.github.com"
+          for d in \
+            flutter-bloc-development flutter-performance flutter-screenshot-to-code \
+            flutter-native-google-signin animating-flutter-ui clean-arch-flutter \
+            flutter-anti-ai-slop-redesign flutter-existing-screen-redesign \
+            flutter-planning-spec-writer flutter-screen-performance-reviewer \
+            flutter-split-screen-to-widgets marionette-flutter-drive-app \
+            flutter-clean-architecture flutter-debugging flutter-logic-cubit \
+            flutter-quality-gates flutter-requirements-grill flutter-task-orchestrator; do
+            git rm -r -q --ignore-unmatch "$d"
+          done
+          git rm -q --ignore-unmatch .github/workflows/cleanup-unused-skills.yml
+          if git diff --cached --quiet; then
+            echo "nothing staged"
+            exit 0
+          fi
+          git commit -q -m "chore: remove 18 unused skills"
+          git push origin HEAD:remove-unused-skills
