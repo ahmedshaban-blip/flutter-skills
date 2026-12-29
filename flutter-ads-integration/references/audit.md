@@ -79,7 +79,7 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 | Id | Platform | Case | How to check |
 |---|---|---|---|
 | V1 | all | Single initialize | one initialization path, after consent |
-| V2 | all | Correct package versions | each ad package matches its current major, read today |
+| V2 | all | Package versions, classified | each ad package's current version, from that network's own source at audit time, and every update classified as material or routine |
 | V3 | android, ios | APPLICATION_ID / GADApplicationIdentifier | present, correct, and the app ID with `~` |
 | V4 | ios | Complete SKAdNetwork list (iOS) | the full list from Google's page, plus each mediation partner's |
 | V5 | android | app-ads.txt | published at the developer website root, or a stated decision not to |
@@ -117,6 +117,15 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 | W4 | web | Refresh behaviour | the network refreshes its own slots, with no timer added by the app |
 | W5 | web | Blocked ads | an ad blocker leaves a collapsed box, not a gap |
 | W6 | web | AdSense policy | placement, content and accidental-click rules from the publisher policies |
+
+## Version updates
+
+Case V2 is not a number comparison, and it is not about AdMob only: whatever network the project uses, fetch each ad package's current version from that network's own official source at audit time, then read the changelog and classify the update:
+- **Material**: a breaking API change, a security or policy fix, a new SDK or store requirement, or a required migration.
+- **Routine**: no material effect on this project.
+- **Routine** update: say plainly that it is not material, and offer it as an ordinary choice.
+- **Material** update: understand the change and put it inside the choice itself: what changes, and what happens if he skips it. "There is a newer version" is not an acceptable choice.
+- The decision is always his, and an audit never performs an update on its own.
 
 ## The report
 
