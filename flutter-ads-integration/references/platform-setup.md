@@ -1,6 +1,6 @@
 # Platform setup and test devices
 
-Read this when: Step 5 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
+Read this when: Step 6 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
 
 ## Before any of it
 
