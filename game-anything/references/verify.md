@@ -111,3 +111,23 @@ screen is still a broken game.
   coincidence.
 
 Say which of these were not checked. Never upgrade "the checks passed" into "the game works".
+
+## When neither can run
+
+The ladder is `ga verify`, then this script, then an honest record. If the CLI is not installed or its
+run fails, run `scripts/verify.mjs`. If this cannot run either, because Node 20+ is missing, no browser
+is available, the Chromium download has no network, or it times out, do not stop the round: design,
+build, review by eye and deliver as normal.
+
+The claim changes. The build is **NOT VERIFIED**, never verified, tested or working, and the final
+report carries one line with the reason and the exact command that would settle it. Record it so the
+next round inherits it:
+
+```sh
+python3 scripts/verify_status.py --reason "no browser in this environment" \
+  --command "node scripts/verify.mjs game" --tried "ga verify" --tried "scripts/verify.mjs"
+```
+
+It writes `qa/not-verified.json` with `status`, `reason`, `would_settle_it` and `tried`, and it refuses
+to write without a reason and a command. A run that leaves neither `verification.json` nor this file has
+no record that verification was attempted, which is the one outcome that is not allowed.

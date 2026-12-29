@@ -16,8 +16,14 @@ and follow the references literally, because they assume it. Absent: say so in o
 to install it; install only after a yes. Check, install and fallback: [cli.md](references/cli.md).
 
 **The rule:** a game is not called verified, tested or working unless `ga verify` or
-`scripts/verify.mjs` ran on that build and passed. If neither ran, say **Not verified** and name the
-command that would settle it.
+`scripts/verify.mjs` ran on that build and passed. Try `ga verify` first; if the CLI is not installed or
+the run fails, try `scripts/verify.mjs`. If neither can run (no Node 20+, no browser, no network for the
+Chromium download, a timeout), say why in one line and carry on with the round: design, build, review by
+eye, deliver. A failed verification never stops the work. What changes is the claim: the build is
+**NOT VERIFIED**, the report gives the reason and the exact command that would settle it, and those
+three words stay off it. Record it with `python3 scripts/verify_status.py --reason "<why>" --command
+"<what would settle it>" --tried "ga verify"`, which writes `qa/not-verified.json` when no
+`verification.json` could be produced.
 
 ## Step 1: choose the creation mode
 
