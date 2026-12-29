@@ -1,6 +1,6 @@
 # Proving ads actually serve
 
-Read this when: Step 5, or when he says no ads appear.
+Read this when: Step 6, or when he says no ads appear.
 
 ## On a real device, with test ads
 
