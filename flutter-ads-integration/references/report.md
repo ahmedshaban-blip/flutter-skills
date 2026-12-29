@@ -1,6 +1,6 @@
 # The walkthrough
 
-Read this when: Step 6 writes the summary he reads.
+Read this when: Step 7 writes the summary he reads.
 
 ## Rules
 
