@@ -1,7 +1,8 @@
 // AppLovin MAX behind the core. Only this file imports the plugin.
 // MAX is a mediator: the app integrates MAX, and the networks MAX aggregates are
 // adapters in the MAX dashboard, not Dart code. It needs no AdMob account.
-import 'package:applovin_max/applovin_max.dart';
+// Prefixed: this package exports its own AdFormat, which collides with the core's.
+import 'package:applovin_max/applovin_max.dart' as max;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../ad_core.dart';
@@ -20,7 +21,7 @@ class AppLovinAdapter implements AdNetworkAdapter {
       const {AdFormat.banner, AdFormat.interstitial, AdFormat.rewarded};
   @override
   Future<void> initialize() async {
-    await AppLovinMAX.initialize(appLovinSdkKey);
+    await max.AppLovinMAX.initialize(appLovinSdkKey);
     _MaxFullScreen.listeners();
   }
   @override
@@ -33,7 +34,6 @@ class AppLovinAdapter implements AdNetworkAdapter {
 /// MAX ad unit IDs, keyed '<format>:<placement>' in the core's map.
 String _unitId(AdFormat format, String placement) =>
     PRODUCTION_IDS['${format.name}:$placement']!;
-
 /// A MAX banner is a platform view that loads when it mounts, so ready means
 /// requested, exactly as the Unity banner does.
 class _MaxBanner implements AdHandle {
@@ -50,10 +50,10 @@ class _MaxBanner implements AdHandle {
   @override
   Future<bool> show({void Function(int, String)? onReward}) async => _requested;
   @override
-  Widget build(BuildContext context) => MaxAdView(
+  Widget build(BuildContext context) => max.MaxAdView(
         adUnitId: _unitId(AdFormat.banner, placement),
-        adFormat: AdFormat.banner,
-        listener: AdViewAdListener(
+        adFormat: max.AdFormat.banner,
+        listener: max.AdViewAdListener(
           onAdLoadFailedCallback: (id, error) {
             debugPrint('[max] banner $id failed: ${error.message}');
             AdCore.instance.scheduleRetry(AdFormat.banner, placement);
@@ -80,13 +80,13 @@ class _MaxFullScreen with NonWidgetAd implements AdHandle {
   void Function(int, String)? _onReward;
 
   static void listeners() {
-    AppLovinMAX.setInterstitialListener(InterstitialListener(
+    max.AppLovinMAX.setInterstitialListener(max.InterstitialListener(
       onAdLoadedCallback: (ad) => _of(ad).markReady(),
       onAdLoadFailedCallback: (id, error) => _ofUnit(id)?.failed(error.message),
       onAdHiddenCallback: (ad) => _of(ad).closed(),
       onAdDisplayFailedCallback: (ad, error) => _of(ad).failed(error.message),
     ));
-    AppLovinMAX.setRewardedAdListener(RewardedAdListener(
+    max.AppLovinMAX.setRewardedAdListener(max.RewardedAdListener(
       onAdLoadedCallback: (ad) => _of(ad).markReady(),
       onAdLoadFailedCallback: (id, error) => _ofUnit(id)?.failed(error.message),
       onAdHiddenCallback: (ad) => _of(ad).closed(),
@@ -122,23 +122,23 @@ class _MaxFullScreen with NonWidgetAd implements AdHandle {
   Future<void> load() async {
     final id = _unitId(format, placement);
     if (format == AdFormat.rewarded) {
-      AppLovinMAX.loadRewardedAd(id);
+      max.AppLovinMAX.loadRewardedAd(id);
     } else {
-      AppLovinMAX.loadInterstitial(id);
+      max.AppLovinMAX.loadInterstitial(id);
     }
   }
   @override
   Future<bool> show({void Function(int, String)? onReward}) async {
     final id = _unitId(format, placement);
     final ready = format == AdFormat.rewarded
-        ? await AppLovinMAX.isRewardedAdReady(id)
-        : await AppLovinMAX.isInterstitialReady(id);
+        ? await max.AppLovinMAX.isRewardedAdReady(id)
+        : await max.AppLovinMAX.isInterstitialReady(id);
     if (ready != true) return false;
     _onReward = onReward;
     if (format == AdFormat.rewarded) {
-      AppLovinMAX.showRewardedAd(id);
+      max.AppLovinMAX.showRewardedAd(id);
     } else {
-      AppLovinMAX.showInterstitial(id);
+      max.AppLovinMAX.showInterstitial(id);
     }
     return true;
   }

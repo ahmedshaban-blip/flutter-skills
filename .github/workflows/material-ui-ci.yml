@@ -104,18 +104,23 @@ jobs:
         run: python3 -m unittest discover -s test -p "test_*.py"
 
   samples:
-    name: the code samples an agent copies into an app
+    name: the ads code samples an agent copies into an app
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Only the ads examples are copied here now: ad_core.dart and the AdMob
-    # adapter from flutter-ads-integration. They are excerpts written for an
-    # app's lib/ads layout, and mobile_ads.dart uses Widget, BuildContext and
-    # SizedBox without importing flutter/widgets.dart, because the file is
-    # meant to land in a screen that already has those in scope. A scratch
-    # package cannot compile it as it ships, so this job records what the
-    # copied samples still need; the probe, live-check and pilot jobs remain
-    # the blocking gates. web_ads.dart imports browser-only APIs
-    # (dart:js_interop, package:web) and is intentionally left out.
+    # Every ads example is copied here and analyzed as it ships, because each one
+    # is meant to be copied into an app unchanged: the core, the AdMob adapter,
+    # and the adapters for AppLovin MAX, Unity Ads and Start.io, plus the
+    # waterfall. The analyze step is blocking: a sample that does not compile is
+    # a defect in the skill, not a note.
+    #
+    # web_ads.dart is the one exception and is left out: it imports browser-only
+    # APIs (dart:js_interop, package:web) that do not analyze in a plain package.
+    #
+    # The dependencies are added with `flutter pub add` and no version, on
+    # purpose: the job resolves the current release of each SDK on every run, so
+    # a breaking SDK change turns this red with no change in this repo. That is
+    # intended. It is the only thing that catches a sample written against an API
+    # that has moved, and the fix is to update the sample, not to pin it.
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -126,13 +131,16 @@ jobs:
         run: |
           flutter create --template=package samples
           cd samples
-          flutter pub add google_mobile_ads
-          # The samples are written for a real app's lib/ layout, so lay them
+          flutter pub add google_mobile_ads applovin_max unity_ads_plugin startapp_sdk
+          # The samples are written for a real app's lib/ads layout, so lay them
           # out the way the app they were taken from is laid out.
           mkdir -p lib/ads/adapters
           cp ../flutter-ads-integration/examples/ad_core.dart lib/ads/ad_core.dart
           cp ../flutter-ads-integration/examples/mobile_ads.dart lib/ads/adapters/mobile_ads.dart
+          cp ../flutter-ads-integration/examples/applovin_adapter.dart lib/ads/adapters/applovin_adapter.dart
+          cp ../flutter-ads-integration/examples/unity_ads_adapter.dart lib/ads/adapters/unity_ads_adapter.dart
+          cp ../flutter-ads-integration/examples/startio_adapter.dart lib/ads/adapters/startio_adapter.dart
+          cp ../flutter-ads-integration/examples/waterfall_adapter.dart lib/ads/adapters/waterfall_adapter.dart
       - name: analyze the samples
-        continue-on-error: true
         working-directory: samples
         run: flutter analyze --no-fatal-infos lib
