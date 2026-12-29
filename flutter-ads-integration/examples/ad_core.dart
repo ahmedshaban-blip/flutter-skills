@@ -11,7 +11,7 @@ enum AppOpenMode { coldStartOnly, alsoOnResume }
 /// Set from the interview. Cold start only unless he asked for resume too.
 const AppOpenMode appOpenMode = AppOpenMode.coldStartOnly;
 
-/// Production unit IDs from the interview, keyed '<format>:<placement>'.
+/// Production unit IDs from the interview, keyed `<format>:<placement>`.
 /// A missing key throws in release, so a placeholder cannot ship by accident.
 const Map<String, String> PRODUCTION_IDS = {};
 /// One loaded ad, whatever network made it.

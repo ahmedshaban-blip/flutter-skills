@@ -1,6 +1,5 @@
 // Start.io banner. One instance per app is the documented shape, so the handle
 // keeps it and loads only once.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:startapp_sdk/startapp.dart';
 import '../ad_core.dart';

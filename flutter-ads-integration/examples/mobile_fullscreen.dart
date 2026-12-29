@@ -1,6 +1,5 @@
 // AdMob interstitial, rewarded and app open. Each shows its own object, and the
 // reward callback exists only on the rewarded path.
-import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../ad_core.dart';
 import 'mobile_ads.dart';
@@ -68,7 +67,7 @@ class MobileFullScreen with NonWidgetAd implements AdHandle {
   FullScreenContentCallback<T> _onClose<T extends Ad>(T ad) =>
       FullScreenContentCallback<T>(
         onAdDismissedFullScreenContent: (_) => _closed(),
-        onAdFailedToShowFullScreenContent: (_, __) => _closed(),
+        onAdFailedToShowFullScreenContent: (_, _) => _closed(),
       );
 
   void _closed() {

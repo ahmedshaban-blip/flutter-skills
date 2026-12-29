@@ -1,6 +1,5 @@
 // LevelPlay banner. A LevelPlay banner loads when its platform view is created,
 // so ready means requested and the view reports the real outcome in the log.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
 import '../ad_core.dart';

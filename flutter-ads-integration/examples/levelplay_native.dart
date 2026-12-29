@@ -1,6 +1,5 @@
 // LevelPlay native loads from its view, by placement name, and the template
 // paints the assets. The box the screen gives it decides the height.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:unity_levelplay_mediation/unity_levelplay_mediation.dart';
 import '../ad_core.dart';

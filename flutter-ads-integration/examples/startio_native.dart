@@ -1,6 +1,5 @@
 // Start.io native: a loaded asset set painted by StartAppNative, which owns the
 // click handling. The layout is ours, so the box has a fixed height.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:startapp_sdk/startapp.dart';
 import '../ad_core.dart';

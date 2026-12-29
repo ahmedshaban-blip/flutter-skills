@@ -47,6 +47,6 @@ String mobileUnitId(AdFormat format, String placement) =>
 void startAppOpen() {
   AppStateEventNotifier.startListening();
   AppStateEventNotifier.appStateStream.listen((state) {
-    if (state == AppLifecycleState.resumed) AdCore.instance.onForeground();
+    if (state == AppState.foreground) AdCore.instance.onForeground();
   });
 }
