@@ -24,7 +24,7 @@ This phase is where a token budget disappears. Keep it to one pass:
 
 **Never on**: first run, any data-entry screen, or any screen with an operation in progress.
 
-**Sign-up, sign-in and settings** depend on the level: a banner is allowed at Intensive and Normal when the screen has room, never over the fields or the submit button, and it must not move or get covered when the keyboard opens. At Light all three stay ad-free.
+**Sign-up, sign-in and settings** depend on the level, and the rule and its conditions live in `intensity.md`. Do not restate them here.
 
 ## The rules behind the table
 
