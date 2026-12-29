@@ -24,6 +24,7 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/flutter-caching-ci.yml` - checks the `flutter-caching` skill's frontmatter, links, reference routing and file sizes on Python 3.9-3.12
 - `.github/workflows/mobile-design-ci.yml` - runs the `flutter-mobile-design` suite on Python 3.9-3.12, proves the generated motion preview asks for nothing from the network, and fails if the committed demo page is out of date with its spec
 - `.github/workflows/flutter-page-doctor-ci.yml` - checks the `flutter-page-doctor` skill's frontmatter, links, routing costs, house rules, and the rules the skill exists for, on Python 3.9-3.12
+- `.github/workflows/flutter-ads-integration-ci.yml` - checks the `flutter-ads-integration` skill's frontmatter, links, routing costs, current package versions, honest scope and the rules the skill exists for, on Python 3.9-3.12
 
 ## Where these skills came from
 
@@ -41,7 +42,7 @@ That staging folder also holds older drafts of skills that already exist at the 
 
 - [`animating-flutter-ui`](#animating-flutter-ui) - Implements Flutter animations and transitions. Use when adding implicit/explicit animations, page transitions, Hero anim...
 - [`clean-arch-flutter`](#clean-arch-flutter) - Flutter Clean Architecture execution. Use when the user has approved a Clean Architecture migration plan for a Flutter p...
-- [`flutter-ads-integration`](#flutter-ads-integration) - Integrate ads into a Flutter app. Use when the user wants to add, configure, or monetize a Flutter app with ads — includ...
+- [`flutter-ads-integration`](#flutter-ads-integration) - Integrate ads into a Flutter app: AdMob, a mediation setup, or another network behind an adapter. Opens with a mode gate (integration, or an audit of an existing ad integration), then five steps for banner, interstitial, rewarded, native and app open ads, consent, test devices and store policy gates...
 - [`flutter-anti-ai-slop-redesign`](#flutter-anti-ai-slop-redesign) - Redesign Flutter apps with bespoke, dual-theme Anti-AI-Slop design variants showcased 1:1 in an interactive HTML file be...
 - [`flutter-app-audit`](#flutter-app-audit) - Audits Flutter apps for correctness, security, performance, accessibility, testing, and release readiness. Use when revi...
 - [`flutter-backend-integrations`](#flutter-backend-integrations) - Integrate Flutter apps with secure backend services.
@@ -92,10 +93,12 @@ Flutter Clean Architecture execution. Use when the user has approved a Clean Arc
 
 ### `flutter-ads-integration`
 
-Integrate ads into a Flutter app. Use when the user wants to add, configure, or monetize a Flutter app with ads — including Google AdMob, Unity Ads, Facebook Audience Network, or AppLovin. Covers all ad types: Banner, Interstitial, Rewarded, Native, and App Open ads. Also use when the user mentions ad unit IDs, AdMob App ID, test ads, frequency capping, GDPR consent, premium ad-free tier, or ad placement on specific screens.
+Integrate ads into a Flutter app. Use when the user wants to add, configure or monetize a Flutter app with ads: AdMob, a mediation setup, or another network behind an adapter. Covers banner, interstitial, rewarded, native and app open ads, ad unit IDs, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt and store policy gates. It opens with a mode gate: integration mode builds the integration end to end, and audit mode inspects an existing ad integration in one named screen, several screens, or every screen and reports 48 cases, each with a severity and a `file:line`, without editing code.
 
 - **Invoke:** picked up from its description when the task matches; it has no command line of its own.
-- **Requires:** Add selected ad network packages under `dependencies`. Use latest stable versions.
+- **Requires:** the Google Mobile Ads Flutter plugin for a direct AdMob adapter, and Flutter 3.38.1 or newer. The skill checks the current version on pub.dev before pinning anything.
+- **Produces:** an ad core, one adapter per network, the screen call sites, the platform configuration, and a one-page walkthrough with `file:line`.
+- **Limits:** only Google AdMob is implemented end to end. Unity Ads and AppLovin MAX are planned as adapters and no implementation ships, and Meta Audience Network has no usable Flutter SDK so it goes through a mediator. Android and iOS only, never web or desktop. Audit mode reports and then asks before changing anything; it never edits code on its own.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-anti-ai-slop-redesign`
