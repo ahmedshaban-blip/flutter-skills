@@ -1,6 +1,6 @@
 # The core interface and the adapter contract
 
-Read this when: Step 3 plans files, or a new network is added.
+Read this when: Step 4 plans files, or a new network is added.
 
 ## Why a core
 
@@ -48,7 +48,7 @@ abstract class AdNetworkAdapter {
 2. Write `supportedFormats` from what the plugin actually exposes.
 3. Implement `create` for those formats only, with the per-format rules in `formats.md`.
 
-That is the whole point of the split: a new network is a new file, not a rewrite.
+That is the whole point of the split: a new network is a new file, not a rewrite. A web adapter is its own adapter for the same reason: the same interface, a completely different implementation behind it.
 
 ## The core owns three things
 
