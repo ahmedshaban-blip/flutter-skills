@@ -41,14 +41,18 @@ class RunTest(unittest.TestCase):
             self.assertEqual(code, 0)
             data = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(data["findings"], [])
-            # CD-03 needs osv-scanner, so a clean run without it is BLOCKED, never PASS.
-            self.assertIn(data["verdict"], ("PASS", "BLOCKED"))
-            if data["verdict"] == "BLOCKED":
-                blocked = [check["id"] for check in data["checks"] if check["status"] == "blocked"]
-                self.assertEqual(blocked, ["CD-03"])
+            # Every check a missing tool serves is blocked, so a clean run without the
+            # tools is BLOCKED, never PASS.
+            self.assertEqual(data["verdict"], "BLOCKED")
+            blocked = [check["id"] for check in data["checks"] if check["status"] == "blocked"]
+            self.assertEqual(sorted(blocked), ["CD-03", "NW-01", "PL-03", "ST-01", "ST-02", "ST-06"])
 
-    def test_the_clean_twin_passes_when_the_advisory_check_runs(self):
-        original = scan.RUNNERS["CD-03"]
+    def test_the_clean_twin_passes_when_every_tool_is_present(self):
+        import tools as tooling
+        present = dict((tool["name"], "present") for tool in tooling.TOOLS)
+        original_detect = tooling.detect
+        original_osv = scan.RUNNERS["CD-03"]
+        tooling.detect = lambda: present
         scan.RUNNERS["CD-03"] = lambda project: []
         try:
             with tempfile.TemporaryDirectory() as tmp:
@@ -56,7 +60,8 @@ class RunTest(unittest.TestCase):
                 code, _ = run(["run", "--root", str(FIXTURES / "clean"), "--out", str(out)])
                 data = json.loads(out.read_text(encoding="utf-8"))
         finally:
-            scan.RUNNERS["CD-03"] = original
+            tooling.detect = original_detect
+            scan.RUNNERS["CD-03"] = original_osv
         self.assertEqual(data["verdict"], "PASS")
         self.assertEqual(code, 0)
 

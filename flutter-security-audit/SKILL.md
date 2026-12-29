@@ -14,11 +14,11 @@ Audit one Flutter project for security. The scanner collects the facts. The agen
 **2. The scanner finds, the agent judges.** The script parses and collects. It never decides impact. A pattern match is a candidate, not a finding: the agent opens the line, reads the block around it, and only then decides. If the answer is "the pattern is there but nothing reaches it", that is an Info line at most, and the report says what would make it real. Many of the checks return `suspected` by design; they point at a place to read, not at a verdict.
 
 **3. Token budget.** A full audit reads the skill text once and the scanner's JSON, and nothing else unless a finding demands it:
-- Core (`SKILL.md`): about 1.7k tokens, always loaded.
+- Core (`SKILL.md`): about 1.9k tokens, always loaded.
 - At most two references in one run. Audit only: `checks.md` for the judging rules and `report.md` when the report is written. Fix mode: `fixes.md` and `report.md`. Gate mode: nothing at run time. A clean project loads only `report.md`.
 - `standard.md` only when a control's wording decides a judgement. `tools.md` only when a tool is missing.
 - The JSON instead of the project. Open a file only when a finding names it, then only the lines around the evidence, ten before and ten after.
-- Budget: the JSON is the main read, about 0.15k tokens per finding. A clean run is about 2.7k of skill text plus a few hundred tokens of JSON. A run with findings is about 4.7k. Past that, the report says what cost it.
+- Budget: the JSON is the main read, about 0.15k tokens per finding. A clean run is about 2.9k of skill text plus a few hundred tokens of JSON. A run with findings is about 4.9k. Past that, the report says what cost it.
 
 ## Step 0. Mode
 
@@ -36,11 +36,15 @@ Done when: the mode is named, and in gate mode the arguments too.
 python3 scripts/scan.py tools --root .
 ```
 
-The result lists what is installed, what is missing, the checks each missing tool serves, and its install command. Print the missing list and ask: install these? **Never install a tool before the answer is yes.** Until then every check that needs it is `blocked`. [tools.md](references/tools.md) says what each tool adds and what it cannot see.
+The result lists what is installed, what is missing, the checks each missing tool serves, and its install command. Print the missing list and ask once: install these? **Never install a tool before the answer is yes.** [tools.md](references/tools.md) says what each tool adds and what it cannot see.
 
-One check depends on a tool today: CD-03 needs `osv-scanner`, and without it the run is `BLOCKED` by design, not passed. Say that to the person before they read the verdict.
+**After a yes**, run the install, then run `python3 scripts/scan.py tools --root .` again and say in one line what is now present and what is still missing. Only detection that finds the tool counts: a check is never reported as run because an install was attempted, and if the install failed its checks stay `blocked`.
 
-Done when: the tools question is answered, or the agent has said plainly that the run continues without that check.
+**On a no**, carry on with what runs without it. Every check a missing tool serves is `blocked` with the tool named, in the report and in the verdict, and the verdict is never `PASS` while anything is blocked. The bundled scanner still runs every other check, so the run is worth doing.
+
+**Stop instead of pretending.** If nothing in scope can run, there is no report to give: stop before writing one, name the tools and inputs that are missing and why each is needed, and ask for them. `osv-scanner` is the one tool with no offline substitute, so CD-03 is always blocked without it.
+
+Done when: the tools question is answered, the detection was run again after any install, and the missing list has been said out loud.
 
 ## Step 2. Scan
 
@@ -91,9 +95,9 @@ The catalogue is complete for the 50 checks this skill defines, across the eight
 | [gate.md](references/gate.md) | setting up or reading the CI gate | about 0.7k |
 | [report.md](references/report.md) | writing the report, setting severity, or reading the JSON schema | about 1.1k |
 | [standard.md](references/standard.md) | a control's exact wording, a profile's threat model, or the MASVS to MASWE to MASTG chain decides a judgement | about 1.3k |
-| [tools.md](references/tools.md) | a tool is missing, or the agent is deciding what a tool would add | about 0.9k |
+| [tools.md](references/tools.md) | a tool is missing, or the agent is deciding what a tool would add | about 1.0k |
 
-Core every audit loads: about 1.7k tokens.
+Core every audit loads: about 1.9k tokens.
 
 ## Where this stops
 
