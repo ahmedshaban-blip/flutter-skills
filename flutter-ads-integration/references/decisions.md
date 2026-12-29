@@ -1,6 +1,6 @@
 # Decisions: one network, or a mediator
 
-Read this when: Step 3a starts, before you ask him which network.
+Read this when: Step 4a starts, before you ask him which network.
 
 ## The question that decides the architecture
 
