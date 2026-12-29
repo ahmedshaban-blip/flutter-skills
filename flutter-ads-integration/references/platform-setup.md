@@ -1,0 +1,63 @@
+# Platform setup and test devices
+
+Read this when: Step 4 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
+
+## Before any of it
+
+- The Google Mobile Ads Flutter plugin supports **Android and iOS only**. It does not support web or desktop, so do not offer ads on a web build or a desktop target.
+- Its own quick start asks for **Flutter 3.38.1 or higher**. Check `environment:` in `pubspec.yaml` first. Below that, say so instead of pinning an older plugin.
+- Ask which platforms he ships. A web build in the same repo gets no ad code.
+
+## Android
+
+`android/app/src/main/AndroidManifest.xml`, inside `<application>`:
+
+```xml
+<meta-data
+    android:name="com.google.android.gms.ads.APPLICATION_ID"
+    android:value="ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy"/>
+```
+
+- The value is the **app ID**, the one with `~`, not an ad unit ID with `/`. A wrong value crashes at launch.
+- Add `<uses-permission android:name="android.permission.INTERNET"/>` if it is missing.
+- Do not add `DELAY_APP_MEASUREMENT_INIT` to fix a consent bug. Consent is a code path, not a manifest flag.
+
+## iOS
+
+`ios/Runner/Info.plist`, inside the root `<dict>`:
+
+```xml
+<key>GADApplicationIdentifier</key>
+<string>ca-app-pub-xxxxxxxxxxxxxxxx~yyyyyyyyyy</string>
+<key>NSUserTrackingUsageDescription</key>
+<string>Your reason, in the app's voice, for tracking.</string>
+```
+
+## SKAdNetwork: the whole list, or none
+
+- `SKAdNetworkItems` is a list, and a partial list loses attribution silently. Do not paste the five identifiers you remember.
+- Copy the **full** array from Google's own page, `https://developers.google.com/admob/ios/privacy/strategies`, on the day you integrate. Google states that page carries the latest updates.
+- Then add each mediation partner's own identifiers from that partner's documentation. A mediator with a missing partner identifier loses that partner's installs.
+- If he uses no iOS attribution at all, say that out loud in the walkthrough rather than shipping a stub list.
+
+## app-ads.txt
+
+- Not mandatory, and strongly recommended: it is how buyers verify that the app's inventory is sold by him.
+- The file goes at the **root** of the developer website listed on the store listing, one line per authorized seller, with his publisher ID.
+- If he has no site, Firebase Hosting on that domain is a documented route.
+- After publishing, the AdMob console has to crawl and verify it. Tell him it is not instant.
+
+## Test devices
+
+- Two ways to get test ads: Google's sample ad units, or his own ad units on a registered test device.
+- Android emulators and iOS simulators are test devices already.
+- A physical device ID comes from the log line after one ad request with a sample unit. Copy it from the log, never from memory.
+- Then `MobileAds.instance.updateRequestConfiguration(RequestConfiguration(testDeviceIds: [...]))`.
+- Registered devices usually serve test ads within 15 minutes, and can take up to 24 hours.
+- Sample units show a "Test Ad" label. **Mediated ads do not**, so each partner needs its own test mode or you risk an invalid-traffic flag.
+
+## pubspec
+
+- Add only the SDK the plan needs: `google_mobile_ads` for a direct AdMob adapter or AdMob mediation, `applovin_max` for MAX.
+- `app_tracking_transparency` only when iOS ATT is in scope.
+- Do not add a package whose last publish is years old. See `versions.md`.
