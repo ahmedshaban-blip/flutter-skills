@@ -6,6 +6,7 @@ from .errors import SpecError
 from .render_page import render
 from .spec import normalize
 from .spec_blocks import load_spec
+from .modes import mode_payloads
 from .numbers import motion_numbers
 from .paths import EXIT_BAD_SPEC
 from .render_page import render
@@ -30,6 +31,10 @@ def build(spec_path, out_path, open_after=False, quiet=False):
     return spec, page
 
 
+def _plain(text):
+    return text.replace("<b>", "").replace("</b>", "")
+
+
 def check(spec_path):
     spec = normalize(load_spec(spec_path))
     screen = spec["screen"]
@@ -44,6 +49,15 @@ def check(spec_path):
         print("\n%d. %s  (%s, %s)" % (i, prop["name"], prop["id"], prop["mode"]))
         print("   moves: %s" % ", ".join(prop["targets"]))
         print("   %s" % flat)
+        for mode in ("calm", "medium", "bold"):
+            payload = mode_payloads(prop).get(mode) or {}
+            if payload.get("unavailable"):
+                print("   %-6s not used - %s" % (mode, payload["unavailable"]))
+                continue
+            rows = dict(payload["numbers"])
+            print("   %-6s %d ms · %s · %s" % (
+                mode, payload["duration"], _plain(rows.get("Travel", "no travel")),
+                _plain(rows.get("Stagger", "no stagger"))))
         for warn in (prop["motion"] or {}).get("warnings", []):
             warnings += 1
             print("   ! %s" % warn)

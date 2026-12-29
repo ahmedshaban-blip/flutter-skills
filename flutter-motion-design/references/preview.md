@@ -95,9 +95,15 @@ The page is not a slideshow to watch; it is a form to fill in and hand back.
 * **A checkbox on every group header**, with a live `2 / 4 chosen` count beside it. The group box goes
   indeterminate when only some of its cards are chosen.
 * **A pace on every card**: `Calm | Medium | Bold` next to its checkbox. Switching it re-resolves the
-  card from its own catalogue row and rewrites the numbers and the Dart under it, so a `nav.push` card
-  set to Bold reads 950 ms and moves like 950 ms. The toolbar's `Calm | Medium | Bold` is the
-  apply-to-every-card control, not the card's own setting.
+  card from its own catalogue row and from the mode's row in `references/policy.md`, then rewrites the
+  numbers, the Dart and the motion under it: a `nav.push` card set to Bold reads 1200 ms, rises 32 px
+  and scales from 0.80, where Medium reads 600 ms, 16 px and 0.92. The toolbar's `Calm | Medium |
+  Bold` is the apply-to-every-card control, not the card's own setting. A mode the card's row is not
+  used in cannot be switched to: its button is disabled, and if the toolbar asks for that mode the
+  card keeps its own and says on itself why.
+* **Speed is a multiplier, not a mode**: `1x | 0.5x | 0.25x` slow down whatever the card's mode
+  already resolved to. They never change a duration, so the numbers under the frame stay the numbers
+  the mode resolves to.
 * **A summary panel** that lists what was chosen, grouped by area, with the mode of each line and the
   page's default mode and theme. `Copy` puts that list on the clipboard as plain text; when the
   clipboard is blocked it selects the text instead and says to copy it with Ctrl/Cmd+C.
@@ -112,6 +118,27 @@ Chosen motions - Tasks list (default medium, light)
 Navigation
   nav.push | medium | 600 ms | outCubic · Curves.easeOutCubic · Cubic(0.215, 0.61, 0.355, 1) - The screen arrives from the right
 ```
+
+## What a mode changes
+
+A mode is a pace, not a clock. It decides how far the motion travels, how big the scale change is,
+how far apart the items are and how long the way out takes, not only how long the motion runs. Those
+numbers live in `references/policy.md` and nowhere else, and the page reads that table for every
+card it switches, so the page and the code the skill writes cannot disagree about what Bold means.
+
+The spec is authored in the card's own mode, and that is the geometry it starts from. Another mode
+scales it by the ratio between the two modes in policy's table: the travel, the distance from 1 in
+`scale`, the stagger and the exit. Policy's own value is the cap, so a spec that asks for a stronger
+scale than the mode allows lands on the mode's number rather than past it. A number the spec chose
+for its own geometry keeps its shape: a sheet's 240 px rise becomes half of that in calm and twice it
+in bold, and a splash staged 220 ms apart keeps its staging and moves with the pace.
+
+Two things come from the catalogue row instead: the duration and the curve, and a row the catalogue
+does not use in a mode cannot be switched to that mode at all. Reduced motion is per row, not per
+mode: what it does is the row's `reduced` column whatever pace the card is in.
+
+Opacity is not in the table. A row's fade is the row's own geometry, so it stays 0 to 1 across the
+three modes while the clock, the travel, the scale and the stagger change around it.
 
 ## Reduced motion on the page
 
@@ -171,5 +198,8 @@ Use the real content of the screen. The point of the frame is that the user reco
   hold the structure in his head.
 * **The card's own mode wins.** The numbers, the Dart and the motion on a card all follow that card's
   mode; never print one mode's numbers under another mode's motion.
+* **A mode that changes only the clock is the bug.** If switching Calm, Medium or Bold leaves the
+  travel, the scale and the stagger where they were, the page is lying about the pace. Every mode
+  reaches the geometry as well as the duration, and the speed buttons sit on top of it.
 * **Do not hand-edit the page.** The script writes it, which is what keeps the numbers on the page
   and the numbers in the code identical.
