@@ -1,0 +1,39 @@
+name: flutter-ads-integration
+
+# The skill is guidance, so its tests check the things that break a reader or an
+# integration: frontmatter, links that point at files that exist, the routing
+# costs it states, a file that outgrew the house limit, and the rules this skill
+# exists for (the mode gate, one method per format, the rewarded call site,
+# single initialization, the app open choice, current versions, honest scope).
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'flutter-ads-integration/**'
+      - '.github/workflows/flutter-ads-integration-ci.yml'
+  pull_request:
+    paths:
+      - 'flutter-ads-integration/**'
+      - '.github/workflows/flutter-ads-integration-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: frontmatter, links, routing costs, versions, house rules
+        working-directory: flutter-ads-integration
+        run: python3 -m unittest discover -s tests -v
