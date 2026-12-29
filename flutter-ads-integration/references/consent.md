@@ -58,6 +58,10 @@ ConsentInformation.instance.requestConsentInfoUpdate(
 
 Read the status with `AppTrackingTransparency.trackingAuthorizationStatus` and, only when it is `TrackingStatus.notDetermined`, call `requestTrackingAuthorization()`.
 
+## On web
+
+The consent tool described here ships inside the mobile SDK. A web target needs its own consent platform; `web.md` covers what that means and what has to exist before an ad request.
+
 ## Testing consent
 
 - `ConsentDebugSettings(debugGeography: DebugGeography.debugGeographyEea, testIdentifiers: ['<hashed device id>'])` forces the EEA path.
