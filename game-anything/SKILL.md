@@ -9,29 +9,34 @@ Play games, learn anything. Turn whatever the user wants to learn into an intera
 
 ## Step 0: check for the local CLI
 
-Do this first. What you may claim depends on the answer.
-
-1. **Check.** Run `ga --version`. If that is not found, run `npx game-anything --version`.
-2. **Present: behave exactly like the original.** Use it for everything it covers, `ga init`,
-   `ga start`, `ga next`, `ga serve`, `ga verify`, `ga export`, every `ga art` command and the play
-   tools, and follow the references literally. They assume it.
-3. **Absent:** say so in one line, give the install command, and ask whether to install it. Install
-   only after a yes.
-
-   ```sh
-   ga_source=$(mktemp -d) &&
-     git clone --depth 1 https://github.com/HKUDS/Game-Anything.git "$ga_source" &&
-     bash "$ga_source/scripts/install.sh" "$(pwd -P)"
-   ```
-
-   Node.js 20.10 or newer, npm and git are required. With a release archive instead of a clone, run
-   `npm install --prefix . --ignore-scripts --no-audit --no-fund <archive.tgz>` and then
-   `bash node_modules/game-anything/scripts/install.sh .`.
-4. **If the answer is no,** run our verification layer instead of `ga verify`: `scripts/verify.mjs` serves the folder, opens it in headless Chromium, runs a play script, captures screenshots and writes `verification.json`. Read `references/verify.md` first. Its cost is Node 20+ and one Playwright Chromium download, about 150 MB, installed only with his yes.
+Do this first. What you may claim depends on the answer. Run `ga --version`, then
+`npx game-anything --version` if that is not found. Present: use it for everything it covers, `ga init`,
+`ga start`, `ga next`, `ga serve`, `ga verify`, `ga export`, every `ga art` command and the play tools,
+and follow the references literally, because they assume it. Absent: say so in one line and ask whether
+to install it; install only after a yes. Check, install and fallback: [cli.md](references/cli.md).
 
 **The rule:** a game is not called verified, tested or working unless `ga verify` or
-`scripts/verify.mjs` ran on that build and passed. If neither ran, say **Not verified** and name the
-command that would settle it.
+`scripts/verify.mjs` ran on that build and passed. Try `ga verify` first; if the CLI is not installed or
+the run fails, try `scripts/verify.mjs`. If neither can run (no Node 20+, no browser, no network for the
+Chromium download, a timeout), say why in one line and carry on with the round: design, build, review by
+eye, deliver. A failed verification never stops the work. What changes is the claim: the build is
+**NOT VERIFIED**, the report gives the reason and the exact command that would settle it, and those
+three words stay off it. Record it with `python3 scripts/verify_status.py --reason "<why>" --command
+"<what would settle it>" --tried "ga verify"`, which writes `qa/not-verified.json` when no
+`verification.json` could be produced.
+
+## Step 1: choose the creation mode
+
+Ask once, in the owner's language, before any design work: **Native or Guided?**
+
+- **Native** starts from the brief and chooses the rules, engine, art and sound itself. No questionnaire
+  and no templates: ask only if a missing detail materially changes the game.
+- **Guided** reviews design, style and the first playable with the owner in stages, and may use
+  templates and style packs.
+
+The answer is the mode passed to `ga start`: `--mode native` or `--mode guided`, never `--mode auto`.
+Keep it for that project and do not ask again on a later round. An explicit choice by the owner always
+wins, and `--mode auto` stays only for model-based routing when the owner asks for it.
 
 ## The rules that always apply
 
