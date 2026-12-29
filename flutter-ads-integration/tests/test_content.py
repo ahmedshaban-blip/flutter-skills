@@ -70,7 +70,7 @@ class StageTest(unittest.TestCase):
         skill = read(SKILL)
         self.assertTrue("Ask all questions **before writing any code**" in skill)
         self.assertTrue("wait for explicit approval" in skill)
-        self.assertTrue("never remove an existing dependency" in skill)
+        self.assertTrue("never remove an existing dependency" in skill.lower())
 
 
 if __name__ == "__main__":
