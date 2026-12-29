@@ -1,6 +1,6 @@
 ---
 name: flutter-ads-integration
-description: Integrate ads into a Flutter app, or audit an integration that already exists. Use when the user wants to add, configure or monetize ads: AdMob on Android and iOS, AdSense or Ad Manager on web, a mediation setup, or another network behind an adapter. Covers banner, interstitial, rewarded, native and app open ads, ad unit IDs, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt, ads.txt and store policy gates. It opens with a mode gate (integration, or an audit of an existing integration), then a platform choice, then an ad intensity level. It pins no versions: every package version is read from the package's own page at run time.
+description: "Integrate ads into a Flutter app, or audit an integration that already exists. Use when the user wants to add, configure or monetize ads: AdMob on Android and iOS, AdSense or Ad Manager on web, a mediation setup, or another network behind an adapter. Covers banner, interstitial, rewarded, native and app open ads, ad unit IDs, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt, ads.txt and store policy gates. It opens with a mode gate (integration, or an audit of an existing integration), then a platform choice, then an ad intensity level. It pins no versions: every package version is read from the package's own page at run time."
 ---
 
 # Flutter Ads Integration
