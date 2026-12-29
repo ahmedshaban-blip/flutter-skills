@@ -49,7 +49,6 @@ A few skills came from a staging folder in the source tree called `New folder` a
 - [`flutter-pilot`](#flutter-pilot) - Drive a running Flutter app (debug) from the shell - see the screen, tap, type, swipe, back, keys, batch steps - through...
 - [`flutter-release-and-pr-review`](#flutter-release-and-pr-review) - Review Flutter PRs and prepare verified releases.
 - [`flutter-testing`](#flutter-testing) - Test Flutter changes with deterministic risk-based coverage.
-- [`flutter-ui-design`](#flutter-ui-design) - Design or visually transform Flutter interfaces with a deliberate art direction, distinctive product identity, coherent ...
 - [`flutter-ui-screenshot`](#flutter-ui-screenshot) - Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS and Linux - from a reference screenshot ...
 - [`live-check`](#live-check) - CI harness for flutter-pilot, not a skill.
 
@@ -151,13 +150,6 @@ Test Flutter changes with deterministic risk-based coverage.
 
 - **Invoke:** commands `flutter test`
 - **Limits:** **Inventing a parallel test stack:** reuse the project packages and helpers instead of adding a preferred mocking or golden library. **Changing package versions incidentally:** do not upgrade dependencies, regenerate lockfiles unnecessarily, or use testing...
-- **Standalone:** yes, nothing else in this repo has to be installed for it to work.
-
-### `flutter-ui-design`
-
-Design or visually transform Flutter interfaces with a deliberate art direction, distinctive product identity, coherent tokens, complete states, and rendered visual proof. Use for UI/UX design, redesign, reference-driven parity, or when a screen feels generic or unfinished; route widget architecture and responsive mechanics to their dedicated skills.
-
-- **Invoke:** picked up from its description when the task matches; it has no command line of its own.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-ui-screenshot`
