@@ -41,12 +41,12 @@ class RuleTest(unittest.TestCase):
 
     def test_the_never_list_is_complete(self):
         body = read(PLACE)
-        for phrase in ("first run", "data-entry", "operation in progress"):
+        for phrase in ("first run", "operation in progress"):
             self.assertTrue(phrase in body, "missing exclusion: %s" % phrase)
 
     def test_sign_in_depends_on_the_level(self):
         body = read(PLACE)
-        self.assertTrue("Sign-up, sign-in and settings" in body)
+        self.assertTrue("Sign-up, sign-in, settings and data entry" in body)
         self.assertTrue("the rule and its conditions live in `intensity.md`" in body)
 
 
