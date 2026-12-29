@@ -47,7 +47,7 @@ class RuleTest(unittest.TestCase):
     def test_sign_in_depends_on_the_level(self):
         body = read(PLACE)
         self.assertTrue("Sign-up, sign-in and settings" in body)
-        self.assertTrue("At Light all three stay ad-free" in body)
+        self.assertTrue("the rule and its conditions live in `intensity.md`" in body)
 
 
 class ProposalTest(unittest.TestCase):
