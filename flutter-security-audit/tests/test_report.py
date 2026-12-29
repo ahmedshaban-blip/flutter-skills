@@ -68,10 +68,11 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual(statuses["RS-01"], "skipped")
         self.assertEqual(statuses["ST-01"], "pass")
 
-    def test_coverage_says_the_catalogue_is_partial(self):
+    def test_coverage_names_the_whole_catalogue(self):
         rep = build(CLEAN)
-        self.assertEqual(rep["coverage"]["catalogue"], "partial")
-        self.assertTrue(rep["coverage"]["missing_groups"])
+        self.assertEqual(rep["coverage"]["catalogue"], "full")
+        self.assertEqual(rep["coverage"]["checks_total"], 50)
+        self.assertEqual(len(rep["coverage"]["groups"]), 8)
 
     def test_findings_are_numbered_and_sorted_by_severity(self):
         rep = build(PLANTED, {"ST-01": [catalog.make("ST-01")], "RS-02": [catalog.make("RS-02")]})
@@ -94,10 +95,9 @@ class MarkdownTest(unittest.TestCase):
         for needle in ("MASVS-STORAGE-1", "MASWE-0004", "M1", "MAS-L1"):
             self.assertIn(needle, text)
 
-    def test_the_partial_coverage_is_printed(self):
+    def test_the_coverage_line_states_what_ran(self):
         text = reporting.markdown(build(CLEAN))
-        self.assertIn("Catalogue partial", text)
-        self.assertIn("about 50 planned checks", text)
+        self.assertIn("of 50 checks ran across the 8 MASVS groups", text)
 
     def test_a_finding_row_says_how_many(self):
         text = reporting.markdown(build(PLANTED, {"ST-01": [catalog.make("ST-01"), catalog.make("ST-01")]}))

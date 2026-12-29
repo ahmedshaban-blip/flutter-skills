@@ -16,17 +16,28 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import catalog  # noqa: E402
+import checks_auth  # noqa: E402
 import checks_build  # noqa: E402
+import checks_code  # noqa: E402
+import checks_crypto  # noqa: E402
 import checks_network  # noqa: E402
+import checks_network2  # noqa: E402
 import checks_platform  # noqa: E402
+import checks_platform2  # noqa: E402
+import checks_privacy  # noqa: E402
+import checks_resilience2  # noqa: E402
 import checks_storage  # noqa: E402
+import checks_storage2  # noqa: E402
 import report as reporting  # noqa: E402
-import tools as tooling  # noqa: E402
+import tool_osv, tools as tooling  # noqa: E402
 from project import Project  # noqa: E402
 
 RUNNERS = {}
-for module in (checks_storage, checks_network, checks_platform, checks_build):
-    RUNNERS.update(module.RUNNERS)
+for _module in (checks_storage, checks_storage2, checks_crypto, checks_auth, checks_network,
+                checks_network2, checks_platform, checks_platform2, checks_code, checks_build,
+                checks_resilience2, checks_privacy):
+    RUNNERS.update(_module.RUNNERS)
+RUNNERS["CD-03"] = tool_osv.scan
 
 
 def run_checks(project, profiles):
@@ -61,10 +72,8 @@ def exit_code(rep, fail_on):
         return 1
     return 0
 
-
 def cmd_tools(args):
-    project = Project(args.root)
-    print(json.dumps(tooling.report(project.root), indent=2))
+    print(json.dumps(tooling.report(Project(args.root).root), indent=2))
     return 0
 
 
@@ -79,6 +88,7 @@ def cmd_run(args):
         return 2
 
     profiles = [p.strip() for p in args.profiles.split(",") if p.strip()]
+    project.store_listing = args.store_listing
     unknown = [p for p in profiles if p not in catalog.PROFILES]
     if unknown:
         print("SecurityAudit: unknown profile(s): %s" % ", ".join(unknown), file=sys.stderr)
@@ -86,7 +96,6 @@ def cmd_run(args):
 
     results = run_checks(project, profiles)
     rep = reporting.build(project, results, profiles, tooling.detect())
-
     out = Path(args.out)
     if not out.is_absolute():
         out = project.root / out
@@ -124,6 +133,8 @@ def main(argv=None):
     run_cmd.add_argument("--format", choices=["json", "md", "both"], default="both")
     run_cmd.add_argument("--profiles", default=",".join(catalog.PROFILES))
     run_cmd.add_argument("--fail-on", choices=["critical", "high", "any", "none"], default="critical")
+    run_cmd.add_argument("--store-listing", default=None,
+                         help="path or URL of the store listing, for the declaration check")
     run_cmd.add_argument("--pretty", action="store_true",
                          help="indent the JSON for a human; the default is compact to keep the read small")
     run_cmd.set_defaults(func=cmd_run)

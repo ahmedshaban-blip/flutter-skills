@@ -34,7 +34,7 @@ In this order, and short:
 1. **Verdict**, one line, plus the count of Critical, High, Medium, Low, Info and blocked.
 2. **What was audited**: commit, branch, dirty state, profiles, checks run, tools present and absent, and the coverage line ("12 of about 50 checks in this version").
 3. **The few things that matter**: at most seven findings. Each is four lines: what it is with severity and `file:line`; the impact in one sentence; the fix in one sentence; the three IDs (control, weakness, Top 10 tag) and the profile.
-4. **Coverage**: one row per check, `pass`, `finding`, `blocked`, `skipped` or `not applicable`, with one clause of reason. A blocked row names what was missing.
+4. **Coverage**: one row per check, `pass`, `finding`, `blocked` or `skipped`, with one clause of reason. `blocked` means a tool was missing; `skipped` means an input was missing or the profile was off. `pass` means the check found nothing, which is not the same as the area being safe.
 5. **Appendix**: the full finding table, then what the audit did not do, then the token cost of the run.
 
 ## JSON

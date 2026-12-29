@@ -7,14 +7,8 @@ import catalog
 
 SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
 
-NOT_DONE = [
-    "dynamic analysis",
-    "runtime instrumentation",
-    "traffic interception",
-    "penetration testing",
-    "backend review",
-    "runtime proof of reachability",
-]
+NOT_DONE = ["dynamic analysis", "runtime instrumentation", "traffic interception",
+            "penetration testing", "backend review", "runtime proof of reachability"]
 
 
 def git_state(root):
@@ -52,9 +46,12 @@ def build(project, results, profiles, tools_state):
             continue
         items = results.get(check_id, [])
         blocked_items = [item for item in items if item.get("blocked")]
-        found = [item for item in items if not item.get("blocked")]
+        skipped_items = [item for item in items if item.get("skipped")]
+        found = [item for item in items if not item.get("blocked") and not item.get("skipped")]
         if blocked_items:
             checks.append({"id": check_id, "status": "blocked", "reason": blocked_items[0]["reason"]})
+        elif skipped_items:
+            checks.append({"id": check_id, "status": "skipped", "reason": skipped_items[0]["reason"]})
         elif found:
             checks.append({"id": check_id, "status": "finding",
                            "reason": "%d finding%s" % (len(found), "" if len(found) == 1 else "s")})
@@ -80,10 +77,10 @@ def build(project, results, profiles, tools_state):
         "project": dict(git_state(project.root), root="."),
         "tools": tools_state,
         "coverage": {
-            "checks_run": len([c for c in checks if c["status"] != "skipped"]),
+            "checks_run": len([c for c in checks if c["status"] not in ("skipped",)]),
             "checks_total": len(catalog.CHECKS),
-            "catalogue": "partial",
-            "missing_groups": catalog.NOT_COVERED,
+            "catalogue": "full",
+            "groups": list(catalog.GROUPS),
         },
         "verdict": verdict(summary),
         "summary": summary,
@@ -105,9 +102,10 @@ def markdown(rep):
                                        ", working tree dirty" if rep["project"].get("dirty") else ""),
         "- Standard: MASVS %s, profiles %s" % (rep["standard"]["masvs"], ", ".join(rep["standard"]["profiles"])),
         "- Tools: %s" % (", ".join("%s %s" % (k, v) for k, v in sorted(rep["tools"].items())) or "bundled scanner only"),
-        "- Coverage: %d of %d checks run. Catalogue partial: this version audits %d of about 50 planned checks, so the verdict covers those %d only." % (
+        "- Coverage: %d of %d checks ran across the %d MASVS groups. %d skipped, %d blocked. "
+        "A skipped check is one that needs an input you did not give; a blocked check is one that could not run at all." % (
             rep["coverage"]["checks_run"], rep["coverage"]["checks_total"],
-            rep["coverage"]["checks_total"], rep["coverage"]["checks_total"]),
+            len(rep["coverage"]["groups"]), s["skipped"], s["blocked"]),
         "",
         "## The few things that matter",
         "",
@@ -139,9 +137,13 @@ def markdown(rep):
         lines.append("| %s | %s | %s | `%s:%s` | %s | %s | %s |" % (
             finding["id"], finding["severity"], finding["check"], where["file"], where["line"],
             finding["control"], finding["maswe"], finding["top10"]))
-    lines.extend(["", "### Not done", ""])
-    lines.extend(["- %s" % item for item in rep["not_done"]])
+    lines.extend(["", "### Not done", ""] + ["- %s" % item for item in rep["not_done"]])
     lines.extend(["", "### Coverage of the standard", ""])
-    lines.extend(["- not covered in this version: %s" % item for item in rep["coverage"]["missing_groups"]])
+    for group in rep["coverage"]["groups"]:
+        rows = [c for c in rep["checks"] if catalog.group_of(c["id"]) == group]
+        counted = dict((status, len([c for c in rows if c["status"] == status]))
+                       for status in ("pass", "finding", "blocked", "skipped"))
+        lines.append("- %s: %d checks, %d pass, %d finding, %d blocked, %d skipped" % (
+            group, len(rows), counted["pass"], counted["finding"], counted["blocked"], counted["skipped"]))
     lines.extend(["", "Passing these checks means these checks passed. It does not mean the app is secure.", ""])
     return "\n".join(lines)
