@@ -1,6 +1,6 @@
 ---
 name: flutter-ads-integration
-description: "Integrate ads into a Flutter app, or audit an integration that already exists. Use when the user wants to add, configure or monetize ads: AdMob with mediation, AppLovin MAX, Unity Ads or Start.io on Android and iOS, AdSense or Ad Manager on web, banner, interstitial, rewarded, native and app open formats, ad unit IDs, mediation groups, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt and store policy gates. It opens with a mode gate (integration, or an audit of an existing integration), then a platform choice, then a network choice, then an ad intensity level. Every network it names ships an adapter or a mediation entry, and it pins no versions: each package version is read from its own page at run time."
+description: "Integrate ads into a Flutter app, or audit an integration that already exists. Use when the user wants to add, configure or monetize ads: AdMob with mediation, AppLovin MAX, Unity LevelPlay, Unity Ads or Start.io on Android and iOS, AdSense or Ad Manager on web, banner, interstitial, rewarded, native and app open formats, ad unit IDs, mediation groups, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt and store policy gates. It opens with a mode gate (integration, or an audit of an existing integration), then a platform choice, then a network choice, then an ad intensity level. Every network it names ships an adapter or a mediation entry, and it pins no versions: each package version is read from its own page at run time."
 ---
 
 # Flutter Ads Integration
@@ -8,7 +8,6 @@ description: "Integrate ads into a Flutter app, or audit an integration that alr
 A mode gate, a platform choice, a network choice, an intensity level, then the work. Never skip a gate, never skip a step, and check each completion criterion before moving on.
 
 **First principle: the network is an adapter, never the app.** The core defines the contract, and every network is one adapter file behind it. Swapping a network, adding a second one, or moving off AdMob is one new file plus its entry in `prerequisites.md`, never a change to the core or a screen. That is the shape this skill exists to produce, and an agent extending it should follow it: no network type, ID or callback reaches the core or a screen.
-
 **Second principle: read, do not remember.** Every fact about a package or a network is read on the day, from that package's own page and that network's own documentation: the version, the API, the console steps, the policy. Nothing written in this skill is a substitute for that read, and a package whose page shows it is stale or unmaintained is reported as such, never quietly recommended.
 
 ## Step 0 - Mode, before anything else
@@ -30,16 +29,17 @@ Ask this before Discover, and take one or several answers: **Android, iOS, Web.*
 
 ## Step 2 - Network, before the level
 
-Ask which network he wants, and whether one or several. Four networks, every one of them shipping working code:
+Ask which network he wants, and whether one or several. Five routes across four networks, every one of them shipping working code:
 
 - **AdMob with mediation.** One SDK (`google_mobile_ads`), the AdMob network, and the official Google adapters carrying Unity Ads, AppLovin and Meta: one code path, several networks. The default when his AdMob account is healthy. `mediation.md`.
-- **AppLovin MAX.** One SDK that is itself a mediator: it aggregates other networks through MAX's own adapters, configured in the MAX dashboard, and it needs no AdMob at all. `networks.md`.
-- **Unity Ads.** One network, one SDK, through `unity_ads_plugin`. `networks.md`.
-- **Start.io.** One network through `startapp_sdk`, a third-party package, labelled as such everywhere it appears.
+- **AppLovin MAX.** One SDK that is itself a mediator: it aggregates other networks through MAX's own adapters, configured in the MAX dashboard, and it needs no AdMob at all. Its adapter here carries all five formats. `networks.md`.
+- **Unity LevelPlay.** Unity's own mediator, through `unity_levelplay_mediation`, and the only route that carries Unity's native format. `networks.md`.
+- **Unity Ads standalone.** One network, one SDK, through `unity_ads_plugin`: banner, interstitial and rewarded, and no native. `networks.md`.
+- **Start.io.** One network through `startapp_sdk`, a third-party package, labelled as such everywhere it appears, with native implemented. Formats differ per route and per package: the matrix, with the page behind each cell, is in `networks.md`. Never report a package's limit as the network's limit.
 
-Do not ask whether AdMob is available: a publisher without an account cannot answer that, and the checklist in `prerequisites.md` is what creates the account, the app and the IDs. His account situation enters only when he raises it. If he says the AdMob account is suspended, rejected or unusable, AdMob stops being the base: the run switches to a standalone route above, and when the account itself is the problem it stops and reads Google's current policy and appeal pages at run time. When he wants several networks, the answer space is exactly three shapes: one network; several with one mediator controlling, which is the shape to recommend; or several direct SDKs with a code-level waterfall, where his own code tries one and falls back to the next. Name which shape you are building before building it, and never two mediators in one app. `networks.md` has each shape with its cost in SDKs, init and app size, and `examples/waterfall_adapter.dart` is the waterfall.
 
-**Done when**: the route and the shape are named, one controller and any direct SDKs are written down, and any account problem he raised is either resolved into a route or the run has stopped.
+Do not ask whether AdMob is available: a publisher without an account cannot answer that, and the checklist in `prerequisites.md` is what creates the account, the app and the IDs. When he wants several networks, the answer space is exactly three shapes: one network; several with one mediator controlling, which is the shape to recommend; or several direct SDKs with a code-level waterfall, where his own code tries one and falls back to the next. Name which shape you are building before building it, and never two mediators in one app. `networks.md` has each shape with its cost in SDKs, init and app size, and `examples/waterfall_adapter.dart` is the waterfall. **Done when**: the route and the shape are named, one controller and any direct SDKs are written down, and any account problem he raised is resolved into a route or the run has stopped. If he says the AdMob account is suspended, rejected or unusable, the run switches to a standalone route and stops to read Google's current policy and appeal pages.
+
 
 ## Step 3 - Ad intensity, before placement discovery
 
@@ -96,7 +96,7 @@ In this order, from the approved plan.
 1. **Dependencies.** Read the current version and its API first (`versions.md`), then add only what the plan needs: one SDK, plus the mediation adapters when that is the route. Never remove an existing dependency.
 2. **Platform setup.** Manifest, `Info.plist`, SKAdNetwork list, test devices, or the web page's script and ads.txt. `platform-setup.md` and `web.md`.
 3. **The core.** `lib/ads/ad_core.dart` from `examples/ad_core.dart`: the formats, the handle interface, the gate, and the one initialization.
-4. **The adapter.** One per network, in `lib/ads/adapters/`: `examples/mobile_ads.dart` for AdMob, `examples/applovin_adapter.dart` for MAX, `examples/unity_ads_adapter.dart` for Unity, `examples/startio_adapter.dart` for Start.io, and `examples/web_ads.dart` for web, plus `examples/waterfall_adapter.dart` when the shape is a waterfall. One method per format.
+4. **The adapter.** One per network in `lib/ads/adapters/`, with one file per format beside it: `examples/mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, `web_ads.dart` for web, plus `waterfall_adapter.dart` for a waterfall. One method per format.
 5. **The slots and screens**, then **initialization**: screens use `AdCore.instance.slot(...)` and the per-format methods and import no ad package; consent runs first, then one initialization, then preload (`consent.md`).
 
 A rewarded trigger calls `showRewarded` and nothing else: never routed through the interstitial method, because then the ad does not show and the reward callback never fires. The per-format table is in `formats.md`. **Done when**: every file in the approved plan exists, and every call site matches its format.
@@ -109,13 +109,14 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 
 - **The mode gate comes first**, then the platform choice, then the network choice, then the intensity level. No step, question or file read precedes them, and nothing starts until each is answered.
 - **No version is pinned anywhere.** Not in prose, not in a snippet, not a table. Read it today.
-- **Every named network ships code**: an adapter file, or a mediation entry with its official adapter package. A route with neither is not offered. One network is one adapter file plus one prerequisites entry; if a change makes the core or a screen network-aware, the change is wrong.
+- **Every named network ships code**: an adapter file, or a mediation entry with its official adapter package. A route with neither is not offered. One network is one adapter file, one file per format beside it, plus one prerequisites entry; if a change makes the core or a screen network-aware, the change is wrong.
 - **Read the package and the network's own docs today**, per network. A stale or unmaintained package is reported, not recommended.
 - **AdMob is one implementer, not the base.** A run whose AdMob account is unusable switches to a standalone route and says so in the plan.
 - **One shape, named before it is built**: one network, one controller with several inside it, or direct SDKs behind a code-level waterfall. Two mediators is a defect, not a preference.
 - **Audit mode never runs on a project with no ads**, never edits code on its own, and asks no level: it reads which level the project behaves like and reports it.
 - **Test IDs never ship in release**, and **one show method per format**: no format borrows another's, and the switch lives in the adapter.
 - **Initialization happens once**, in the core, after consent. The consent helper never initializes.
+- **Ads are additive: never change app logic.** One connection point, and the ad object is reached the way the app already reaches its services: a singleton stays a singleton, and a provider the app already has is used as it is. Never introduce a provider, a locator or an inherited widget the app does not have, and never swap a call that works for one that can throw. `core-interface.md` has the case that broke a page and its ad at once.
 - **App open honours the mode he chose.** A resume listener that always shows is a defect.
 - **Frequency caps are his numbers.** No default, no recommendation.
 - **No invented ID and no real-looking placeholder.** A missing value stops the plan.
@@ -129,21 +130,21 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 
 | File | Read this when | Cost |
 |---|---|---|
-| [networks.md](references/networks.md) | Step 2: the routes, the three shapes, the formats, and what to do when his AdMob account is unusable | about 1.8k |
-| [mediation.md](references/mediation.md) | Step 2 chose AdMob with mediation: the adapters, the groups, the consent lists, the test modes | about 0.8k |
-| [decisions.md](references/decisions.md) | Step 5a: one network or a mediator, and what each route really covers | about 1.0k |
-| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the adapter contract, and the adapters that ship | about 0.7k |
+| [networks.md](references/networks.md) | Step 2: the routes, the three shapes, the formats, and what to do when his AdMob account is unusable | about 2.5k |
+| [mediation.md](references/mediation.md) | Step 2 chose AdMob with mediation: the adapters, the groups, the consent lists, the test modes | about 1.0k |
+| [decisions.md](references/decisions.md) | Step 5a: one network or a mediator, and what each route really covers | about 1.2k |
+| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the adapter contract, and the adapters that ship | about 1.1k |
 | [formats.md](references/formats.md) | Step 7: per-format wiring, retry, disposal, caps, app open, and what each network has | about 1.1k |
 | [consent.md](references/consent.md) | Step 7: consent, ATT, regions, the single initialization, and each network's own consent call | about 1.1k |
-| [platform-setup.md](references/platform-setup.md) | Step 7: manifest, plist, SKAdNetwork, app-ads.txt, test devices, per network | about 1.0k |
+| [platform-setup.md](references/platform-setup.md) | Step 7: manifest, plist, SKAdNetwork, app-ads.txt, test devices, per network | about 1.1k |
 | [web.md](references/web.md) | Step 1 and Step 7 when Web is chosen: AdSense, Ad Manager, ads.txt | about 0.7k |
 | [policy-gates.md](references/policy-gates.md) | Step 5g: gates that stop a plan before any ad code | about 0.6k |
-| [verification.md](references/verification.md) | Step 8: proving ads serve on each route, and what a failed fill looks like | about 0.8k |
-| [versions.md](references/versions.md) | any step that touches a dependency or an API: read it today | about 0.6k |
+| [verification.md](references/verification.md) | Step 8: proving ads serve on each route, and what a failed fill looks like | about 0.9k |
+| [versions.md](references/versions.md) | any step that touches a dependency or an API: read it today | about 0.7k |
 | [report.md](references/report.md) | Step 8: the walkthrough template | about 0.3k |
 | [audit.md](references/audit.md) | Step 0 audit mode: the cases, the report, and the no-edit rule | about 2.7k |
-| [prerequisites.md](references/prerequisites.md) | Step 5d: every ID, the exact page, and what to paste back, per network | about 2.1k |
+| [prerequisites.md](references/prerequisites.md) | Step 5d: every ID, the exact page, and what to paste back, per network | about 2.6k |
 | [placement.md](references/placement.md) | Step 4b: which screen carries which format, cheaply | about 0.8k |
 | [intensity.md](references/intensity.md) | Step 3: what each level changes, and what it never changes | about 0.8k |
 
-All sixteen are about 16.7k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 7.4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
+All sixteen are about 19.0k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 8.9k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.

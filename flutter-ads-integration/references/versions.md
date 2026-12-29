@@ -33,9 +33,10 @@ Do not trust these from memory either. Re-read them for the version you found.
 
 Read each one separately, on the day: the controller's SDK, every mediation adapter, and every direct SDK. They are versioned independently, and Google states that a mismatch between an adapter and the SDK leads to build issues, so read the adapter's page for what it asks for.
 
-- The controller SDK: `google_mobile_ads`, or `applovin_max`.
+- The controller SDK: `google_mobile_ads`, `applovin_max`, or `unity_levelplay_mediation`.
 - The mediation adapters: `gma_mediation_unity`, `gma_mediation_applovin`, `gma_mediation_meta`.
 - The standalone SDKs: `unity_ads_plugin`, `startapp_sdk`.
+- Read a package's API reference, not its pub.dev summary line. The MAX summary lists fewer formats than its API has.
 - The web route: read the network's own tag documentation, not a package.
 
 ## A package that fails the check

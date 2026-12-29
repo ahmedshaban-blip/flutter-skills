@@ -39,7 +39,7 @@ class UnityAdsAdapter implements AdNetworkAdapter {
           : _UnityVideo(placement, format);
 }
 
-/// Unity placement IDs, keyed '<format>:<placement>' in the core's map.
+/// Unity placement IDs, keyed `<format>:<placement>` in the core's map.
 String _placementId(AdFormat format, String placement) =>
     PRODUCTION_IDS['${format.name}:$placement']!;
 

@@ -42,13 +42,13 @@ class FormatTest(unittest.TestCase):
 
     def test_the_rewarded_call_site_is_wired_to_rewarded(self):
         self.assertTrue("A rewarded trigger calls `showRewarded` and nothing else" in read(SKILL))
-        code = example("mobile_ads.dart")
+        code = example("mobile_fullscreen.dart")
         rewarded = code[code.index("} else if (r != null) {"):code.index("} else if (o != null) {")]
         self.assertTrue("onUserEarnedReward" in rewarded)
         self.assertTrue("r.show(" in rewarded)
 
     def test_each_format_shows_its_own_object(self):
-        code = example("mobile_ads.dart")
+        code = example("mobile_fullscreen.dart")
         interstitial = code[code.index("if (i != null) {"):code.index("} else if (r != null) {")]
         self.assertTrue("i.show()" in interstitial)
         self.assertFalse("onUserEarnedReward" in interstitial, "the interstitial path carries a reward")

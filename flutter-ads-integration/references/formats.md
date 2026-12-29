@@ -6,14 +6,10 @@ Interstitial, rewarded and app open are mobile formats. On web the realistic uni
 
 ## What each network has
 
-The adapter declares this set and nothing else; a format the network lacks is absent, so the core refuses it by name instead of failing at runtime.
+`networks.md` holds the full matrix, per network and per route, with the page each cell came from. Read it there and do not repeat it here. Two rules come out of it:
 
-| Network | Banner | Interstitial | Rewarded | Native | App open |
-|---|---|---|---|---|---|
-| AdMob | yes | yes | yes | yes | yes |
-| AppLovin MAX | yes | yes | yes | no (MREC instead) | no |
-| Unity Ads | yes | yes | yes | no | no |
-| Start.io | yes | yes | yes | listed, not implemented here | no |
+- The adapter declares the formats its own package exposes, and nothing else. A format the network has but the package does not is absent from `supportedFormats`, and the plan says which of the two it is: the network, or the package in front of it.
+- A format the network genuinely does not have is never faked with another one. App open is the live case: AdMob and AppLovin serve it, Unity Ads, Start.io and Meta do not.
 
 A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready once the core has asked for it, and the widget reports the real outcome in the log. That is the one exception to "ready means loaded", and the walkthrough says so.
 

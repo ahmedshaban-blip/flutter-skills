@@ -31,6 +31,7 @@ The Test Ad label only exists on Google's sample units. Every other route needs 
 - **AdMob mediation**: log the adapter statuses at init (they are the proof each partner loaded), then `responseInfo` on a served ad to see which partner filled. A mediated ad carries no Test Ad label.
 - **AppLovin MAX**: the listeners report the filling network on every load and show, so the log line is the evidence. Turn MAX's own test mode on first.
 - **Unity Ads**: test mode is a dashboard switch, so the log and the placement ID are the evidence; a placement with no demand logs a load failure with its own code.
+- **Unity LevelPlay**: `LevelPlay.validateIntegration()` prints the adapter state for every network it mediates, and that log is the proof a partner loaded. A served ad's `adInfo` names the network that filled it. Turn on LevelPlay's test suite first.
 - **Start.io**: the package's own test switch in a debug build, and its log lines. There is no response info object to read.
 
 ## What counts as evidence

@@ -35,19 +35,22 @@ class OrderTest(unittest.TestCase):
 
 
 class RouteTest(unittest.TestCase):
-    def test_the_four_routes_are_offered(self):
+    def test_every_route_is_offered(self):
         skill = read(SKILL)
-        for route in ("AdMob with mediation", "AppLovin MAX", "Unity Ads", "Start.io"):
+        for route in ("AdMob with mediation", "AppLovin MAX", "Unity LevelPlay",
+                      "Unity Ads standalone", "Start.io"):
             self.assertTrue(route in skill, "missing route: %s" % route)
 
     def test_every_route_names_its_package(self):
         body = read(NETWORKS)
-        for package in ("google_mobile_ads", "applovin_max", "unity_ads_plugin", "startapp_sdk"):
+        for package in ("google_mobile_ads", "applovin_max", "unity_levelplay_mediation",
+                        "unity_ads_plugin", "startapp_sdk"):
             self.assertTrue(package in body, "missing package: %s" % package)
 
     def test_each_route_has_its_own_prerequisites(self):
         body = read(PRE)
         for heading in ("Mobile: AdMob", "Mobile: Unity Ads, standalone",
+                        "Mobile: Unity LevelPlay, standalone",
                         "Mobile: AppLovin MAX, standalone", "Mobile: Start.io, standalone",
                         "Mobile: mediation groups"):
             self.assertTrue(heading in body, "missing section: %s" % heading)
@@ -96,7 +99,8 @@ class ExtendTest(unittest.TestCase):
 
     def test_the_core_stays_network_agnostic(self):
         core = read(EXAMPLES / "ad_core.dart")
-        for package in ("google_mobile_ads", "applovin_max", "unity_ads_plugin", "startapp_sdk"):
+        for package in ("google_mobile_ads", "applovin_max", "unity_levelplay_mediation",
+                        "unity_ads_plugin", "startapp_sdk"):
             self.assertFalse(package in core, "the core imports %s" % package)
 
     def test_a_stale_package_is_reported_not_recommended(self):
@@ -105,13 +109,28 @@ class ExtendTest(unittest.TestCase):
         self.assertTrue("never quietly recommended" in body)
 
     def test_each_adapter_declares_only_its_own_formats(self):
-        unity = read(EXAMPLES / "unity_ads_adapter.dart")
-        self.assertTrue("AdFormat.banner, AdFormat.interstitial, AdFormat.rewarded}" in unity)
-        self.assertFalse("AdFormat.native" in unity)
-        self.assertFalse("AdFormat.appOpen" in unity)
-        max_adapter = read(EXAMPLES / "applovin_adapter.dart")
-        self.assertFalse("AdFormat.native" in max_adapter)
-        self.assertFalse("AdFormat.appOpen" in max_adapter)
+        # The formats a package really exposes, per adapter. The regression this
+        # change fixes: a package limit reported as a network limit.
+        expected = {
+            "unity_ads_adapter.dart": (("banner", "interstitial", "rewarded"), ()),
+            "levelplay_adapter.dart": (("banner", "interstitial", "rewarded", "native"), ("appOpen",)),
+            "applovin_adapter.dart": (("banner", "interstitial", "rewarded", "native", "appOpen"), ()),
+            "startio_adapter.dart": (("banner", "interstitial", "rewarded", "native"), ("appOpen",)),
+        }
+        for name, (present, absent) in expected.items():
+            body = read(EXAMPLES / name)
+            for fmt in present:
+                self.assertIn("AdFormat.%s" % fmt, body, "%s is missing %s" % (name, fmt))
+            for fmt in absent:
+                self.assertNotIn("AdFormat.%s" % fmt, body, "%s claims %s" % (name, fmt))
+
+    def test_the_matrix_names_the_sources(self):
+        body = read(NETWORKS)
+        for page in ("https://developers.google.com/admob/flutter/mediation/unity",
+                     "https://developers.google.com/admob/flutter/mediation/applovin",
+                     "https://pub.dev/packages/unity_levelplay_mediation",
+                     "https://pub.dev/packages/startapp_sdk"):
+            self.assertTrue(page in body, "the matrix does not name %s" % page)
 
     def test_the_unity_reward_is_granted_on_completion(self):
         unity = read(EXAMPLES / "unity_ads_adapter.dart")

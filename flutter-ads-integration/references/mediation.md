@@ -7,7 +7,21 @@ Read this when: Step 2 chose AdMob with mediation, or Step 7 wires the partner a
 - `google_mobile_ads` stays the only ad SDK in `pubspec.yaml`.
 - Each partner is one official Google adapter package: `gma_mediation_unity`, `gma_mediation_applovin`, `gma_mediation_meta`. Read each one's page today for its current version, and its publisher (they are Google's own).
 - **No Dart code per partner.** The adapters register themselves during `MobileAds.instance.initialize()`, so the app keeps one initialization and one adapter file. The work is the dependency, the console, and the consent lists.
-- Formats: banner, interstitial, native, rewarded and rewarded interstitial. The format has to be integrated in the app before mediation can fill it.
+- Formats: each partner carries its own set, in the table below. The format has to be integrated in the app before mediation can fill it.
+
+## Which formats each partner carries
+
+Read the three pages at `https://developers.google.com/admob/flutter/mediation` on the day, one per partner. Their capability tables are the only source, and this is what they said when the skill was written:
+
+| Partner | Through the AdMob adapter | Not carried |
+|---|---|---|
+| Unity Ads | banner, interstitial, rewarded | native, app open, rewarded interstitial |
+| AppLovin | banner, interstitial, rewarded, app open (its waterfall side in closed beta) | native, rewarded interstitial |
+| Meta Audience Network | banner, interstitial, rewarded, rewarded interstitial, native | app open |
+
+- **App open is not an AdMob mediation format for every partner.** AppLovin carries it, Unity Ads and Meta do not. Asking a group for a format its partner does not carry returns no fill, not an error.
+- **Native through mediation exists** for Meta and for AdMob's own network. Unity's and AppLovin's AdMob adapters do not carry it, and that is a limit of those adapters, not of the networks: `networks.md` says where each network's native does run.
+- **A partner that carries a format the core has no type for** (rewarded interstitial, today) is used only when the app itself requests that format through the AdMob SDK directly.
 
 ## Order of work
 
