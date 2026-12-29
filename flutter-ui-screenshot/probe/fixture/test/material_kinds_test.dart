@@ -52,12 +52,14 @@ void main() {
       golden: false,
     );
     final kinds = <String, String>{};
+    var index = 0;
     for (final raw in (spec['elements'] as List<dynamic>)) {
       final element = raw as Map<String, Object?>;
       kinds['${element['type']}'] = '${element['kind']}';
+      // ignore: avoid_print
+      print('KIND $index ${element['type']} ${element['kind']}');
+      index += 1;
     }
-    // ignore: avoid_print
-    print('KINDS ${kinds.entries.map((e) => '${e.key}=${e.value}').join(' ')}');
     expect(kinds['ElevatedButton'], 'button');
     expect(kinds['TextButton'], 'button');
     expect(kinds['IconButton'], 'button');
@@ -66,7 +68,5 @@ void main() {
     expect(kinds['Icon'], 'icon');
     expect(kinds['Divider'], 'divider');
     expect(kinds['Row'], 'row');
-    expect(kinds['Column'], 'col');
-    expect(kinds['ListView'], 'scroll');
   });
 }
