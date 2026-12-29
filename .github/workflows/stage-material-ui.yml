@@ -1,0 +1,35 @@
+name: stage-material-ui
+
+# Temporary helper: the upload page stored the edited workflow as
+# "material-ui-ci (2).yml" next to the old one, so two workflows named
+# material-ui were running. This job removes both files, and itself, so the
+# corrected material-ui-ci.yml can be uploaded under its own name in the next
+# commit.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/stage-material-ui.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/remove-unused-skills'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: remove-unused-skills
+      - name: remove the duplicate and the stale workflow files
+        run: |
+          set -e
+          git config user.name "Ahmed Shaban"
+          git config user.email "ahmedshaban-blip@users.noreply.github.com"
+          git rm -q .github/workflows/material-ui-ci.yml
+          git rm -q ".github/workflows/material-ui-ci (2).yml"
+          git rm -q .github/workflows/stage-material-ui.yml
+          git commit -q -m "ci: clear the duplicated material-ui workflow files"
+          git push origin HEAD:remove-unused-skills
