@@ -39,7 +39,7 @@ A few skills came from a staging folder in the source tree called `New folder` a
 ## Contents
 
 - [`flutter-ads-integration`](#flutter-ads-integration) - Integrate ads into a Flutter app, or audit one that already exists: AdMob on Android and iOS, AdSense or Ad Manager on web, a mediation setup, or another network behind an adapter. Opens with a mode gate and a mandatory platform choice, pins no package versions, and reports 54 audit cases per platform...
-- [`flutter-app-audit`](#flutter-app-audit) - Audits Flutter apps for correctness, security, performance, accessibility, testing, and release readiness. Use when revi...
+- [`flutter-app-audit`](#flutter-app-audit) - Audits a whole Flutter app read-only: correctness, security mapped to OWASP, performance, accessibility, localization, testing, dependencies, size, signing, release, store readiness and quality. Use when auditing...
 - [`flutter-backend-integrations`](#flutter-backend-integrations) - Integrate Flutter apps with secure backend services.
 - [`flutter-caching`](#flutter-caching) - Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Traces where the data actually co...
 - [`flutter-hillclimb`](#flutter-hillclimb) - Improve one Flutter screen in reversible rounds, using screenshots judged by a separate chat session and tallied by a sm...
@@ -67,7 +67,7 @@ Integrate ads into a Flutter app. Use when the user wants to add, configure or m
 
 ### `flutter-app-audit`
 
-Audits Flutter apps for correctness, security, performance, accessibility, testing, and release readiness. Use when reviewing a Flutter project or preparing it for release.
+Audits a whole Flutter app, read-only and with no mode question: correctness, security mapped to OWASP, performance, accessibility, localization, testing, dependencies, size, signing and release, store readiness, backup and migration, maintainability and code quality. One detection script call maps the project, findings come in impact order with five fields and a compact fix prompt, each dimension is scored with its arithmetic printed, a top five is ranked, and the verdict is PASS, PASS WITH NON-BLOCKING ISSUES, BLOCKED, FAIL or RELEASE NOT RECOMMENDED. Use when auditing a whole Flutter project or checking it for release.
 
 - **Invoke:** commands `flutter pub get`; `flutter pub upgrade`; `dart pub upgrade`; `git clean`; `git reset`
 - **Requires:** The report must include one copy-ready `Fix prompt` for every finding, including Info recommendations when an implementation is useful. The prompt must be self-contained and must not require the user to reconstruct missing context. Each fix prompt must include: Return the report in this order:
