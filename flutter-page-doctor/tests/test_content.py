@@ -17,18 +17,18 @@ def read(path):
 class QuestionTest(unittest.TestCase):
     def test_both_questions_exist_in_order(self):
         skill = read(SKILL)
-        first = skill.index("review only or review plus fix")
-        second = skill.index("measured or static")
-        self.assertLess(first, second, "the fix question comes before the mode question")
+        first = skill.index("Audit only", skill.index("**0. Ask the two questions.**"))
+        second = skill.index("*Measured or static?*")
+        self.assertLess(first, second)
 
     def test_the_skip_rule_is_stated(self):
         skill = read(SKILL)
-        self.assertIn("Skip one only when his prompt already answers it", skill)
-        self.assertIn("say in one line what you read and from where", skill)
+        self.assertTrue(all(text in skill for text in (
+            "Always show all three choices", 'If he answers "the default" or "default,"',
+            "prompt already answers it", "say in one line what you read and from where")))
 
     def test_no_device_means_static(self):
         self.assertIn("continue static", read(SKILL))
-
 
 class LabelTest(unittest.TestCase):
     def test_every_finding_is_labelled(self):
@@ -52,7 +52,8 @@ class RebuildTest(unittest.TestCase):
 
     def test_the_template_never_defaults_to_a_number(self):
         template = read(REF_DIR / "report.md").split("## The template")[1].split("```")[1]
-        self.assertIn("measured|suspected-from-reading", template)
+        self.assertIn("measured: tool", template)
+        self.assertIn("suspected-from-reading: why no number exists", template)
         self.assertNotRegex(template, r"rebuilds: \d")
 
 
@@ -101,8 +102,8 @@ class ThresholdTest(unittest.TestCase):
 
 
 class OrderTest(unittest.TestCase):
-    def test_findings_are_reported_in_the_fixed_order(self):
-        self.assertIn("performance, layout and design, architecture, clean code", read(SKILL))
+    def test_findings_are_reported_by_impact(self):
+        self.assertIn("findings ordered by impact", read(SKILL))
 
 
 class AreaTest(unittest.TestCase):
