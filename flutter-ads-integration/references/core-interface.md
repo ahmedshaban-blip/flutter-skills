@@ -1,6 +1,6 @@
 # The core interface and the adapter contract
 
-Read this when: Step 4 plans files, or a new network is added.
+Read this when: Step 5 plans files, or a new network is added.
 
 ## Why a core
 
