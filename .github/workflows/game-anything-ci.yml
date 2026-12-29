@@ -1,0 +1,43 @@
+name: game-anything
+
+# The skill is guidance plus a verifier, so its tests check the files a reader
+# loads: frontmatter, every reference routed from SKILL.md, the 150-line cap on
+# authored files, the references exemption stated and real, and the verifier's
+# shape. The verifier itself is JavaScript, so its syntax is checked here too.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'game-anything/**'
+      - '.github/workflows/game-anything-ci.yml'
+  pull_request:
+    paths:
+      - 'game-anything/**'
+      - '.github/workflows/game-anything-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: house rules
+        working-directory: game-anything
+        run: python3 -m unittest discover -s tests -v
+      - name: the verifier parses
+        working-directory: game-anything
+        run: |
+          node --check scripts/verify.mjs
+          node --check scripts/verify-lib.mjs
