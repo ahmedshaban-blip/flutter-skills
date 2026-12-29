@@ -32,9 +32,10 @@ def _reduced_note(prop):
 
 
 def _mode_buttons(prop):
+    payloads = prop.get("modes") or mode_payloads(prop)
     buttons = []
     for mode in MODES:
-        payload = (prop.get("modes") or {}).get(mode)
+        payload = payloads.get(mode)
         off = "" if payload and not payload.get("unavailable") else " disabled"
         pressed = "true" if mode == prop["mode"] else "false"
         title = "" if not off else ' title="%s"' % _e(payload.get("unavailable", "") if payload else "")
@@ -68,6 +69,7 @@ def render_card(index, prop, screen):
         '<pre data-dart>%s</pre></details>'
         '<div class="controls">'
         '<div class="seg" role="group" aria-label="This card\'s pace">%s</div>'
+        '<span class="mode-note" data-mode-note></span>'
         '<button type="button" data-act="replay">Replay</button>'
         '<div class="seg" role="group" aria-label="Speed">'
         '<button type="button" data-speed="1" aria-pressed="true">1x</button>'
