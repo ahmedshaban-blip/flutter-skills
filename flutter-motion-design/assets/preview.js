@@ -80,6 +80,8 @@
     this.chosen = false;
     this.raf = null;
     this.t0 = null;
+    this.geom = proposal.motion;
+    this.exit = proposal.exit;
     this.targets = [];
     for (var i = 0; i < proposal.targets.length; i++) {
       var el = $("[data-mid='" + proposal.targets[i] + "']", root);
@@ -90,6 +92,10 @@
   }
 
   Card.prototype.payload = function () { return this.p.modes[this.mode] || null; };
+
+  // What this card animates right now: the geometry of the mode it is in, not
+  // the geometry of the mode the spec was written in.
+  Card.prototype.motion = function () { return this.geom || this.p.motion; };
 
   Card.prototype.line = function () {
     var payload = this.payload() || {};
@@ -133,6 +139,14 @@
   Card.prototype.setMode = function (mode, silent) {
     var payload = this.p.modes[mode];
     if (!payload) return false;
+    var note = $("[data-mode-note]", this.root);
+    if (payload.unavailable) {
+      if (note) note.textContent = "Not used in " + mode + " mode: " + payload.unavailable;
+      this.root.classList.add("mode-off");
+      return false;
+    }
+    this.root.classList.remove("mode-off");
+    if (note) note.textContent = "";
     this.mode = mode;
     this.root.setAttribute("data-mode", mode);
     $$("[data-mode]", this.root).forEach(function (b) {
@@ -148,6 +162,8 @@
     if (dart) dart.textContent = payload.dart;
     this.curve = curveFor(payload.curve);
     this.duration = payload.duration;
+    this.geom = payload.motion || this.p.motion;
+    this.exit = payload.exit === undefined ? this.p.exit : payload.exit;
     if (!silent) this.play();
     App.refreshSummary();
     return true;
@@ -181,13 +197,13 @@
   };
 
   Card.prototype.timeline = function () {
-    var m = this.p.motion;
+    var m = this.motion();
     var spread = Math.min(this.targets.length - 1, (m.staggerMax || 1) - 1) * (m.stagger || 0);
     if (spread < 0) spread = 0;
     var phases = [{ name: "enter", dur: this.duration + spread, stagger: m.stagger || 0 }];
     phases.push({ name: "hold", dur: m.holdMs });
-    if (this.p.exit) {
-      phases.push({ name: "exit", dur: this.p.exit.duration });
+    if (this.exit) {
+      phases.push({ name: "exit", dur: this.exit.duration });
       phases.push({ name: "hold", dur: m.holdMs });
     }
     return phases;
@@ -215,7 +231,7 @@
   Card.prototype.playReduced = function () {
     var r = this.p.reduced || {};
     var dur = r.duration || 0;
-    var to = this.p.motion.to || {};
+    var to = this.motion().to || {};
     if (!dur) { this.settle(); return; }
     var self = this, t0 = null;
     var step = function (now) {
@@ -232,12 +248,12 @@
   };
 
   Card.prototype.settle = function () {
-    var to = this.p.motion.to || {};
+    var to = this.motion().to || {};
     for (var i = 0; i < this.targets.length; i++) this.apply(this.targets[i], to);
   };
 
   Card.prototype.render = function (t) {
-    var m = this.p.motion;
+    var m = this.motion();
     var at = 0, phase = this.phases[0];
     for (var i = 0; i < this.phases.length; i++) {
       if (t < at + this.phases[i].dur || i === this.phases.length - 1) { phase = this.phases[i]; break; }
@@ -252,7 +268,7 @@
         var p = clamp((local - delay) / this.duration, 0, 1);
         this.apply(el, this.mix(from, to, this.curve(p)));
       } else if (phase.name === "exit") {
-        var ex = this.p.exit;
+        var ex = this.exit;
         var q = clamp(local / ex.duration, 0, 1);
         this.apply(el, this.mix(pick(ex.from, to), pick(ex.to, from), curveFor(ex.curve)(q)));
       } else {
