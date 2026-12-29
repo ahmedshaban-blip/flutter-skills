@@ -115,9 +115,10 @@ jobs:
     timeout-minutes: 25
     # The bloc samples reference the app's own design tokens (AppColors,
     # AppSpacing, AppTypography), which the skill expects to exist in the
-    # user's project; a scratch package cannot supply them. So this job
-    # reports: the analyze output is the record of what the samples need, and
-    # the four jobs above are what blocks.
+    # user's project; a scratch package cannot supply them. The ads core and
+    # mobile adapter fit this package, but web_ads.dart imports browser-only
+    # APIs and is intentionally left out. This job records what copied samples
+    # need; the probe, live-check, and pilot jobs remain blocking gates.
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -132,14 +133,13 @@ jobs:
             supabase_flutter intl dio google_mobile_ads
           # The samples are written for a real app's lib/ layout, so lay them
           # out the way the app they were taken from is laid out.
-          mkdir -p lib/earnings lib/shared lib/data lib/services lib/widgets
+          mkdir -p lib/earnings lib/shared lib/data lib/services lib/widgets lib/ads/adapters
           cp -r ../flutter-bloc-development/examples/earnings/* lib/earnings/
           cp -r ../flutter-bloc-development/examples/shared/* lib/shared/
           cp -r ../flutter-bloc-development/examples/earnings/data/* lib/data/
           cp -r ../flutter-bloc-development/examples/shared/data/* lib/data/
-          cp ../flutter-ads-integration/examples/ad_service_example.dart lib/services/ad_service.dart
-          cp ../flutter-ads-integration/examples/banner_widget_example.dart lib/widgets/
-          cp ../flutter-ads-integration/examples/native_ad_widget_example.dart lib/widgets/
+          cp ../flutter-ads-integration/examples/ad_core.dart lib/ads/ad_core.dart
+          cp ../flutter-ads-integration/examples/mobile_ads.dart lib/ads/adapters/mobile_ads.dart
       - name: analyze the samples
         continue-on-error: true
         working-directory: samples
