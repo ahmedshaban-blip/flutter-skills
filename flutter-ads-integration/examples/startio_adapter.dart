@@ -6,7 +6,7 @@
 // chosen in code.
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:startapp_sdk/startapp_sdk.dart';
+import 'package:startapp_sdk/startapp.dart';
 import '../ad_core.dart';
 
 class StartIoAdapter implements AdNetworkAdapter {

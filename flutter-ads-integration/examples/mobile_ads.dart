@@ -1,5 +1,6 @@
 // The one mobile example: AdMob behind the core. Only this file imports the SDK.
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../ad_core.dart';
 class AdMobAdapter implements AdNetworkAdapter {
@@ -58,11 +59,7 @@ class _BannerHandle implements AdHandle {
     return SizedBox(height: ad.size.height.toDouble(), child: AdWidget(ad: ad));
   }
   @override
-  void dispose() {
-    _ad?.dispose();
-    _ad = null;
-    _ready = false;
-  }
+  void dispose() { _ad?.dispose(); _ad = null; _ready = false; }
 }
 /// The three full-screen formats share a lifecycle; each shows its own object.
 class _FullScreenHandle with NonWidgetAd implements AdHandle {

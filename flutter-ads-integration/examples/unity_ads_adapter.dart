@@ -43,10 +43,12 @@ class UnityAdsAdapter implements AdNetworkAdapter {
 String _placementId(AdFormat format, String placement) =>
     PRODUCTION_IDS['${format.name}:$placement']!;
 
-/// Unity keeps its own consent flag. Call this from the consent step, before
-/// initialize, with the value UMP settled on.
-void applyUnityConsent(bool hasConsent) =>
-    UnityAds.setPrivacyConsent(hasConsent);
+/// Unity keeps its own consent flag per regulation. Call this from the consent
+/// step, before initialize, with the value UMP settled on.
+Future<void> applyUnityConsent(bool hasConsent) async {
+  await UnityAds.setPrivacyConsent(PrivacyConsentType.gdpr, hasConsent);
+  await UnityAds.setPrivacyConsent(PrivacyConsentType.ccpa, hasConsent);
+}
 
 /// A Unity banner loads when its widget mounts, so this handle reports ready
 /// once the core has asked for it and the widget reports the real outcome in
