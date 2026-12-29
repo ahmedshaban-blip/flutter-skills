@@ -160,7 +160,7 @@ proposed screen moving in it.
   row's `reduced` column says.
 - The page is also how the user answers: a checkbox on every card and on every group header with a
   live count, a `Calm | Medium | Bold` pace on each card that re-resolves that card's numbers and
-  motion from its own row, and a summary panel that lists the choices by area with `Copy` (and a
+  motion from its own row and from `references/policy.md`'s mode row, and a summary panel that lists the choices by area with `Copy` (and a
   select-the-text fallback when the clipboard is blocked). Ticks survive mode, speed and theme
   switches. The page never reads `prefers-reduced-motion`: it always opens with full motion, and
   reduced motion is a manual, preview-only toggle.
