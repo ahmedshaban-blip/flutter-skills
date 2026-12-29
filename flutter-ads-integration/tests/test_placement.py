@@ -41,9 +41,13 @@ class RuleTest(unittest.TestCase):
 
     def test_the_never_list_is_complete(self):
         body = read(PLACE)
-        for phrase in ("sign-up or sign-in", "settings", "first run", "data-entry",
-                       "operation in progress"):
+        for phrase in ("first run", "data-entry", "operation in progress"):
             self.assertTrue(phrase in body, "missing exclusion: %s" % phrase)
+
+    def test_sign_in_depends_on_the_level(self):
+        body = read(PLACE)
+        self.assertTrue("Sign-up, sign-in and settings" in body)
+        self.assertTrue("At Light all three stay ad-free" in body)
 
 
 class ProposalTest(unittest.TestCase):
@@ -64,7 +68,7 @@ class ProposalTest(unittest.TestCase):
         skill = read(SKILL)
         self.assertTrue("placement.md" in skill)
         self.assertTrue("no ad code before the placement proposal is approved" in skill.lower())
-        self.assertTrue("### 2b. Placement discovery" in skill)
+        self.assertTrue("### 3b. Placement discovery" in skill)
 
 
 if __name__ == "__main__":
