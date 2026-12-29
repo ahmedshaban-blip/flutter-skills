@@ -26,9 +26,12 @@ test('flags map to one selection', () => {
   assert.equal(parseArgs(['acme/skills', '--yes']).yes, true);
   assert.equal(parseArgs(['acme/skills', '--list']).list, true);
   assert.equal(parseArgs(['./local']).target, './local');
+  assert.equal(parseArgs(['--help']).help, true);
+  assert.equal(parseArgs(['-h']).help, true);
+  assert.equal(parseArgs(['acme/skills', '--force']).force, true);
 });
 
 test('conflicting or unknown flags are refused', () => {
-  assert.throws(() => parseArgs(['acme/skills', '--all', '--agents=codex']), /cannot both/);
+  assert.throws(() => parseArgs(['acme/skills', '--all', '--agents=codex']), /--agents names the agents .*--all means every installed agent/);
   assert.throws(() => parseArgs(['acme/skills', '--nope']), /unknown flag/);
 });

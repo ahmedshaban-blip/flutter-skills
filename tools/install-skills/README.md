@@ -71,9 +71,20 @@ there and not at the agent's path, the output says so.
 | `--all` | install for every agent that is installed |
 | `--copy` | copy instead of linking |
 | `--yes` | do not ask about the mode; take the flags as given |
+| `--force` | install for an agent that is not installed on this machine |
+| `-h`, `--help` | print the flags, the agent ids and an example per mode, then exit 0 |
 
 Without `--agents` or `--all` the selection is interactive: agent numbers,
 `a` for all, empty for none. Nothing is installed without a selection.
+
+`--agents` names agents; `--all` means every agent that is installed. Every
+skill in the repository is installed for whichever agents you pick, so there is
+no flag for choosing skills.
+
+An agent that is not installed on this machine is refused rather than written
+to: the run stops with the agent id and the path it would have used, and
+`--force` is the only way past it. A skills folder in a home that no agent
+reads is a folder nobody reads.
 
 ## Symlinks on Windows
 

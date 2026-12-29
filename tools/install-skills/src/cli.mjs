@@ -2,12 +2,13 @@
 import os from 'node:os';
 import path from 'node:path';
 import { detectAgents } from './agents.mjs';
+import { helpText } from './help.mjs';
 import { listSkills } from './skills.mjs';
 import { resolveRepo } from './repo.mjs';
 import { installSkill, verifySkill, findElsewhere } from './install.mjs';
 
 export function parseArgs(argv) {
-  const options = { target: null, agents: null, all: false, copy: false, list: false, yes: false };
+  const options = { target: null, agents: null, all: false, copy: false, list: false, yes: false, force: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const value = () => {
@@ -16,7 +17,9 @@ export function parseArgs(argv) {
       i += 1;
       return next;
     };
-    if (arg === '--all') options.all = true;
+    if (arg === '--help' || arg === '-h') options.help = true;
+    else if (arg === '--force') options.force = true;
+    else if (arg === '--all') options.all = true;
     else if (arg === '--copy') options.copy = true;
     else if (arg === '--list') options.list = true;
     else if (arg === '--yes' || arg === '-y') options.yes = true;
@@ -26,7 +29,10 @@ export function parseArgs(argv) {
     else if (!options.target) options.target = arg;
     else throw new Error(`unexpected argument: ${arg}`);
   }
-  if (options.all && options.agents) throw new Error('--all and --agents cannot both be given');
+  if (options.all && options.agents) {
+    throw new Error('--agents names the agents to install for; --all means every installed agent. '
+      + 'Pick one. Every skill in the repository is installed for whichever agents you pick, so there is no skill flag.');
+  }
   return options;
 }
 
@@ -58,6 +64,10 @@ function printTable(rows) {
 
 export async function main(argv, { home = os.homedir(), ask = null } = {}) {
   const options = parseArgs(argv);
+  if (options.help) {
+    console.log(helpText());
+    return 0;
+  }
   if (!options.target) throw new Error('usage: node install-skills.mjs <owner/repo | local path> [--list] [--agents a,b] [--all] [--copy] [--yes]');
 
   const repo = resolveRepo(options.target);
@@ -84,6 +94,16 @@ export async function main(argv, { home = os.homedir(), ask = null } = {}) {
     throw new Error('no selection: pass --agents a,b, --all, or run interactively');
   }
   if (!chosen.length) throw new Error('nothing selected, nothing installed');
+
+  // An agent that is not on this machine has no reason to get a skills folder:
+  // the folder would sit where nothing reads it. Refuse, and name the flag that
+  // overrides it, rather than writing quietly.
+  const absent = chosen.map((index) => agents[index]).filter((agent) => !agent.installed);
+  if (absent.length && !options.force) {
+    const names = absent.map((agent) => `${agent.id} (${agent.skillsPath})`).join(', ');
+    throw new Error(`refusing: not installed on this machine: ${names}. `
+      + 'Pass --force to install for them anyway, or pick an agent that is installed.');
+  }
 
   let mode = options.copy ? 'copy' : 'link';
   if (!options.copy && ask && !options.yes) {
