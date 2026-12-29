@@ -144,6 +144,7 @@ C1 | PASS | ios, not run on web
 ## What an audit does not do
 
 - It does not fix, refactor, reformat or "while I was there" anything.
+- It does not ask for an ad intensity level: it reads which level the project behaves like and reports it, with the evidence (`intensity.md`).
 - It does not audit a project with no ads.
 - It does not claim a case passed from reading alone when the case needs a device or a browser. Say "not run, needs a device" or "not run, needs a browser" instead of guessing.
 - It does not run an iOS case on a web project, or an Android case on iOS, and it does not report those as failures.
