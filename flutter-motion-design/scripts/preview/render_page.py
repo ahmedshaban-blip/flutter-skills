@@ -21,6 +21,18 @@ def group_cards(spec):
     return groups
 
 
+def with_modes(spec):
+    """Resolve every mode of every card once, before anything reads them.
+
+    Both the card markup and the page's payload read the same resolved modes, so
+    a card's mode buttons and the geometry the page animates cannot disagree.
+    """
+    for prop in spec["proposals"]:
+        if not prop.get("modes"):
+            prop["modes"] = mode_payloads(prop)
+    return spec
+
+
 def render_groups(spec, screen):
     out = []
     for group in group_cards(spec):
@@ -74,7 +86,7 @@ def _payload(spec):
             "group": prop.get("group") or "Proposals",
             "mode": prop["mode"],
             "targets": prop["targets"],
-            "modes": mode_payloads(prop),
+            "modes": prop["modes"],
             "motion": {
                 "from": motion["from"],
                 "to": motion["to"],
@@ -99,6 +111,7 @@ def render(spec, template=None, css=None, js=None):
         with open(JS, "r", encoding="utf-8") as fh:
             js = fh.read()
     screen = spec["screen"]
+    with_modes(spec)
     colors = screen["tokens"]["colors"]
     swatches = "".join(
         '<span class="sw" style="background:%s" title="%s %s"></span>'
