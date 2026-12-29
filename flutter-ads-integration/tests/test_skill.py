@@ -18,7 +18,7 @@ DASHES = ["\u2014", "\u2013"]
 MAX_LINES = 150
 SIZE = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)[^|]*\|[^|]*\|\s*about ([\d.]+)k")
-TOTAL = re.compile(r"All twelve are about ([\d.]+)k tokens")
+TOTAL = re.compile(r"All thirteen are about ([\d.]+)k tokens")
 TYPICAL = re.compile(r"typical run loads.{0,200}?about ([\d.]+)k tokens")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
