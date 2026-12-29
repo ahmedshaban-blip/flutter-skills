@@ -59,7 +59,7 @@ class InvariantTest(unittest.TestCase):
     def test_the_never_list_holds_at_every_level(self):
         body = read(INTENSITY)
         self.assertTrue("These hold at Intensive, Normal and Light, and are not negotiable" in body)
-        for phrase in ("first run", "data-entry", "operation in progress"):
+        for phrase in ("first run", "operation in progress"):
             self.assertTrue(phrase in body, "missing rule: %s" % phrase)
 
     def test_first_run_is_defined(self):
@@ -75,7 +75,10 @@ class InvariantTest(unittest.TestCase):
 class SignInTest(unittest.TestCase):
     def test_intensive_and_normal_may_show_a_banner(self):
         body = read(INTENSITY)
-        self.assertTrue("Intensive and Normal may carry a banner on the sign-up, sign-in and settings screens" in body)
+        self.assertTrue("Intensive and Normal may carry a banner on the sign-up, sign-in, settings and data-entry screens" in body)
+
+    def test_data_entry_is_defined(self):
+        self.assertTrue("an editor or a form the user types into" in read(INTENSITY))
 
     def test_the_conditions_are_named(self):
         body = read(INTENSITY)
@@ -89,11 +92,11 @@ class SignInTest(unittest.TestCase):
         self.assertTrue("Never assume it stays put" in body)
 
     def test_light_keeps_them_ad_free(self):
-        self.assertTrue("Light keeps all three ad-free" in read(INTENSITY))
+        self.assertTrue("Light keeps all of them ad-free" in read(INTENSITY))
 
     def test_the_skill_states_the_permission(self):
         skill = read(SKILL)
-        self.assertTrue("Sign-up, sign-in and settings may carry a banner at Intensive and Normal" in skill)
+        self.assertTrue("Sign-up, sign-in, settings and data-entry screens may carry a banner at Intensive and Normal" in skill)
         self.assertTrue("Light keeps them ad-free" in skill)
 
 
