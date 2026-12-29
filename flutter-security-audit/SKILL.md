@@ -4,6 +4,7 @@ description: "Audit a Flutter project for security and report every finding agai
 ---
 
 # SecurityAudit
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 Audit one Flutter project for security. The scanner collects the facts. The agent judges reachability and impact, then writes the report.
 
