@@ -82,9 +82,11 @@ class UiSpecProbe {
     // the element below it.
     final kind = render == null ? 'unknown' : specKindOf(element.widget, render);
     final meaningful = kind != 'box' && kind != 'unknown';
+    // The root of the walk is always recorded, so the dump has one element
+    // with no parent and everything else hangs from it.
     final ownsRender = render != null &&
         !identical(render, parentRender) &&
-        (element is RenderObjectElement || meaningful);
+        (depth == 0 || element is RenderObjectElement || meaningful);
     int? id = parentId;
     RenderObject? childParentRender = parentRender;
     if (ownsRender && render is RenderBox && render.hasSize) {
