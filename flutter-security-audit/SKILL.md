@@ -15,7 +15,7 @@ Audit one Flutter project for security. The scanner collects the facts. The agen
 
 **3. Token budget.** A full audit reads the skill text once and the scanner's JSON, and nothing else unless a finding demands it:
 - Core (`SKILL.md`): about 1.7k tokens, always loaded.
-- At most two references in one run: `checks.md` for the judging rules, and `report.md` when the report is written. A clean project loads only `report.md`.
+- At most two references in one run. Audit only: `checks.md` for the judging rules and `report.md` when the report is written. Fix mode: `fixes.md` and `report.md`. Gate mode: nothing at run time. A clean project loads only `report.md`.
 - `standard.md` only when a control's wording decides a judgement. `tools.md` only when a tool is missing.
 - The JSON instead of the project. Open a file only when a finding names it, then only the lines around the evidence, ten before and ten after.
 - Budget: the JSON is the main read, about 0.15k tokens per finding. A clean run is about 2.7k of skill text plus a few hundred tokens of JSON. A run with findings is about 4.7k. Past that, the report says what cost it.
@@ -25,8 +25,8 @@ Audit one Flutter project for security. The scanner collects the facts. The agen
 Ask once, before anything else: **audit only, audit then fix, or gate?**
 
 - **Audit only**, the default: read-only, writes `.security/`, edits nothing.
-- **Audit then fix**: the same audit, then a fix pass that asks before each change. One finding, one diff, shown before it is applied. It never changes app logic, and it never adds a dependency without a yes for that package.
-- **Gate**: for CI. No questions, JSON out, exit code from `--fail-on`.
+- **Audit then fix**: the same audit, then a fix pass that asks before each change. One finding, one diff, shown before it is applied, and a guard that refuses anything that changes behaviour. The recipes and the guard are in [fixes.md](references/fixes.md), which replaces `checks.md` in this mode. It never changes app logic, and it never adds a dependency without a yes for that package.
+- **Gate**: for CI. No questions, JSON out, exit code from `--fail-on`. The job, the flags and the exit codes are in [gate.md](references/gate.md).
 
 Done when: the mode is named, and in gate mode the arguments too.
 
@@ -86,7 +86,9 @@ The catalogue is complete for the 50 checks this skill defines, across the eight
 
 | File | Read this when | Cost |
 | --- | --- | --- |
-| [checks.md](references/checks.md) | judging a finding, or fixing one in audit-then-fix mode | about 2.0k |
+| [checks.md](references/checks.md) | judging a finding in audit mode | about 2.0k |
+| [fixes.md](references/fixes.md) | audit-then-fix mode: the recipe for a finding and what the guard allows | about 1.4k |
+| [gate.md](references/gate.md) | setting up or reading the CI gate | about 0.7k |
 | [report.md](references/report.md) | writing the report, setting severity, or reading the JSON schema | about 1.1k |
 | [standard.md](references/standard.md) | a control's exact wording, a profile's threat model, or the MASVS to MASWE to MASTG chain decides a judgement | about 1.3k |
 | [tools.md](references/tools.md) | a tool is missing, or the agent is deciding what a tool would add | about 0.9k |
