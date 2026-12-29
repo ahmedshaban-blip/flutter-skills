@@ -1,0 +1,44 @@
+# Prerequisites: every value, where it comes from
+
+Read this when: Step 3d, before any code is planned.
+
+## How to use it
+
+- Print the checklist for the platforms he chose, in this order, and walk it with him one item at a time.
+- For each item: say what the value is, the exact page to open, and exactly what to paste back.
+- **A missing value stops the step.** Ask for it and wait. Do not continue with a guess.
+- **Never invent an ID and never leave a placeholder that looks real.** No `ca-app-pub-XXXXXXXXXXXXXXXX`, no `YOUR_ID`, no zero-filled slot. If he has not supplied it, the plan is not ready.
+- Record each value in the plan, with the page it came from. These IDs are not secrets; a password or a code is, and is never collected in chat.
+
+## Mobile: AdMob, Android and iOS
+
+1. **The AdMob account and the app.** `https://apps.admob.com`. Apps, then Add app, then the platform. This creates the app record every ad unit hangs off.
+2. **The AdMob app ID.** The app's App settings. It looks like `ca-app-pub-<digits>~<digits>`, with a tilde. **Paste back**: the app ID for each platform. The tilde version, never an ad unit ID.
+3. **One ad unit per format per platform.** Apps, Ad units, Add ad unit, then the format, then a name he will recognise. The unit ID looks like `ca-app-pub-<digits>/<digits>`, with a slash. **Paste back**: one line per format and platform, with the placement each one belongs to.
+4. **The payment profile.** AdMob, Payments. It has to exist before he is paid, not before ads serve. **Paste back**: confirmation it is complete, or that he wants to do it later.
+5. **The test ad unit IDs Google publishes.** `https://developers.google.com/admob/flutter/test-ads`, and each format's page for its own test unit. Read them there today; they are Google's constants, not his, and this skill does not print them.
+6. **app-ads.txt, if iOS and Android are both in scope.** The developer website on his store listing, with the publisher line at its root. **Paste back**: the URL where it is live, or a decision to skip it.
+
+## Web: AdSense
+
+1. **The AdSense account.** `https://adsense.google.com`. Sign up or sign in; an existing Google account is fine. **Paste back**: that the account exists and is approved.
+2. **Add the site.** Sites, then Add site, then the bare domain with no path and no `www` unless that is the canonical host. The steps are on `https://support.google.com/adsense/answer/12169212`. **Paste back**: the exact site he added.
+3. **Verify ownership.** AdSense offers three methods and he picks one: the AdSense code snippet in the page's `<head>`, an ads.txt snippet at the root, or a meta tag in the head. All three are on `https://support.google.com/adsense/answer/7584263`. **Paste back**: which method he used, and the status AdSense shows.
+4. **The review status.** Sites, and the status column, described on `https://support.google.com/adsense/answer/12131223`. While it is pending, the site does not serve and nothing in the code will change that. Say so, plan the integration, and do not promise a serving date.
+5. **The publisher ID.** Account, Settings, Account information, on `https://support.google.com/adsense/answer/105516`. It looks like `pub-<16 digits>`. **Paste back**: the publisher ID.
+6. **One ad unit per placement.** Ads, By ad unit, Display ads, then a name and a shape. The unit's `data-ad-slot` is a 10 digit number. **Paste back**: one slot ID per placement, with the placement named.
+7. **The script tag.** The AdSense code snippet, which carries `client=ca-pub-<his publisher digits>`. It goes in the page's head, once.
+8. **ads.txt.** At the site root, one line: `google.com, <publisher ID without pub->, DIRECT, f08c47fec0942fa0`. The guide is `https://support.google.com/adsense/answer/12171612`. **Paste back**: the URL where the file is live, and the line as published.
+9. **A consent message for EEA and UK traffic.** Privacy and messaging, then a GDPR message, published before serving in those regions. **Paste back**: that it is published, or that those regions are out of scope.
+10. **The policy centre.** Check it for violations before the plan. A violation can block serving for the site, and a serious one for the account. The policies are at `https://support.google.com/adsense/answer/10502938`.
+
+## Web: Ad Manager instead of AdSense
+
+1. **The network.** `https://admanager.google.com`, and either an existing network or a new one. **Paste back**: that it exists.
+2. **The network code.** Shown at the top of the Ad Manager page and described on `https://support.google.com/admanager/answer/7674889`. It looks like `/12345678`. **Paste back**: the network code.
+3. **One ad unit per placement.** Inventory, Ad units, New ad unit, described on `https://support.google.com/admanager/answer/10477477`. Its code path is the network code plus the unit name. **Paste back**: one line per placement.
+4. **The GPT tag.** The ad unit's Tags tab, with the Publisher Tag for that unit. It goes in the page, or in the platform view.
+
+## What stops the plan
+
+Any value in the list above that he has not supplied. The plan waits for it, or leaves that placement out and says so. There is no third option, and a placeholder is not one.
