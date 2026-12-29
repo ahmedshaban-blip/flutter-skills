@@ -1,6 +1,6 @@
 # Measured mode
 
-Read this when: he chose measured, or the page is slow and there is a device to run it on. Static mode reads none of this, because nothing here can be produced without a running app.
+Read this when: measured was chosen after the work mode, or the page is slow and there is a device to run it on. Static mode reads none of this, because nothing here can be produced without a running app.
 
 ## Before a number means anything
 

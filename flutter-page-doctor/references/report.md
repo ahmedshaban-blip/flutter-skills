@@ -1,6 +1,8 @@
 # Report
 
-Read this when: findings exist and you are about to label them, score them and write them up.
+Read this when: a full report is required in Audit only or Audit then fix, and findings need labels, scores and write-up.
+
+Each finding is one concise line with all five fields: symptom; what the user will notice in plain words, at a concrete moment and with its trigger, without jargon or metric names; actual cause; location; evidence. Order the findings by impact, heaviest first, across all areas, not by checklist order. Keep the user's severity definitions and score arithmetic below unchanged.
 
 ## Severity
 
@@ -53,17 +55,15 @@ Never fix localization unasked. Localization does not lower the score unless the
 
 ## The template
 
-Fixed, and at most 18 lines. One line per finding, grouped in the order performance, layout and design, architecture and state, clean code. No code blocks, except before and after for the top three fixes, four lines each.
+Fixed field order for each finding, and impact order across findings. One line per finding; no area grouping. No code blocks, except before and after for the top three fixes, four lines each.
 
 ```
-# <Page> review, <measured|static>
+# <Page> audit, <measured|static>
 Read: <n> files, entry <file>:<line>.
 Findings: <c> critical, <h> high, <m> medium, <l> low.
-Performance: <file>:<line> <what> [<severity>, measured|suspected-from-reading]
-Layout and design: <file>:<line> <what> [<severity>, suspected-from-reading]
-Architecture and state: <file>:<line> <what> [<severity>, suspected-from-reading]
-Clean code: <file>:<line> <what> [<severity>, suspected-from-reading]
 Longest build method: <n> lines (flag at 60).
+1. Symptom: <what it is> | User sees: <plain words, concrete moment and trigger> | Cause: <actual cause> | Location: <file:line or component, hook, query or effect> | Evidence: <measured: tool, interaction, number, device/build | suspected-from-reading: why no number exists> | <severity> | <measured|suspected-from-reading>
+2. Symptom: ... | User sees: ... | Cause: ... | Location: ... | Evidence: ... | <severity> | <measured|suspected-from-reading>
 Score: <x>/10 | performance <a>/3.0, layout <b>/2.5, architecture <c>/2.0, accessibility <d>/1.5, clean <e>/1.0
 Localization: <offered, his answer> or <not an issue here>.
 Top three: 1 <file>:<line> <fix>. 2 <file>:<line> <fix>. 3 <file>:<line> <fix>.
@@ -72,8 +72,9 @@ Next: <the first thing to do, or the numbered plan if he chose fix>.
 
 ## Self-check before sending
 
-- Every finding has a `file:line`, a severity from the table, and a label.
-- Nothing is called `measured` in static mode, and every `measured` line names tool, interaction, number and device.
+- Every finding has the five fields, a severity from the table, and one `measured` or `suspected-from-reading` label. The user-visible field is plain language with a concrete trigger; evidence includes the measurement or why no number exists.
+- Nothing is called `measured` in static mode, and every `measured` finding names tool, interaction, number and device.
+- Findings are ordered by impact, heaviest first, regardless of area or checklist order.
 - The score line's areas add up to the stated total.
 - The longest `build()` method is stated, and the flag is 60 lines, the same number as in `review-checks.md`.
 - Localization appears as a choice with an answer line, or as "not an issue here".

@@ -1,6 +1,6 @@
 ---
 name: flutter-page-doctor
-description: Reviews one Flutter page or widget and then fixes what it finds. Asks review only or review plus fix, then measured or static, traces the page to file:line, and reports findings in a fixed order (performance, layout and design, architecture, clean code) with each one labelled measured or suspected-from-reading, severity defined, a score built from a stated rubric, and a numbered fix plan when asked. Use when reviewing a Flutter screen, widget or page for performance, layout, architecture or clean code, or when a review's findings should be fixed.
+description: "Reviews one Flutter page or widget in one of three modes: audit only, fix only, or audit then fix (the default and recommendation). Always asks the mode first, even when the prompt implies one, then asks measured or static. Traces the page to file:line and, when the chosen mode includes an audit, reports findings ordered by impact with five fields, a severity, a measured or suspected-from-reading label, and a score built from the stated rubric. Use when reviewing a Flutter screen, widget or page for performance, layout, architecture or clean code, or when known findings should be fixed."
 ---
 
 # Flutter page doctor
@@ -17,7 +17,7 @@ Not this skill: a redesign (flutter-existing-screen-redesign), caching (flutter-
 
 ## Non-negotiables
 
-1. **Two questions first, in this order:** review only or review plus fix, then measured or static. Skip one only when his prompt already answers it, and say in one line what you read and from where.
+1. **Ask the two questions first, in this order:** always ask the work-mode question first, even when his prompt implies a mode; then ask measured or static. The work-mode choices are Audit only, Fix only, and Audit then fix (the default and recommendation). If he answers "the default" or "default," choose Audit then fix without asking again. For measured or static, skip it only when his prompt already answers it, and say in one line what you read and from where.
 2. **No findings before the trace.** A finding without `file:line` is not a finding.
 3. **Every finding carries** `file:line`, why it matters, and one label: `measured` or `suspected-from-reading`.
 4. **In static mode nothing is measured.** No timings, no frame numbers, no rebuild counts. Write "suspected rebuild" and say why no number is available ([performance.md](references/performance.md)).
@@ -32,8 +32,8 @@ Not this skill: a redesign (flutter-existing-screen-redesign), caching (flutter-
 
 **0. Ask the two questions.**
 
-- *Review only, or review plus fix?* A prompt that says review, check or "what is wrong" without asking for changes is review only. Fix, repair or improve is review plus fix.
-- *Measured or static?* Measured is `flutter run --profile` plus DevTools on a device ([performance.md](references/performance.md)). Static is reading the code. With no device, or if he cannot run it, say so in one line and continue static.
+- First ask which mode he wants, before tracing or taking any other step. Always show all three choices, even if the prompt hints at one: *Audit only* (full report, no edits); *Fix only* (fix known problems or ones he named, without a full report); *Audit then fix* (the default and recommended choice, full audit and report followed by fixes). If he answers "the default" or "default," run Audit then fix without asking the mode question again.
+- Then ask *Measured or static?* Measured is `flutter run --profile` plus DevTools on a device ([performance.md](references/performance.md)). Static is reading the code. With no device, or if he cannot run it, say so in one line and continue static. Skip this second question only if his prompt already answers it, and say in one line what you read and from where. It can never replace or skip the first question.
 
 **1. Trace the page.** Find the entry file, then follow it out. Record every hop as `file:line`:
 
@@ -46,13 +46,13 @@ rg -n "StreamBuilder|FutureBuilder|StreamSubscription|http\.|dio|supabase|firest
 
 Six rows, in this order: entry file, imports, child widgets, state and controllers, async, models. Write them to `.agent/page-doctor/<page>.md` and read that file after instead of re-deriving it. Two rounds without a decision means stop and ask him one question.
 
-**2. Find.** Read [review-checks.md](references/review-checks.md) once and work through its areas. Open [patterns.md](references/patterns.md) only for a finding whose fix is not obvious.
+**2. Find.** In Audit only or Audit then fix, read [review-checks.md](references/review-checks.md) once and work through its areas. In Fix only, work only on the named or already-known problem, not the full checklist. Open [patterns.md](references/patterns.md) only for a finding or fix whose solution is not obvious.
 
-**3. Label and score.** Every finding gets a severity from the definitions and a label: `measured` only if a tool produced the number in this session, otherwise `suspected-from-reading`. The score is the rubric's arithmetic over those findings, nothing else.
+**3. Label and score.** In audit modes, every finding gets a severity from the definitions and a label: `measured` only if a tool produced the number in this session, otherwise `suspected-from-reading`. The score is the rubric's arithmetic over those findings, nothing else. Fix only does not produce a full audit score or report.
 
-**4. Fix, only if he chose it.** A numbered plan ordered by severity, one item at a time: change, verify (the project's analyzer and tests, plus a hot reload or screenshot in measured mode), then the next. Stop and report when a fix needs a decision that is his.
+**4. Follow the chosen mode.** Audit only means the full report and no edits. Fix only means fix only known problems or ones he named, without a full audit or full report. Audit then fix means complete the audit, provide the full report, then execute the fixes without asking him to choose again. In either fixing mode, order a numbered plan by severity and change one item at a time: verify with the project's analyzer and tests, plus a hot reload or screenshot in measured mode, before the next. Stop and report when a fix needs a decision that is his.
 
-**5. Report.** Exactly the template in [report.md](references/report.md). Short, `file:line` over code, before and after only for the top three fixes.
+**5. Report.** In an audit mode, use exactly the template in [report.md](references/report.md), with findings ordered by impact, heaviest first. Keep each field short and use `file:line` over code. Before and after only for the top three fixes.
 
 ## Routing
 
