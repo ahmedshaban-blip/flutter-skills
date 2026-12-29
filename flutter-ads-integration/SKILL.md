@@ -46,7 +46,7 @@ Ask which level he wants, and say what each one costs him, not just its name:
 
 The level changes frequency, never the safety rules; `intensity.md` has the per-format table for each one.
 
-**Invariant at every level**: no ads on sign-up or sign-in, settings, first run, any data-entry screen, or any screen with an operation in progress. A level raises frequency and never lifts a rule. `intensity.md` has the per-format table.
+**Invariant at every level**: no ads on first run, in settings, on a data-entry screen, or on any screen with an operation in progress. Sign-up and sign-in may carry a banner at Intensive and Normal, never over the fields or the submit button and never shifting when the keyboard opens; Light keeps them ad-free. A level raises frequency and never lifts a rule; `intensity.md` has the per-format table.
 
 The level is asked here, before discovery, because it decides how deep discovery goes and what the plan proposes; asking afterwards means analysing the same screens twice. Done when he has named one level and it is written into the plan.
 
@@ -144,6 +144,6 @@ Open one when its row says so. Costs are approximate.
 | [audit.md](references/audit.md) | Step 0 audit mode: the cases, the report, and the no-edit rule | about 2.3k |
 | [prerequisites.md](references/prerequisites.md) | Step 4d: every ID, the exact page, and what to paste back | about 1.1k |
 | [placement.md](references/placement.md) | Step 3b: which screen carries which format, cheaply | about 0.6k |
-| [intensity.md](references/intensity.md) | Step 2: what each level changes, and what it never changes | about 0.6k |
+| [intensity.md](references/intensity.md) | Step 2: what each level changes, and what it never changes | about 0.8k |
 
 All fourteen are about 11k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
