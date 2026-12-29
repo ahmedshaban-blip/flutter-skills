@@ -59,7 +59,7 @@ Scan before asking anything else.
 4. The screen inventory from the tree and the routes only, plus `lib/main.dart` and `lib/services/` for existing ad code.
 
 ### 3b. Placement discovery, before any code
-For a project with no ads yet, propose where they go: `placement.md`. Build the inventory from the tree and the routes only, open just the candidates once, and print one line per screen with a format and a reason, scaled by the level he chose. **Wait for approval**; no ad code before it.
+For a project with no ads yet, propose where they go: `placement.md`. Build the inventory from the tree and the routes only, open just the candidates once, and print the three column table (screen, ad type, when it shows) with the trigger as the user action, and one line naming the screens left without ads and why, scaled by the level he chose. **Wait for approval**; no ad code before it.
 
 **Done when**: the screen list, installed ad packages, Flutter constraint, platform list, a flag for existing ad code, and an approved placement proposal.
 
@@ -143,7 +143,7 @@ Open one when its row says so. Costs are approximate.
 | [report.md](references/report.md) | Step 7: the walkthrough template | about 0.3k |
 | [audit.md](references/audit.md) | Step 0 audit mode: the cases, the report, and the no-edit rule | about 2.3k |
 | [prerequisites.md](references/prerequisites.md) | Step 4d: every ID, the exact page, and what to paste back | about 1.1k |
-| [placement.md](references/placement.md) | Step 3b: which screen carries which format, cheaply | about 0.6k |
+| [placement.md](references/placement.md) | Step 3b: which screen carries which format, cheaply | about 0.8k |
 | [intensity.md](references/intensity.md) | Step 2: what each level changes, and what it never changes | about 0.8k |
 
 All fourteen are about 11k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 4k tokens. `consent.md` and `platform-setup.md` are added when they apply, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
