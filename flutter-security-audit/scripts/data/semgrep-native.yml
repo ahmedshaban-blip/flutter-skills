@@ -1,0 +1,24 @@
+rules:
+  - id: securityaudit-cleartext
+    languages: [kotlin, java]
+    severity: WARNING
+    message: Cleartext traffic is enabled for this client.
+    patterns:
+      - pattern: $CLIENT.clearText()
+
+  - id: securityaudit-js-enabled
+    languages: [kotlin, java]
+    severity: WARNING
+    message: WebView has JavaScript enabled.
+    patterns:
+      - pattern: $VIEW.settings.javaScriptEnabled = true
+
+  - id: securityaudit-log-secret
+    languages: [kotlin, java]
+    severity: WARNING
+    message: A secret-looking value is passed to a log call.
+    patterns:
+      - pattern: Log.$LEVEL($TAG, $VALUE)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i).*(token|secret|password|authorization).*

@@ -28,6 +28,8 @@ class Project:
             raise ValueError("not a directory: %s" % root)
         self._files = None
         self._gitignore = None
+        self.store_listing = None
+        self.artifact = None
 
     # -- walking ---------------------------------------------------------
     def files(self):

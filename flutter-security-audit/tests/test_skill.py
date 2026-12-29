@@ -116,7 +116,7 @@ class RuleTest(unittest.TestCase):
     def test_logic_is_never_changed(self):
         self.assertIn("No app logic, ever", read(SKILL))
 
-    def test_partial_catalogue_is_stated(self):
+    def test_the_catalogue_is_stated_as_complete_and_bounded(self):
         text = read(SKILL)
-        self.assertIn("12 checks", text)
-        self.assertIn("partial catalogue is never presented as complete", text)
+        self.assertIn("50 checks", text)
+        self.assertIn("It is still a reading of the project", text)

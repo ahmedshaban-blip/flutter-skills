@@ -14,12 +14,15 @@ It reports, per tool: whether it is on `PATH`, which checks it serves, what it a
 
 | Tool | Serves | Adds | Cannot see | Needs |
 | --- | --- | --- | --- | --- |
-| bundled `scripts/scan.py` | all 12 Phase 1 checks | Deterministic facts from files: manifest, plist, gradle, proguard, pubspec, CI commands, Dart patterns | Reachability, runtime behaviour, anything inside a built binary | Nothing. Standard library, no network |
+| bundled `scripts/scan.py` | all 50 checks | Deterministic facts from files: manifest, plist, entitlements, gradle, proguard, pubspec, CI commands, Dart patterns | Reachability, runtime behaviour, anything inside a built binary | Nothing. Standard library, no network |
+| bundled artifact scan | ST-01, ST-02 | File names and strings inside a built APK or IPA, read as a zip | Anything the compiler removed, anything encrypted | `--artifact <path>` and nothing else |
 | `flutter analyze` | ST-01, ST-06, as a second opinion | Lints the project already configures, unused code, `avoid_print` when enabled | Security intent. It reports a lint, not a defect | The Flutter SDK and a resolved lockfile. Run with `--no-pub` so nothing is fetched |
-| `gitleaks` | ST-01, ST-02 | Entropy and pattern scanning across the working tree, including files the Dart scan skips | Whether the secret is live, or whether it is publishable | The binary, and a config if the project has one. Offline when run with `--no-git` |
-| `osv-scanner` | Phase 2 dependency checks | Known advisories for the resolved versions in `pubspec.lock` | Whether the vulnerable path is reachable | The binary, and network to reach OSV |
-| `apkleaks` | Phase 2 artifact checks | Strings and secrets inside a built APK | Anything not in the artifact it is given | Python, a built APK, and the tool's own dependencies |
-| `semgrep` | Phase 2 native and config rules | Rules over Kotlin, Swift and config files | Dart: Semgrep's Dart support is experimental, so it is never presented as Dart coverage | The binary, and network unless the rules are local |
+| `gitleaks` | ST-01, ST-02 | Entropy and pattern scanning across the working tree, including files the Dart scan skips | Whether the secret is live, or whether it is publishable | The binary. Offline with `--no-git` |
+| `osv-scanner` | CD-03 | Known advisories for the resolved versions in `pubspec.lock` | Whether the vulnerable path is reachable | The binary, and network to reach OSV |
+| `apkleaks` | ST-01, on the artifact | Strings and secrets inside a built APK | Anything not in the artifact it is given | Python, a built APK, and `--artifact` |
+| `semgrep` | NW-01, PL-03, ST-06 in native code | The bundled rules in `scripts/data/semgrep-native.yml` over Kotlin, Java and Swift | Dart: Semgrep's Dart support is experimental, so it never covers Dart | The binary, and the rules file which ships with the skill |
+
+Only `osv-scanner` can block a run. The other tools add a second opinion to a check that already ran, so their absence is reported in `tools` and nothing more. The artifact scan needs no tool at all: it is the standard library reading a zip.
 
 ## Install commands
 

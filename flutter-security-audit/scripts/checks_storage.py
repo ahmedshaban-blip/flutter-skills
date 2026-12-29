@@ -2,6 +2,7 @@
 
 import re
 
+from artifact import for_check
 from catalog import make
 from parsers import manifest_elements
 from textutil import block, redact
@@ -39,7 +40,7 @@ PII = re.compile(r"(?i)\b(email|phone|national[_-]?id|card[_-]?number)\b")
 
 
 def st01(project):
-    out = []
+    out = list(for_check(project, "ST-01"))
     for path in project.dart():
         for number, line in enumerate(project.lines(path), 1):
             hit = False
@@ -69,7 +70,7 @@ def st01(project):
 
 def st02(project):
     import fnmatch
-    out = []
+    out = list(for_check(project, "ST-02"))
     for path in project.files():
         for pattern, severity in SECRET_FILES:
             if not fnmatch.fnmatch(path.name, pattern):

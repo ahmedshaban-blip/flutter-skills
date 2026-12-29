@@ -34,12 +34,31 @@ class RunTest(unittest.TestCase):
             self.assertEqual(data["verdict"], "FAIL")
             self.assertIn("FAIL:", printed)
 
-    def test_the_clean_twin_passes(self):
+    def test_the_clean_twin_has_no_findings(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "report.json"
             code, _ = run(["run", "--root", str(FIXTURES / "clean"), "--out", str(out)])
             self.assertEqual(code, 0)
-            self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["verdict"], "PASS")
+            data = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(data["findings"], [])
+            # CD-03 needs osv-scanner, so a clean run without it is BLOCKED, never PASS.
+            self.assertIn(data["verdict"], ("PASS", "BLOCKED"))
+            if data["verdict"] == "BLOCKED":
+                blocked = [check["id"] for check in data["checks"] if check["status"] == "blocked"]
+                self.assertEqual(blocked, ["CD-03"])
+
+    def test_the_clean_twin_passes_when_the_advisory_check_runs(self):
+        original = scan.RUNNERS["CD-03"]
+        scan.RUNNERS["CD-03"] = lambda project: []
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "report.json"
+                code, _ = run(["run", "--root", str(FIXTURES / "clean"), "--out", str(out)])
+                data = json.loads(out.read_text(encoding="utf-8"))
+        finally:
+            scan.RUNNERS["CD-03"] = original
+        self.assertEqual(data["verdict"], "PASS")
+        self.assertEqual(code, 0)
 
     def test_a_directory_that_is_not_a_flutter_project_exits_two(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -5,4 +5,9 @@ android {
         minSdkVersion 23
         targetSdkVersion 36
     }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+    }
 }
