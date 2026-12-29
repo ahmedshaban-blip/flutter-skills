@@ -1,6 +1,6 @@
 # The core interface and the adapter contract
 
-Read this when: Step 5 plans files, or a new network is added.
+Read this when: Step 6 plans files, or a new network is added.
 
 ## Why a core
 
@@ -41,6 +41,12 @@ abstract class AdNetworkAdapter {
 4. Every handle disposes in one place: the owner's `dispose`, or the dismiss callback for full-screen formats.
 5. The adapter never initializes the SDK. The core does, once, after consent. See `consent.md`.
 6. Test IDs live in the adapter, chosen by `kDebugMode`, and nowhere else.
+
+## The adapters that ship
+
+`examples/` carries one file per route: `mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity, `startio_adapter.dart` for Start.io, and `web_ads.dart` for the web path. Every one implements the same types above and declares only the formats its network has. `waterfall_adapter.dart` is itself an adapter over several of them, for the shape with no mediator.
+
+A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready once the core has asked for it, and the widget reports the real outcome in the log. `formats.md` says so, and the walkthrough repeats it.
 
 ## Adding a network in three steps
 

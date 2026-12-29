@@ -43,40 +43,28 @@ class NoPinnedVersionTest(unittest.TestCase):
         self.assertTrue("A number you did not read today is not a version" in read(REF_DIR / "versions.md"))
 
 
-class ImportTest(unittest.TestCase):
-    ALLOWED = ("dart:", "package:flutter/", "package:google_mobile_ads/", "package:web/")
-
-    def test_examples_import_only_what_the_plan_adds(self):
-        for page in sorted(EXAMPLES.glob("*.dart")):
-            for line in read(page).splitlines():
-                if not line.startswith("import "):
-                    continue
-                target = line.split("'")[1]
-                if target.startswith(self.ALLOWED) or target.endswith(".dart"):
-                    continue
-                self.fail("%s imports %s" % (page.name, target))
-
-    def test_no_example_imports_an_unimplemented_network(self):
-        for page in sorted(EXAMPLES.glob("*.dart")):
-            body = read(page)
-            for package in ("unity_ads_plugin", "applovin_max", "facebook_audience_network",
-                            "google_adsense"):
-                self.assertFalse(package in body, "%s imports %s" % (page.name, package))
-
-    def test_the_mobile_sdk_stays_out_of_the_web_adapter(self):
-        self.assertFalse("google_mobile_ads" in read(EXAMPLES / "web_ads.dart"))
-
-
 class HonestScopeTest(unittest.TestCase):
     def test_each_network_says_what_ships(self):
         body = read(REF_DIR / "decisions.md")
-        self.assertGreaterEqual(body.count("no implementation ships"), 2)
-        for name in ("Unity Ads", "AppLovin MAX", "no usable Flutter SDK", "Meta"):
+        for name in ("Google AdMob", "Unity Ads", "AppLovin MAX", "Meta Audience Network",
+                     "Start.io"):
             self.assertTrue(name in body, "decisions.md is missing %s" % name)
+        for package in ("gma_mediation_unity", "gma_mediation_applovin", "gma_mediation_meta",
+                        "unity_ads_plugin", "applovin_max", "startapp_sdk"):
+            self.assertTrue(package in body, "decisions.md is missing %s" % package)
+
+    def test_meta_goes_through_mediation_and_says_why(self):
+        body = read(REF_DIR / "decisions.md")
+        self.assertTrue("no usable direct path" in body)
+        self.assertTrue("last shipped in 2021" in body)
+
+    def test_startio_is_labelled_third_party(self):
+        self.assertTrue("third-party" in read(REF_DIR / "decisions.md"))
+        self.assertTrue("third-party" in read(REF_DIR / "networks.md"))
 
     def test_the_web_route_is_not_oversold(self):
         body = read(REF_DIR / "decisions.md")
-        self.assertTrue("no official plugin for an ordinary web app" in body)
+        self.assertTrue("not the web route" in body)
         web = read(REF_DIR / "web.md")
         for phrase in ("web games", "invitation-only", "google_adsense",
                        "never describe either as an sdk integration"):
@@ -89,8 +77,8 @@ class HonestScopeTest(unittest.TestCase):
 
     def test_the_skill_says_it_out_loud(self):
         skill = read(SKILL)
-        self.assertTrue("no implementation ships" in skill)
-        self.assertTrue("A network with no adapter is labelled as planned" in skill)
+        self.assertTrue("Every named network ships code" in skill)
+        self.assertTrue("Fill is not promised" in skill)
 
     def test_platforms_are_stated(self):
         self.assertTrue("Android and iOS only" in read(REF_DIR / "platform-setup.md"))
@@ -98,7 +86,7 @@ class HonestScopeTest(unittest.TestCase):
 
     def test_the_mediator_decision_test_exists(self):
         body = read(REF_DIR / "decisions.md")
-        self.assertTrue("Any \"yes\" below means a mediator" in body)
+        self.assertTrue("Any \"yes\" below means one controller" in body)
         self.assertTrue("Wiring four SDKs by hand" in body)
 
 

@@ -1,6 +1,6 @@
 # Placement discovery
 
-Read this when: Step 3, integration mode, on a project that has no ads yet.
+Read this when: Step 4b, integration mode, on a project that has no ads yet.
 
 ## Cheap by design
 

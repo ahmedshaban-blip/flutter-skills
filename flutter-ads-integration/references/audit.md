@@ -4,11 +4,9 @@ Read this when: Step 0 answered audit mode.
 
 ## What it is
 
-- It inspects an integration that already exists and verifies it. It never becomes an integration on its own.
-- The project must already have ads. Run Discover first; if there is no ad code, say so and stop.
+- It inspects an integration that already exists and verifies it. It never becomes an integration on its own, and the project must already have ads: run Discover first, and if there is no ad code, say so and stop.
 - Scope is his: one named screen, several, or every screen. Audit only what he named, and say what you did not look at.
-- **Per platform**: every case carries the platforms it applies to. Run it once per platform the project targets. A case tagged `ios` is not run on a web project and is never reported as a failure there; the same goes for `android` and `web`.
-- **It never edits code.** It reports, then asks whether to fix. A fix is integration work: its own plan, its own approval, and the five steps.
+- **Per platform**: every case carries the platforms it applies to, and a case tagged `ios` is not run on a web project or reported as a failure there; the same goes for `android` and `web`. **It never edits code.** It reports, then asks whether to fix, and a fix is integration work with its own plan and approval.
 
 ## The cases
 
@@ -100,6 +98,10 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 | N1 | all | Which networks are actually live | what serves, from the response info, not from the plan |
 | N2 | all | Adapters exist for what is claimed | every claimed network has an adapter or a mediator entry |
 | N3 | all | A network with no fill | the app carries on, and the next network or format gets its chance |
+| N4 | all | The shape is named | the report says which of the three shapes it is: one network, one controller, or direct SDKs behind a waterfall, read from the code, not the plan |
+| N5 | all | One controller | two mediator SDKs in one app is a problem, and a waterfall that pretends to be an auction is reported with what it really does |
+| N6 | all | Swapping a network is not a rewrite | that network's types, IDs and callbacks stay inside its own adapter file, and the core and the screens know none of them |
+| N7 | all | Account state | a suspended, rejected or unusable account is reported as an account problem, never patched in code |
 ### 11. Policy
 
 | Id | Platform | Case | How to check |
@@ -123,8 +125,7 @@ Formats to check: banner, interstitial, rewarded, rewarded interstitial, native,
 
 Case V2 is not a number comparison, and it is not about AdMob only: whatever network the project uses, fetch each ad package's current version from that network's own official source at audit time, then read the changelog and classify the update:
 - **Material**: a breaking API change, a security or policy fix, a new SDK or store requirement, or a required migration.
-- **Routine**: no material effect on this project.
-- **Routine**: say plainly that it is not material, and offer it as an ordinary choice. **Material**: understand the change and put it inside the choice itself: what changes, and what happens if he skips it. "There is a newer version" is not an acceptable choice.
+- **Routine**: no material effect on this project. Say plainly that it is not material, and offer it as an ordinary choice. **Material**: understand the change and put it inside the choice itself: what changes, and what happens if he skips it. "There is a newer version" is not an acceptable choice.
 - The decision is always his, and an audit never performs an update on its own.
 
 ## The report
@@ -146,5 +147,4 @@ C1 | PASS | ios, not run on web
 - It does not fix, refactor, reformat or "while I was there" anything.
 - It does not ask for an ad intensity level: it reads which level the project behaves like and reports it, with the evidence (`intensity.md`).
 - It does not audit a project with no ads.
-- It does not claim a case passed from reading alone when the case needs a device or a browser. Say "not run, needs a device" or "not run, needs a browser" instead of guessing.
-- It does not run an iOS case on a web project, or an Android case on iOS, and it does not report those as failures.
+- It does not claim a case passed from reading alone when the case needs a device or a browser: say "not run, needs a device" or "not run, needs a browser". It does not run an iOS case on a web project, or an Android case on iOS, and does not report those as failures.

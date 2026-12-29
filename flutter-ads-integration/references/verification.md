@@ -1,6 +1,6 @@
 # Proving ads actually serve
 
-Read this when: Step 7, or when he says no ads appear.
+Read this when: Step 8, or when he says no ads appear.
 
 ## On a real device, with test ads
 
@@ -22,6 +22,16 @@ Read this when: Step 7, or when he says no ads appear.
 - Code 3 is the common one and it is not a code defect. A new ad unit can take up to 24 hours before it serves.
 - Codes 1 and 8 (app ID missing) are configuration defects. Fix them before touching the ad code.
 - A mediation error also reports the partner's own error. Keep both numbers in the report.
+
+## Per route
+
+The Test Ad label only exists on Google's sample units. Every other route needs its own evidence:
+
+- **AdMob direct**: the label on a sample unit, then `responseInfo` on a loaded ad, which names the network that filled it.
+- **AdMob mediation**: log the adapter statuses at init (they are the proof each partner loaded), then `responseInfo` on a served ad to see which partner filled. A mediated ad carries no Test Ad label.
+- **AppLovin MAX**: the listeners report the filling network on every load and show, so the log line is the evidence. Turn MAX's own test mode on first.
+- **Unity Ads**: test mode is a dashboard switch, so the log and the placement ID are the evidence; a placement with no demand logs a load failure with its own code.
+- **Start.io**: the package's own test switch in a debug build, and its log lines. There is no response info object to read.
 
 ## What counts as evidence
 

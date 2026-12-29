@@ -1,6 +1,6 @@
 # Platform setup and test devices
 
-Read this when: Step 6 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
+Read this when: Step 7 touches `pubspec.yaml`, the manifest, `Info.plist`, or a test device.
 
 ## Before any of it
 
@@ -58,8 +58,18 @@ Read this when: Step 6 touches `pubspec.yaml`, the manifest, `Info.plist`, or a 
 - Registered devices usually serve test ads within 15 minutes, and can take up to 24 hours.
 - Sample units show a "Test Ad" label. **Mediated ads do not**, so each partner needs its own test mode or you risk an invalid-traffic flag.
 
+## Per network, beyond the code
+
+Read that network's own setup page today; this is the shape of what to expect, not a substitute.
+
+- **AdMob**: the app ID in the manifest and the plist, the full SKAdNetwork list from Google's page, and `app-ads.txt`.
+- **AppLovin MAX**: the SDK key is passed in code, so there is no manifest key for it. It needs its own SKAdNetwork identifiers, its own test mode, and, for every network MAX aggregates, that network's adapter dependency and any key it wants. Never add the AppLovin SDK dependency yourself: the plugin pins the version it is certified against, and adding it breaks the build.
+- **Unity Ads**: the Game ID is passed in code. It needs Unity's SKAdNetwork identifiers and its dashboard test mode, and on Android the plugin notes that the ad shows up as a separate entry in Recent Apps.
+- **Start.io**: `com.startapp.sdk.APPLICATION_ID` in the manifest and in the plist. Return ads and splash ads are on by default and both are turned off here, with the exact keys the package's own page shows.
+
 ## pubspec
 
-- Add only the SDK the plan needs: `google_mobile_ads` for a direct AdMob adapter or AdMob mediation, `applovin_max` for MAX.
+- Add only the SDK the route needs: `google_mobile_ads` for AdMob, plus the `gma_mediation_*` adapters on the mediation route; `applovin_max` for MAX; `unity_ads_plugin` for Unity; `startapp_sdk` for Start.io.
+- One controller: never two mediator SDKs in one app.
 - `app_tracking_transparency` only when iOS ATT is in scope.
-- Do not add a package whose last publish is years old. See `versions.md`.
+- Do not add a package whose last publish is years old without saying so. See `versions.md`.
