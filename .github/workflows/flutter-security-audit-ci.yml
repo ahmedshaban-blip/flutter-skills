@@ -1,0 +1,50 @@
+name: flutter-security-audit
+
+# The skill is guidance plus a scanner, so its tests cover three things: the
+# files a reader loads (frontmatter, links that resolve, the routing costs it
+# states, the house line limit, and the three rules it exists for), the scanner
+# against a planted fixture and its clean twin, and the CLI contract (verdict,
+# exit codes, the files it writes).
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'flutter-security-audit/**'
+      - '.github/workflows/flutter-security-audit-ci.yml'
+  pull_request:
+    paths:
+      - 'flutter-security-audit/**'
+      - '.github/workflows/flutter-security-audit-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: skill files, scanner, CLI
+        working-directory: flutter-security-audit
+        run: python3 -m unittest discover -s tests -v
+      - name: the planted fixture fails, the clean twin passes
+        working-directory: flutter-security-audit
+        run: |
+          set +e
+          python3 scripts/scan.py run --root tests/fixtures/planted --out /tmp/planted.json --format json
+          planted=$?
+          python3 scripts/scan.py run --root tests/fixtures/clean --out /tmp/clean.json --format json
+          clean=$?
+          set -e
+          test "$planted" = "1" || { echo "planted fixture exited $planted, expected 1"; exit 1; }
+          test "$clean" = "0" || { echo "clean fixture exited $clean, expected 0"; exit 1; }
