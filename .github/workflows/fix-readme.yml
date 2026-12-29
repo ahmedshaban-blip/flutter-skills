@@ -1,0 +1,34 @@
+name: fix-readme
+
+# Temporary helper: the upload page stored the edited README as
+# "README (2).md" instead of replacing it. This job puts that content on
+# README.md, removes the stray file, and deletes itself.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-readme.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    if: github.ref == 'refs/heads/readme-app-audit-description'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: readme-app-audit-description
+      - name: put the new README in place
+        run: |
+          set -e
+          git config user.name "Ahmed Shaban"
+          git config user.email "ahmedshaban-blip@users.noreply.github.com"
+          cp "README (2).md" README.md
+          git rm -q "README (2).md"
+          git rm -q .github/workflows/fix-readme.yml
+          git add README.md
+          git commit -q -m "docs: list the 13 remaining skills in the README"
+          git push origin HEAD:readme-app-audit-description
