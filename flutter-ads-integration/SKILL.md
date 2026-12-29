@@ -1,198 +1,143 @@
 ---
 name: flutter-ads-integration
-description: >
-  Integrate ads into a Flutter app. Use when the user wants to add, configure,
-  or monetize a Flutter app with ads — including Google AdMob, Unity Ads,
-  Facebook Audience Network, or AppLovin. Covers all ad types: Banner,
-  Interstitial, Rewarded, Native, and App Open ads. Also use when the user
-  mentions ad unit IDs, AdMob App ID, test ads, frequency capping, GDPR
-  consent, premium ad-free tier, or ad placement on specific screens.
+description: Integrate ads into a Flutter app. Use when the user wants to add, configure or monetize a Flutter app with ads: AdMob, a mediation setup, or another network behind an adapter. Covers banner, interstitial, rewarded, native and app open ads, ad unit IDs, test devices, consent (GDPR, CCPA, UMP, ATT), frequency caps, an ad-free tier, app-ads.txt and store policy gates. Implements Google AdMob end to end; other networks are planned as adapters, and the skill says so. It opens with a mode gate: integration, or an audit of an existing ad integration.
 ---
 
 # Flutter Ads Integration
 
-Five steps, in order. Never skip a step. Each step has a completion criterion — check it before moving on.
+A mode gate first, then five steps. Never skip the gate, never skip a step, and check each completion criterion before moving on.
 
----
+## Step 0 - Mode, before anything else
 
-## Step 1 — Discover
+Nothing comes before this question. Ask it first, before Discover, before the interview, before reading a single file.
 
-Scan the project before asking the user anything.
+**Integration mode, or audit mode?**
 
-1. Read `pubspec.yaml` — detect any existing ad packages (`google_mobile_ads`, `unity_ads_plugin`, `facebook_audience_network`, `applovin_max`).
-2. Check `AndroidManifest.xml` — look for existing AdMob `APPLICATION_ID` meta-data.
-3. Check `ios/Runner/Info.plist` — look for existing `GADApplicationIdentifier`.
-4. Scan `lib/screens/` (or `lib/pages/`, `lib/features/`, whichever exists) — list every `*_screen.dart` / `*_page.dart` file found.
-5. Check `lib/main.dart` — detect any existing ad SDK initialization.
-6. Check `lib/services/` — detect any existing `AdService` or equivalent.
+- **Integration mode** builds the integration end to end. Continue at Step 1 and follow the five steps in order.
+- **Audit mode** inspects an existing ad integration and verifies it is correct: one named screen, several screens, or every screen. It operates on a project that **already has ads**. If Discover finds no ad code, say so and stop: an audit of an empty project is not an audit, it is an integration he did not ask for.
+- In audit mode, ask the scope next (one screen, a list, or all), and audit only what he named.
+- Audit mode's cases, its report and its rules are in `references/audit.md`. Read it before the first check. It **never edits code**: it reports, then asks whether to fix.
+- The five steps below are integration mode's.
 
-**Completion criterion**: You have a list of every screen file, a list of already-installed ad packages, and a flag for whether any ad infrastructure already exists.
+**Done when**: he has named one mode, and in audit mode also the scope.
 
----
+## Scope, said plainly
 
-## Step 2 — Interview
+- **Google AdMob** (`google_mobile_ads`) is implemented end to end here: core, adapter, screens, consent, verification.
+- **Unity Ads** and **AppLovin MAX** get an adapter plan and **no implementation ships**. `decisions.md` says what each plugin actually covers.
+- **Meta Audience Network** has no usable Flutter SDK today. Reach it through a mediator, and say that out loud.
+- **Android and iOS only.** The Google plugin supports neither web nor desktop, so a web build in the same repo gets no ad code.
+- Wiring several SDKs by hand is usually the wrong answer. Ask the one architecture question first, and let `decisions.md` decide.
 
-Ask all questions **before writing any code**. Use `ask_question` for multi-choice questions. Collect every piece of data in this step — do not ask the user again during execution.
+## Step 1 - Discover
 
-Ask in this order, skipping questions already answered by the Discover step:
+Scan before asking anything.
 
-### 2a. Ad Network(s)
-Which ad network(s) to use? (Multi-select)
-- Google AdMob (`google_mobile_ads`) ← recommend this first
-- Unity Ads (`unity_ads_plugin`)
-- Facebook Audience Network (`facebook_audience_network`)
-- AppLovin MAX (`applovin_max`)
+1. `pubspec.yaml`: existing ad packages, the `environment:` Flutter constraint, and the platforms declared.
+2. `android/app/src/main/AndroidManifest.xml`: an existing `APPLICATION_ID` meta-data.
+3. `ios/Runner/Info.plist`: `GADApplicationIdentifier`, `NSUserTrackingUsageDescription`, `SKAdNetworkItems`.
+4. Every screen file (`*_screen.dart`, `*_page.dart`, or the project's own naming) and every place a reward or premium flag already exists.
+5. `lib/main.dart`: any existing SDK initialization, and `lib/services/` for an existing ad service.
+6. Read `versions.md` and check the package page on pub.dev today.
 
-### 2b. Ad Types
-Which ad types to integrate? (Multi-select)
-- Banner Ad — fixed strip at top or bottom of a screen
-- Interstitial Ad — full-screen ad shown between actions
-- Rewarded Ad — user watches ad to unlock a feature
-- Native Ad — ad embedded inline in a list or page
-- App Open Ad — ad shown when app launches or resumes
+**Done when**: you have the screen list, the installed ad packages, the Flutter constraint, the platform list, and a flag for existing ad code.
 
-### 2c. Screen Placement
-Present the screen list from Discover as a numbered list. For each selected ad type, ask:
-- Which screens should show this ad type? (Multi-select from discovered screens)
-- For Banner: top or bottom of screen?
-- For Interstitial/Rewarded: which user action triggers it? (e.g. "after PDF export", "when navigating away")
-- For Interstitial/Rewarded: frequency capping — show every N actions (ask for N, recommend 2)
-- For Native: where inside the screen? (e.g. inside a ListView after every N items)
-- For App Open: on cold launch only, or also on app resume?
+## Step 2 - Interview
 
-### 2d. AdMob App IDs
-Ask for:
-- AdMob App ID — Android (`ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX`)
-- AdMob App ID — iOS (if iOS support needed)
+Ask all questions **before writing any code**, in this order. Skip a question only when the prompt or the Discover step already answers it, and say in one line which question you skipped and why.
 
-### 2e. Production Ad Unit IDs
-For each selected ad type, ask for:
-- Production Ad Unit ID — Android
-- Production Ad Unit ID — iOS (if iOS support needed)
+### 2a. One network, or a mediator
+Ask it before the network list. `decisions.md` has the decision test. The answer decides whether the app integrates one SDK or four, and it is the cheapest place to save a rewrite.
 
-(Inform the user: test IDs will be used automatically in `kDebugMode`. See `references/ad_unit_ids.md` for the official test IDs.)
+### 2b. Network and formats
+Which network, and which formats: banner, interstitial, rewarded, native, app open. Name the formats the chosen plugin actually has. Do not offer a format the SDK does not implement.
 
-### 2f. Optional Features
-Ask (multi-select):
-- GDPR Consent (UMP SDK) — required for EU users. See `references/consent_guide.md` for details.
-- Premium ad-free tier — skip all ads for users who have purchased premium.
+### 2c. Placement, trigger and caps
+For each format: which screens, where, and which user action triggers it. The frequency cap is **his choice**: ask for the number and do not propose a default.
 
-If GDPR selected: ask whether to show the consent dialog on every cold launch, or only if consent is unknown/expired.
+### 2d. IDs
+The app ID for each platform (the one with `~`), and a production ad unit ID for each format and platform. Say that test unit IDs are used automatically in debug builds.
 
-If Premium ad-free selected: ask how premium status is determined (e.g. a boolean from a SharedPreferences key, a Provider/Bloc value, or a Firestore flag).
+### 2e. Consent, ATT, ad-free tier
+GDPR and CCPA consent through UMP, ATT on iOS, and whether an ad-free tier exists. If premium exists, ask how it is stored, because every show path checks it.
 
-**Completion criterion**: You have — ad networks, ad types, screen placements with positions and triggers, AdMob App IDs (Android + iOS), production ad unit IDs for every ad type on every platform, frequency capping values, and answers to all optional features. No missing data.
+### 2f. App open behaviour
+Cold start only, or also on resume. Record the answer; the default is cold start only.
 
----
+### 2g. Policy gates
+Run the gates in `policy-gates.md` now, before the plan. A child-directed app or a forbidden placement changes the plan, not the code.
 
-## Step 3 — Plan
+**Done when**: network, mediator decision, formats, placements, triggers, caps, IDs, consent and ATT answers, premium source, app open mode, and the policy gates all have answers.
 
-Create an implementation plan artifact listing every file to create or modify. For each file: state what changes and why.
+## Step 3 - Plan
 
-Present the artifact to the user and **wait for explicit approval** before writing any code. Do not proceed to Step 4 until the user approves.
+Write a plan artifact listing every file to create or modify, with what changes and why. Present it and **wait for explicit approval** before writing code. State in it which formats and networks are implemented and which are only planned.
 
-**Completion criterion**: Implementation plan artifact exists AND the user has approved it.
+**Done when**: the plan exists and he approved it.
 
----
+## Step 4 - Execute
 
-## Step 4 — Execute
+In this order, from the approved plan.
 
-After approval, create or modify every file in the plan. Order:
+1. **Dependencies.** Add only the SDK the plan needs, at the version you read today. Never remove an existing dependency.
+2. **Platform setup.** Manifest, `Info.plist`, SKAdNetwork list, test devices. `platform-setup.md` has each one.
+3. **The core.** `lib/ads/ad_core.dart` from `examples/ad_core.dart`: the formats, the handle interface, the gate, and the one initialization.
+4. **The adapter.** One per network, from `examples/admob_adapter.dart` and `examples/admob_app_open.dart`. One method per format, no shared "show anything".
+5. **The slots and screens.** Screens use `AdCore.instance.slot(...)` and the per-format methods, and import no ad package. `examples/screen_usage.dart` has the four call sites.
+6. **Initialization.** Consent first, then one initialization, then preload. `consent.md` has the order.
 
-### 4a. Dependencies (`pubspec.yaml`)
-Add selected ad network packages under `dependencies`. Use latest stable versions. Do not remove existing packages.
+Trigger wiring, per format, is the table in `formats.md`. A rewarded trigger calls `showRewarded` and nothing else: it is never routed through the interstitial method, because then the ad does not show and the reward callback never fires.
 
-### 4b. Android Platform Config (`android/app/src/main/AndroidManifest.xml`)
-Inside `<application>`, add:
-```xml
-<meta-data
-    android:name="com.google.android.gms.ads.APPLICATION_ID"
-    android:value="YOUR_ADMOB_APP_ID_ANDROID"/>
-```
-Replace the placeholder with the actual App ID from the interview. If it already exists, update the value.
+**Done when**: every file in the approved plan exists, and every call site matches the format it belongs to.
 
-Also add `INTERNET` permission if not already present:
-```xml
-<uses-permission android:name="android.permission.INTERNET"/>
-```
+## Step 5 - Verify and summarize
 
-### 4c. iOS Platform Config (`ios/Runner/Info.plist`)
-Add inside the root `<dict>`:
-```xml
-<key>GADApplicationIdentifier</key>
-<string>YOUR_ADMOB_APP_ID_IOS</string>
-<key>SKAdNetworkItems</key>
-<array>
-    <dict>
-        <key>SKAdNetworkIdentifier</key>
-        <string>cstr6suwn9.skadnetwork</string>
-    </dict>
-</array>
-```
-See `references/ad_unit_ids.md` for the full SKAdNetworkItems list.
+Prove ads serve, then write the walkthrough.
 
-### 4d. AdService (`lib/services/ad_service.dart`)
-Create (or update) a Singleton `AdService`. For every ad type selected, implement:
-- **Banner**: `createBannerAd()` returning a `BannerAd` loaded with test ID in debug, production ID in release.
-- **Interstitial**: `preloadInterstitialAd()` + `showInterstitialAdIfReady({required VoidCallback onComplete})` with frequency capping counter.
-- **Rewarded**: `preloadRewardedAd()` + `showRewardedAdIfReady({required Function(RewardItem) onUserEarnedReward, required VoidCallback onComplete})` with frequency capping.
-- **Native**: `createNativeAd({required NativeAdListener listener})`.
-- **App Open**: `AppOpenAdManager` inner class or separate file — `loadAd()` + `showAdIfAvailable()`, lifecycle-aware.
+- Run on a device with test ads and read the log. `verification.md` has what a fill and a failed fill look like, with the error codes.
+- Then write `report.md`'s template: one page, `file:line`, no code dumps.
 
-Always switch IDs via `kDebugMode`: test IDs in debug, production IDs in release. See `references/ad_unit_ids.md` for all official Google test IDs.
+**Done when**: the walkthrough is written and every line of its template has an answer.
 
-If GDPR selected: add `checkConsent()` method using UMP SDK. Show ad only after consent is obtained. See `references/consent_guide.md`.
+## Hard rules
 
-If Premium ad-free selected: add `isPremium` getter. Every show method returns early if `isPremium` is true.
-
-Use `references/ad_unit_ids.md` and `examples/ad_service_example.dart` as implementation templates.
-
-### 4e. Ad Widgets
-- **Banner**: create `lib/widgets/ads/banner_ad_widget.dart` — stateful widget managing `BannerAd` lifecycle. Use `examples/banner_widget_example.dart` as template.
-- **Native**: create `lib/widgets/ads/native_ad_widget.dart` if Native selected. Use `examples/native_ad_widget_example.dart` as template.
-
-### 4f. Screen Injection
-For each screen selected by the user:
-- **Banner**: inject `BannerAdWidget` at the chosen position (top/bottom). Prefer `bottomNavigationBar` slot or wrapping the `Scaffold` body in a `Column`.
-- **Interstitial/Rewarded**: wrap the trigger action (button `onPressed`, navigation callback, etc.) with `AdService.instance.showInterstitialAdIfReady(onComplete: () { /* original action */ })`.
-- **Native**: inject `NativeAdWidget` inside the appropriate list/column at the specified position.
-- **App Open**: register the `AppOpenAdManager` lifecycle listener in `main.dart` via `WidgetsBindingObserver`.
-
-### 4g. Main Initialization (`lib/main.dart`)
-Add `await AdService.instance.initialize();` before `runApp()`.
-If GDPR selected: call `await AdService.instance.checkConsent();` before `initialize()`.
-If App Open selected: register `AppOpenAdManager` as a `WidgetsBindingObserver`.
-
-**Completion criterion**: Every file listed in the approved plan has been created or modified. Ad IDs, placements, and optional features all match the interview answers exactly.
-
----
-
-## Step 5 — Summarize
-
-Create or update a walkthrough artifact documenting:
-- Ad types integrated and which screens they appear on.
-- How to replace test IDs with production IDs (they are already wired — just confirm the interview IDs were entered correctly).
-- How the frequency capping works and how to change the interval.
-- How to enable the premium ad-free tier (which value to set).
-- GDPR consent flow summary (if selected).
-- Reminder: new AdMob ad units take up to 24 hours to serve live ads.
-- Reminder: publish `app-ads.txt` on the developer website to unlock premium ad fill rates.
-
-**Completion criterion**: Walkthrough artifact is written and covers every point above that applies to the current integration.
+- **Test IDs never ship in release.** Debug builds use the sample unit IDs, release builds use his IDs, and the switch lives in the adapter only.
+- **One show method per format.** No format borrows another format's method.
+- **Initialization happens once**, in the core, after consent. The consent helper never initializes.
+- **App open honours the mode he chose.** A resume listener that always shows is a defect.
+- **Frequency caps are his numbers.** No default, no recommendation.
+- **No code before plan approval.** No exceptions for "small" changes.
+- **Never remove an existing dependency**, and never migrate an unrelated file.
+- **A network with no adapter is labelled as planned**, in the plan and in the walkthrough.
+- **A version you did not read today is not a version.** See `versions.md`.
+- **No ad while a screen is loading**, and no ad that covers a control.
+- **The mode gate comes first.** No step, question or file read precedes it.
+- **Audit mode never runs on a project with no ads**, and it never edits code on its own. It reports, then asks.
 
 ## Design-library imports: read the Flutter version first
 
-`package:flutter/material.dart` and `package:flutter/cupertino.dart` are
-deprecated from Flutter 3.50; from 3.47 the design libraries are standalone
-packages. Before writing an import, read the project's version: the
-`environment:` constraint in `pubspec.yaml`, `flutter --version`, or `.fvmrc`
-when the project has one.
+`package:flutter/material.dart` and `package:flutter/cupertino.dart` are deprecated from Flutter 3.50; from 3.47 the design libraries are standalone packages. Before writing an import, read the project's version: the `environment:` constraint, `flutter --version`, or `.fvmrc`.
 
-- **3.47 or newer**: `import 'package:material_ui/material_ui.dart';`, and
-  `package:cupertino_ui/cupertino_ui.dart` for Cupertino widgets.
-- **Older than 3.47**: keep `import 'package:flutter/material.dart';`.
-  `material_ui` is not part of the SDK there and its own constraint
-  (`flutter: >=3.47.0`) refuses to resolve, so the code would not compile.
-- **Never migrate a project unless the user asks.** When they ask, the
-  migration is `dart fix --apply --code=migrate_design_widgets`, not a hand
-  edit of the imports.
+- **3.47 or newer**: `import 'package:material_ui/material_ui.dart';`, and `cupertino_ui` for Cupertino widgets.
+- **Older than 3.47**: keep `import 'package:flutter/material.dart';`. `material_ui` refuses to resolve there.
+- **Never migrate a project unless the user asks.** When they ask, it is `dart fix --apply --code=migrate_design_widgets`.
+- The ad files in `examples/` import only `package:flutter/widgets.dart` and the ad package, so they compile on either side of that line.
+
+## References
+
+Open one when its row says so. Costs are approximate.
+
+| File | Read this when | Cost |
+|---|---|---|
+| [decisions.md](references/decisions.md) | Step 2a: one network or a mediator, and what each plugin really covers | about 0.7k |
+| [core-interface.md](references/core-interface.md) | Step 3: planning the core and the adapter contract | about 0.6k |
+| [formats.md](references/formats.md) | Step 4: per-format wiring, retry, disposal, caps, app open | about 0.8k |
+| [consent.md](references/consent.md) | Step 4: UMP, ATT, regions, and the single initialization | about 0.8k |
+| [platform-setup.md](references/platform-setup.md) | Step 4: manifest, plist, SKAdNetwork, app-ads.txt, test devices | about 0.7k |
+| [policy-gates.md](references/policy-gates.md) | Step 2g: gates that stop a plan before any ad code | about 0.6k |
+| [verification.md](references/verification.md) | Step 5: proving ads serve, and what a failed fill looks like | about 0.6k |
+| [versions.md](references/versions.md) | Step 1 and Step 4: the version check, and signatures that moved | about 0.5k |
+| [report.md](references/report.md) | Step 5: the walkthrough template | about 0.3k |
+| [audit.md](references/audit.md) | Step 0 audit mode: the 48 cases, the report, and the no-edit rule | about 1.8k |
+
+All ten are about 7.3k tokens. A typical run loads SKILL.md, `core-interface.md`, `formats.md` and `report.md`, about 3.8k tokens. `consent.md` is added when consent is in scope, `platform-setup.md` when a platform file changes, and `verification.md` when he wants proof.
