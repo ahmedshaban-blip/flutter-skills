@@ -4,6 +4,7 @@ description: "Integrate ads into a Flutter app, or audit an integration that alr
 ---
 
 # Flutter Ads Integration
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 A mode gate, a platform choice, a network choice, an intensity level, then the work. Never skip a gate, never skip a step, and check each completion criterion before moving on.
 
@@ -36,7 +37,6 @@ Ask which network he wants, and whether one or several. Five routes across four 
 - **Unity LevelPlay.** Unity's own mediator, through `unity_levelplay_mediation`, and the only route that carries Unity's native format. `networks.md`.
 - **Unity Ads standalone.** One network, one SDK, through `unity_ads_plugin`: banner, interstitial and rewarded, and no native. `networks.md`.
 - **Start.io.** One network through `startapp_sdk`, a third-party package, labelled as such everywhere it appears, with native implemented. Formats differ per route and per package: the matrix, with the page behind each cell, is in `networks.md`. Never report a package's limit as the network's limit.
-
 
 Do not ask whether AdMob is available: a publisher without an account cannot answer that, and the checklist in `prerequisites.md` is what creates the account, the app and the IDs. When he wants several networks, the answer space is exactly three shapes: one network; several with one mediator controlling, which is the shape to recommend; or several direct SDKs with a code-level waterfall, where his own code tries one and falls back to the next. Name which shape you are building before building it, and never two mediators in one app. `networks.md` has each shape with its cost in SDKs, init and app size, and `examples/waterfall_adapter.dart` is the waterfall. **Done when**: the route and the shape are named, one controller and any direct SDKs are written down, and any account problem he raised is resolved into a route or the run has stopped. If he says the AdMob account is suspended, rejected or unusable, the run switches to a standalone route and stops to read Google's current policy and appeal pages.
 

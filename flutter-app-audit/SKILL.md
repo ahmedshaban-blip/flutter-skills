@@ -4,6 +4,7 @@ description: "Audits a whole Flutter app, read-only and with no mode question: c
 ---
 
 # Flutter app audit
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 Whole app, one pass, read-only. Findings leave as fix prompts; this skill never edits.
 

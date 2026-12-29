@@ -4,6 +4,7 @@ description: "Turn a subject into a playable browser game that teaches through i
 ---
 
 # Game Anything
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 Play games, learn anything. Turn whatever the user wants to learn into an interactive game where the knowledge lives in the rules of play, not in lesson screens. The player applies the subject by making decisions and seeing what follows. This folder is the one exception to the repo's 150-line cap: `references/` holds the upstream skills converted to plain reference files and is exempt. Everything we author stays under 150 lines anyway: this file, `scripts/`, `references/verify.md`, `tests/`.
 

@@ -4,6 +4,7 @@ description: Drive a running Flutter app (debug) from the shell - see the screen
 ---
 
 # flutter-pilot
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 `fp` talks to a running Flutter app through LeanCode's `marionette` CLI and
 prints the minimum an agent needs: the screen as numbered lines, then only

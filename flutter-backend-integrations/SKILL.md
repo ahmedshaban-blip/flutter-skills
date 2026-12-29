@@ -12,6 +12,7 @@ metadata:
 ---
 
 # Flutter Backend Integrations
+Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
 
 Integrate an existing Flutter application with Firebase, Supabase, REST, or GraphQL while preserving its architecture and dependency constraints. Inspect before changing code, keep secrets outside source control, and treat every remote mutation as approval-gated.
 
