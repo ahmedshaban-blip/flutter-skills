@@ -35,7 +35,7 @@ abstract class AdNetworkAdapter {
 
 ## Adapter contract
 
-1. One file per network: `lib/ads/adapters/<network>_adapter.dart`. Nothing else in the app imports it.
+1. One adapter file per network, `lib/ads/adapters/<network>_adapter.dart`, holding the routing, plus one file per format beside it (`applovin_native.dart`, `mobile_fullscreen.dart`). Nothing else in the app imports the SDK, and every one of those files stays under the house line limit.
 2. `supportedFormats` is declared, not implied. A format the SDK does not have is absent from the set, and the core refuses it with a clear message instead of a silent no-op.
 3. One show method per format, named for the format. No shared "show anything" method.
 4. Every handle disposes in one place: the owner's `dispose`, or the dismiss callback for full-screen formats.
@@ -44,7 +44,7 @@ abstract class AdNetworkAdapter {
 
 ## The adapters that ship
 
-`examples/` carries one file per route: `mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, and `web_ads.dart` for the web path. Every one implements the same types above and declares only the formats its own package exposes. `waterfall_adapter.dart` is itself an adapter over several of them, for the shape with no mediator.
+`examples/` carries one adapter file per route, with the per-format files beside it: `mobile_ads.dart` (with `mobile_banner.dart`, `mobile_native.dart`, `mobile_fullscreen.dart`) for AdMob, `applovin_adapter.dart` (with `applovin_banner.dart`, `applovin_native.dart`, `applovin_fullscreen.dart`) for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` (with `levelplay_banner.dart`, `levelplay_native.dart`, `levelplay_fullscreen.dart`) for LevelPlay, `startio_adapter.dart` (with `startio_banner.dart`, `startio_native.dart`, `startio_fullscreen.dart`) for Start.io, and `web_ads.dart` for the web path. Every one implements the same types above and declares only the formats its own package exposes. `waterfall_adapter.dart` is itself an adapter over several of them, for the shape with no mediator.
 
 Banner and native are the two inline formats: `slot()` returns their widget, and `loadBanner` or `loadNative` is the only call a screen makes for them. Interstitial, rewarded and app open are not widgets, so their handles mix in `NonWidgetAd` and the core's `show` methods drive them.
 

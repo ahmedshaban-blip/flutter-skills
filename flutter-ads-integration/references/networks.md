@@ -87,7 +87,7 @@ Before a route is offered, read the package's own page and say what it shows. A 
 
 The shape is fixed, and adding a network does not change it:
 
-1. One adapter file in `examples/`, implementing the same three members as every other adapter, declaring only the formats that network really has.
+1. One adapter file in `examples/` holding the routing and the format set, and one file per format beside it, each staying inside the house line limit. The adapter implements the same members as every other adapter and declares only the formats that network really has.
 2. One entry in `prerequisites.md`: the account, the app registration, the IDs, the test mode, and the page each value comes from.
 3. One line in the route table above, and one in the format table.
 

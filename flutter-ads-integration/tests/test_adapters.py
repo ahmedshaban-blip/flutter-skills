@@ -41,20 +41,41 @@ class ImportTest(unittest.TestCase):
             self.assertIn("package:%s/" % package, body, "%s does not import %s" % (name, package))
             self.assertIn("implements AdNetworkAdapter", body, name)
 
-    def test_a_network_stays_in_its_own_adapter(self):
+    def test_a_network_stays_in_its_own_files(self):
+        # One adapter file per network, plus one file per format beside it. A
+        # package is imported only by files carrying that network's prefix.
         owners = {
-            "google_mobile_ads": "mobile_ads.dart",
-            "applovin_max": "applovin_adapter.dart",
-            "unity_ads_plugin": "unity_ads_adapter.dart",
-            "unity_levelplay_mediation": "levelplay_adapter.dart",
-            "startapp_sdk": "startio_adapter.dart",
+            "google_mobile_ads": "mobile_",
+            "applovin_max": "applovin_",
+            "unity_ads_plugin": "unity_ads_",
+            "unity_levelplay_mediation": "levelplay_",
+            "startapp_sdk": "startio_",
         }
-        for package, owner in owners.items():
+        for package, prefix in owners.items():
             for page in sorted(EXAMPLES.glob("*.dart")):
-                if page.name == owner:
+                if page.name.startswith(prefix):
                     continue
                 self.assertFalse("package:%s/" % package in read(page),
-                                 "%s imports %s, which belongs to %s" % (page.name, package, owner))
+                                 "%s imports %s, which belongs to the %s files"
+                                 % (page.name, package, prefix))
+
+    def test_every_format_has_a_file_beside_its_adapter(self):
+        expected = {
+            "mobile_": ("mobile_ads.dart", ("mobile_banner.dart", "mobile_native.dart",
+                                            "mobile_fullscreen.dart")),
+            "applovin_": ("applovin_adapter.dart", ("applovin_banner.dart", "applovin_native.dart",
+                                                    "applovin_fullscreen.dart")),
+            "startio_": ("startio_adapter.dart", ("startio_banner.dart", "startio_native.dart",
+                                                  "startio_fullscreen.dart")),
+            "levelplay_": ("levelplay_adapter.dart", ("levelplay_banner.dart", "levelplay_native.dart",
+                                                      "levelplay_fullscreen.dart")),
+        }
+        for prefix, (adapter, formats) in expected.items():
+            body = read(EXAMPLES / adapter)
+            self.assertIn("implements AdNetworkAdapter", body, adapter)
+            for name in formats:
+                self.assertTrue((EXAMPLES / name).exists(), "missing %s" % name)
+                self.assertIn("import '%s'" % name, body, "%s does not route to %s" % (adapter, name))
 
     def test_the_dead_and_unsupported_packages_are_never_imported(self):
         for page in sorted(EXAMPLES.glob("*.dart")):

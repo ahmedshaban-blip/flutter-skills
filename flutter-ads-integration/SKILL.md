@@ -8,7 +8,6 @@ description: "Integrate ads into a Flutter app, or audit an integration that alr
 A mode gate, a platform choice, a network choice, an intensity level, then the work. Never skip a gate, never skip a step, and check each completion criterion before moving on.
 
 **First principle: the network is an adapter, never the app.** The core defines the contract, and every network is one adapter file behind it. Swapping a network, adding a second one, or moving off AdMob is one new file plus its entry in `prerequisites.md`, never a change to the core or a screen. That is the shape this skill exists to produce, and an agent extending it should follow it: no network type, ID or callback reaches the core or a screen.
-
 **Second principle: read, do not remember.** Every fact about a package or a network is read on the day, from that package's own page and that network's own documentation: the version, the API, the console steps, the policy. Nothing written in this skill is a substitute for that read, and a package whose page shows it is stale or unmaintained is reported as such, never quietly recommended.
 
 ## Step 0 - Mode, before anything else
@@ -36,13 +35,11 @@ Ask which network he wants, and whether one or several. Five routes across four 
 - **AppLovin MAX.** One SDK that is itself a mediator: it aggregates other networks through MAX's own adapters, configured in the MAX dashboard, and it needs no AdMob at all. Its adapter here carries all five formats. `networks.md`.
 - **Unity LevelPlay.** Unity's own mediator, through `unity_levelplay_mediation`, and the only route that carries Unity's native format. `networks.md`.
 - **Unity Ads standalone.** One network, one SDK, through `unity_ads_plugin`: banner, interstitial and rewarded, and no native. `networks.md`.
-- **Start.io.** One network through `startapp_sdk`, a third-party package, labelled as such everywhere it appears, with native implemented.
+- **Start.io.** One network through `startapp_sdk`, a third-party package, labelled as such everywhere it appears, with native implemented. Formats differ per route and per package: the matrix, with the page behind each cell, is in `networks.md`. Never report a package's limit as the network's limit.
 
-Formats differ per route and per package, and the matrix with the page behind each cell is in `networks.md`. Do not answer a format question from memory, and never report a package's limit as the network's limit: Unity Ads has native, in LevelPlay; Start.io has native, in its plugin.
 
-Do not ask whether AdMob is available: a publisher without an account cannot answer that, and the checklist in `prerequisites.md` is what creates the account, the app and the IDs. His account situation enters only when he raises it. If he says the AdMob account is suspended, rejected or unusable, AdMob stops being the base: the run switches to a standalone route above, and when the account itself is the problem it stops and reads Google's current policy and appeal pages at run time. When he wants several networks, the answer space is exactly three shapes: one network; several with one mediator controlling, which is the shape to recommend; or several direct SDKs with a code-level waterfall, where his own code tries one and falls back to the next. Name which shape you are building before building it, and never two mediators in one app. `networks.md` has each shape with its cost in SDKs, init and app size, and `examples/waterfall_adapter.dart` is the waterfall.
+Do not ask whether AdMob is available: a publisher without an account cannot answer that, and the checklist in `prerequisites.md` is what creates the account, the app and the IDs. When he wants several networks, the answer space is exactly three shapes: one network; several with one mediator controlling, which is the shape to recommend; or several direct SDKs with a code-level waterfall, where his own code tries one and falls back to the next. Name which shape you are building before building it, and never two mediators in one app. `networks.md` has each shape with its cost in SDKs, init and app size, and `examples/waterfall_adapter.dart` is the waterfall. **Done when**: the route and the shape are named, one controller and any direct SDKs are written down, and any account problem he raised is resolved into a route or the run has stopped. If he says the AdMob account is suspended, rejected or unusable, the run switches to a standalone route and stops to read Google's current policy and appeal pages.
 
-**Done when**: the route and the shape are named, one controller and any direct SDKs are written down, and any account problem he raised is either resolved into a route or the run has stopped.
 
 ## Step 3 - Ad intensity, before placement discovery
 
@@ -99,7 +96,7 @@ In this order, from the approved plan.
 1. **Dependencies.** Read the current version and its API first (`versions.md`), then add only what the plan needs: one SDK, plus the mediation adapters when that is the route. Never remove an existing dependency.
 2. **Platform setup.** Manifest, `Info.plist`, SKAdNetwork list, test devices, or the web page's script and ads.txt. `platform-setup.md` and `web.md`.
 3. **The core.** `lib/ads/ad_core.dart` from `examples/ad_core.dart`: the formats, the handle interface, the gate, and the one initialization.
-4. **The adapter.** One per network, in `lib/ads/adapters/`: `examples/mobile_ads.dart` for AdMob, `examples/applovin_adapter.dart` for MAX, `examples/unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `examples/levelplay_adapter.dart` for Unity LevelPlay, `examples/startio_adapter.dart` for Start.io, and `examples/web_ads.dart` for web, plus `examples/waterfall_adapter.dart` when the shape is a waterfall. One method per format.
+4. **The adapter.** One per network in `lib/ads/adapters/`, with one file per format beside it: `examples/mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, `web_ads.dart` for web, plus `waterfall_adapter.dart` for a waterfall. One method per format.
 5. **The slots and screens**, then **initialization**: screens use `AdCore.instance.slot(...)` and the per-format methods and import no ad package; consent runs first, then one initialization, then preload (`consent.md`).
 
 A rewarded trigger calls `showRewarded` and nothing else: never routed through the interstitial method, because then the ad does not show and the reward callback never fires. The per-format table is in `formats.md`. **Done when**: every file in the approved plan exists, and every call site matches its format.
@@ -112,7 +109,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 
 - **The mode gate comes first**, then the platform choice, then the network choice, then the intensity level. No step, question or file read precedes them, and nothing starts until each is answered.
 - **No version is pinned anywhere.** Not in prose, not in a snippet, not a table. Read it today.
-- **Every named network ships code**: an adapter file, or a mediation entry with its official adapter package. A route with neither is not offered. One network is one adapter file plus one prerequisites entry; if a change makes the core or a screen network-aware, the change is wrong.
+- **Every named network ships code**: an adapter file, or a mediation entry with its official adapter package. A route with neither is not offered. One network is one adapter file, one file per format beside it, plus one prerequisites entry; if a change makes the core or a screen network-aware, the change is wrong.
 - **Read the package and the network's own docs today**, per network. A stale or unmaintained package is reported, not recommended.
 - **AdMob is one implementer, not the base.** A run whose AdMob account is unusable switches to a standalone route and says so in the plan.
 - **One shape, named before it is built**: one network, one controller with several inside it, or direct SDKs behind a code-level waterfall. Two mediators is a defect, not a preference.

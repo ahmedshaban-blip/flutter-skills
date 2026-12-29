@@ -138,12 +138,15 @@ jobs:
           # out the way the app they were taken from is laid out.
           mkdir -p lib/ads/adapters
           cp ../flutter-ads-integration/examples/ad_core.dart lib/ads/ad_core.dart
-          cp ../flutter-ads-integration/examples/mobile_ads.dart lib/ads/adapters/mobile_ads.dart
-          cp ../flutter-ads-integration/examples/applovin_adapter.dart lib/ads/adapters/applovin_adapter.dart
-          cp ../flutter-ads-integration/examples/unity_ads_adapter.dart lib/ads/adapters/unity_ads_adapter.dart
-          cp ../flutter-ads-integration/examples/levelplay_adapter.dart lib/ads/adapters/levelplay_adapter.dart
-          cp ../flutter-ads-integration/examples/startio_adapter.dart lib/ads/adapters/startio_adapter.dart
-          cp ../flutter-ads-integration/examples/waterfall_adapter.dart lib/ads/adapters/waterfall_adapter.dart
+          # One adapter file per network, plus one file per format beside it.
+          for f in mobile_ads mobile_banner mobile_native mobile_fullscreen \
+                   applovin_adapter applovin_banner applovin_native applovin_fullscreen \
+                   unity_ads_adapter \
+                   levelplay_adapter levelplay_banner levelplay_native levelplay_fullscreen \
+                   startio_adapter startio_banner startio_native startio_fullscreen \
+                   waterfall_adapter; do
+            cp ../flutter-ads-integration/examples/$f.dart lib/ads/adapters/$f.dart
+          done
       - name: analyze the samples
         working-directory: samples
         run: flutter analyze --no-fatal-infos lib
