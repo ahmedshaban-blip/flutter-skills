@@ -1,6 +1,8 @@
 # Per-format rules
 
-Read this when: Step 4 writes the adapter or a screen, and always before wiring a trigger.
+Read this when: Step 5 writes the adapter or a screen, and always before wiring a trigger.
+
+Interstitial, rewarded and app open are mobile formats. On web the realistic units are banner and native-style, served through the page; `web.md` covers that path.
 
 ## One method per format
 
