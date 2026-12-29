@@ -4,7 +4,7 @@ description: Improve one Flutter screen in reversible rounds, using screenshots 
 ---
 
 # Flutter UI hillclimb
-Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
 
 A small loop, no council, no delegation, no extra model accounts:
 

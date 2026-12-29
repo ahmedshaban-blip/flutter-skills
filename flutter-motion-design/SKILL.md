@@ -4,7 +4,7 @@ description: Design Flutter screens with deliberate motion. Use when designing, 
 ---
 
 # Flutter motion design
-Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
 
 A method for building Flutter UI that looks designed by a person and moves with intent. Three pace modes, a fixed vocabulary, a catalogue the model never reads whole, and a hard performance and accessibility floor.
 

@@ -4,7 +4,7 @@ description: Design-lead guidance for building and upgrading distinctive, intent
 ---
 
 # Flutter Mobile Design
-Before work, read [lessons.md](lessons.md). It is append-only, and the rules for adding to it are in [LESSONS.md](../LESSONS.md).
+Before work, read [lessons.md](lessons.md). When anything goes wrong in this skill, add an entry to it; the rules are in [LESSONS.md](../LESSONS.md).
 
 Approach every Flutter UI task as the Design Lead at a studio known for giving each client a distinct visual identity that cannot be mistaken for anyone else's. The client has already rejected proposals that felt templated or cliché, and is paying for a clear point of view: make deliberate, opinionated choices about palette, typography, spatial layout, and motion that belong to this specific app.
 
