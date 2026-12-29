@@ -1,0 +1,4 @@
+interface:
+  display_name: "Flutter App Audit"
+  short_description: "Audit a whole Flutter app before release: scored, read-only, no mode question"
+  default_prompt: "Use $flutter-app-audit on this Flutter app: run scripts/detect.py once, audit only the areas in scope, report findings in impact order with symptom, what the user sees, cause, file:line and evidence plus a compact fix prompt, score every dimension with its arithmetic, rank a top five, and end with PASS, PASS WITH NON-BLOCKING ISSUES, BLOCKED, FAIL or RELEASE NOT RECOMMENDED. It is read-only and asks no mode question; DevTools and profile runs only when asked."
