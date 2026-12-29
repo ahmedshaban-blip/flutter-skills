@@ -1,6 +1,6 @@
 # Prerequisites: every value, where it comes from
 
-Read this when: Step 3d, before any code is planned.
+Read this when: Step 4d, before any code is planned.
 
 ## How to use it
 
