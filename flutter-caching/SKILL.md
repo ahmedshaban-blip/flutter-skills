@@ -1,6 +1,6 @@
 ---
 name: flutter-caching
-description: Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Opens with one question, offline or online for speed, unless the prompt already says which, then traces where the data actually comes from (REST, Firestore, Supabase, GraphQL) from pubspec entries and call sites, names the file and line of every source, decides whether the screen should be cached at all, then proposes the types that fit with evidence and implements exactly the ones picked. Use when a screen is slow to open, refetches what it already showed, flashes images, or has to work offline.
+description: Cache one Flutter screen's data and media so it paints instantly, stops refetching, or opens with no network. Opens with one question, offline or online for speed, unless the prompt already says which, then traces where the data actually comes from (REST, Firestore, Supabase, GraphQL) from pubspec entries and call sites, names the file and line of every source, inventories what the screen shows with a count and a size per item, decides whether the screen should be cached at all, then proposes the types that fit with evidence and implements exactly the ones picked. Use when a screen is slow to open, refetches what it already showed, flashes images, or has to work offline.
 ---
 
 # Flutter caching
@@ -20,7 +20,7 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 ## Non-negotiables
 
 1. **Open with the promise question.** Offline, or online for speed? Skip it when the prompt already says which, and state what you read.
-2. **Trace before you propose.** No cache code until you can name the file and line where this screen's data enters, and the backend behind it.
+2. **Trace, then inventory, before you propose.** No cache code until you can name the file and line where this screen's data enters, the backend behind it, and every item the screen shows with a count and a size.
 3. **Say whether the screen should be cached at all,** with the reason. "Do not cache" is a complete answer.
 4. **Name every source.** A Firestore list and a REST image host on one screen is two sources. Say both.
 5. **Implement exactly the picks.** Never a type he did not pick, and never silently drop one he did.
@@ -45,7 +45,19 @@ rg -n "dio|http\.|supabase|firestore|graphql|Image\.network" lib/features/orders
 
 Write the project facts block and the screen trace to `.agent/caching/<screen>.md`, in the two shapes [decisions.md](references/decisions.md) gives, and reuse them: a second screen in the same project starts from that file. Signals: `dio`, `http`, `retrofit`, `chopper` are REST; `cloud_firestore`, `firebase_database`, `firebase_storage` are Firebase; `supabase_flutter` is Supabase; `graphql_flutter`, `graphql`, `ferry` are GraphQL. A package is not proof, the call site decides, and one screen can have more than one source. Two rounds of `rg` without a decision means stop and ask the user; digging further costs more than the question.
 
-**2. Should this screen be cached at all?** Three questions about the data the trace found:
+**2. Inventory what the screen shows.** Before any caching decision, list what is actually on it: one row per item, read from the widgets and the trace, never from memory.
+
+| Kind | What you look for | What the row records |
+| --- | --- | --- |
+| Network image | `Image.network`, `CachedNetworkImage`, an avatar URL | how many, average bytes |
+| Text or JSON | a model or map rendered as fields | how many records, payload bytes |
+| List | `ListView`, `SliverList`, `GridView` | items per page, total if known |
+| File or download | a PDF, a video, an attachment | how many, bytes each |
+| User-specific data | anything keyed to the signed-in user | which fields, and whether sensitive |
+
+Measure from what the project already gives you: a logged response size, the asset's byte count, a devtools network entry. Write "unknown" when it cannot be measured; a guess is not an inventory. Append the table to `.agent/caching/<screen>.md` beside the trace, and answer step 3 from it: a screen with no network bytes and nothing user-specific has nothing to cache.
+
+**3. Should this screen be cached at all?** Three questions about the data the inventory found:
 
 | Question | If yes |
 | --- | --- |
@@ -55,11 +67,11 @@ Write the project facts block and the screen trace to `.agent/caching/<screen>.m
 
 State one verdict and why: **cache it**, **cache for speed only** (revalidate on open, no action on cached data until it is fresh), or **do not cache**. The reasoning, the outright no cases and what to offer instead are in [decisions.md](references/decisions.md). Do not invent a workaround for a no.
 
-**3. Propose the types that fit, with evidence.** From the eight types (offline, online for speed, prefetch, single flight, negative cache, pagination, shared entity, computed), recommend only the ones this screen needs, one line each, carrying what the trace actually found: "12 images in a scrolling list, so prefetch", "3 widgets reading the same endpoint, so single flight", "a paged list, so pagination", "detail screens refetching the same order, so shared entity". Name anything that looks sensitive in the same message. He picks one, two or all. The watch-outs, the two that belong on almost every screen, and the no-adding-no-dropping rule are in [strategies.md](references/strategies.md).
+**4. Propose the types that fit, with evidence.** From the eight types (offline, online for speed, prefetch, single flight, negative cache, pagination, shared entity, computed), recommend only the ones this screen needs, one line each, carrying what the trace actually found: "12 images in a scrolling list, so prefetch", "3 widgets reading the same endpoint, so single flight", "a paged list, so pagination", "detail screens refetching the same order, so shared entity". Name anything that looks sensitive in the same message. He picks one, two or all. The watch-outs, the two that belong on almost every screen, and the no-adding-no-dropping rule are in [strategies.md](references/strategies.md).
 
-**4. Ask the numbers.** With the measured sizes in hand: the freshness number per content type, the ceiling and what gets evicted first, and the sensitive list for confirmation. Wait for the answers; one word is enough. A question the code can answer is not asked.
+**5. Ask the numbers.** With the measured sizes in hand: the freshness number per content type, the ceiling and what gets evicted first, and the sensitive list for confirmation. Wait for the answers; one word is enough. A question the code can answer is not asked.
 
-**5. Route.** One row for the source, then the policy files you actually need.
+**6. Route.** One row for the source, then the policy files you actually need.
 
 | What you found | Read | Cost |
 | --- | --- | --- |
@@ -74,13 +86,13 @@ State one verdict and why: **cache it**, **cache for speed only** (revalidate on
 
 A normal task is the source row plus `strategies.md`: about 3.0k tokens. All eight are about 8.9k tokens, so they are never all opened. When the shape itself is the question, [examples/orders_cache_screen.dart](examples/orders_cache_screen.dart) is one full screen end to end, about 0.6k tokens, opened only then.
 
-**6. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md), and if the project already caches this data, the migration path there instead of a second store. Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
+**7. Build at the nearest owner.** The place that already owns the read and the write, from the table in [decisions.md](references/decisions.md), and if the project already caches this data, the migration path there instead of a second store. Match the project's layout and file size; new cache code goes in the feature that owns the screen. Before adding a package, show the list with versions and why, and wait for a yes.
 
-**7. Wire the states.** A cache hit paints with no spinner, a refresh is silent, and an error appears only when there is nothing to show. A stale marker belongs to offline screens only.
+**8. Wire the states.** A cache hit paints with no spinner, a refresh is silent, and an error appears only when there is nothing to show. A stale marker belongs to offline screens only.
 
-**8. Write the tests.** In the project's own setup, with the transport faked: hit, miss, failure with a cache, failure without ([strategies.md](references/strategies.md)).
+**9. Write the tests.** In the project's own setup, with the transport faked: hit, miss, failure with a cache, failure without ([strategies.md](references/strategies.md)).
 
-**9. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first. Close the self-check in [decisions.md](references/decisions.md): the four tests pass, the offline check ran, no second cache exists, the key carries the user id and a version, sign-out clears it, and the types in the code are exactly the ones he picked. Then the report, exactly the template there: fifteen lines, decisions and `file:line`, no code blocks.
+**10. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first. Close the self-check in [decisions.md](references/decisions.md): the four tests pass, the offline check ran, no second cache exists, the key carries the user id and a version, sign-out clears it, and the types in the code are exactly the ones he picked. Then the report, exactly the template there: fifteen lines, decisions and `file:line`, no code blocks.
 
 ## Cheap by design
 
