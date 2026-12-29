@@ -1,0 +1,8 @@
+android {
+    compileSdkVersion 36
+    defaultConfig {
+        applicationId "com.example.demo"
+        minSdkVersion 23
+        targetSdkVersion 36
+    }
+}

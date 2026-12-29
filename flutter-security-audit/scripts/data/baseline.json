@@ -1,0 +1,8 @@
+{
+  "target_sdk_minimum": 36,
+  "min_sdk_floor": 23,
+  "source": "https://developer.android.com/google/play/requirements/target-sdk",
+  "checked_on": "2026-12-29",
+  "note": "From 31 August 2026 new apps and app updates must target Android 16 (API 36); existing apps must target API 35 to stay available to new users. An extension to 1 November 2026 can be requested.",
+  "how_to_refresh": "Read the source page, update target_sdk_minimum and checked_on. When checked_on is more than 90 days old, verify before judging."
+}

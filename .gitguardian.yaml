@@ -1,0 +1,12 @@
+# Paths GitGuardian must not report secrets on.
+#
+# flutter-security-audit ships a planted fixture and its clean twin so its tests
+# can prove the scanner finds real-shaped credentials. The values there are made
+# up: a Stripe-shaped test key and a test client secret. They have to keep the
+# real shape or the scanner's own tests stop testing anything, so the fixture is
+# excluded here rather than altered.
+version: 2
+secret:
+  ignored_paths:
+    - 'tests/fixtures/**'
+    - 'flutter-security-audit/tests/fixtures/**'

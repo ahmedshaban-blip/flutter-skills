@@ -1,0 +1,11 @@
+name: demo_app
+description: Clean twin of the planted fixture: same shape, nothing to find.
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  webview_flutter: ^4.7.0
