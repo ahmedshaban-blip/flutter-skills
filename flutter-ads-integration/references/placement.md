@@ -22,7 +22,9 @@ This phase is where a token budget disappears. Keep it to one pass:
 | a real thing to pay for: extra use, extra feature, a hint | rewarded | the user gets something back |
 | the app entry point | app open | cold start only |
 
-**Never on**: sign-up or sign-in, settings, first run, any data-entry screen, or any screen with an operation in progress.
+**Never on**: settings, first run, any data-entry screen, or any screen with an operation in progress.
+
+**Sign-up and sign-in** depend on the level: a banner is allowed at Intensive and Normal when the screen has room, never over the fields or the submit button, and it must not move or get covered when the keyboard opens. At Light those screens stay ad-free.
 
 ## The rules behind the table
 
