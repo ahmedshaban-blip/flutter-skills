@@ -7,9 +7,10 @@
 //   final spec = UiSpecProbe().capture();          // whole app
 //   final spec = UiSpecProbe().capture(root: el);  // one subtree
 //
-// The output is a raw dump: every element with a render box of its own.
-// Collapsing wrappers is the caller's job (scripts/spec_elements.py), so the
-// dump stays honest and lossless.
+// The output is a raw dump: every element that owns a render box, plus the
+// widgets whose kind matters even when they build no render object of their
+// own. Collapsing wrappers is the caller's job (scripts/spec_elements.py), so
+// the dump stays honest and lossless.
 import 'dart:ui' show Brightness;
 
 import 'package:flutter/widgets.dart';
@@ -68,10 +69,22 @@ class UiSpecProbe {
       List<Map<String, Object?>> out, int depth, int siblingIndex) {
     if (out.length >= maxNodes) return;
     final render = element.renderObject;
-    // An element whose render object is the one its ancestor already reports
-    // is a composition wrapper, not something on screen: it would duplicate
-    // the rect of the element below it.
-    final ownsRender = render != null && !identical(render, parentRender);
+    // Two things decide whether an element is on screen as its own thing.
+    //
+    // It is recorded when it owns the render object it resolves to (a
+    // RenderObjectElement), or when it is a widget the spec needs even though
+    // it builds no render object of its own: a ListView, a GestureDetector, a
+    // TextField. Everything else is a component wrapper that only forwards to
+    // a descendant's render object, and the descendant is the thing to keep.
+    //
+    // It is skipped when its render object is the one the nearest recorded
+    // ancestor already reports, because then it would duplicate the rect of
+    // the element below it.
+    final kind = render == null ? 'unknown' : specKindOf(element.widget, render);
+    final meaningful = kind != 'box' && kind != 'unknown';
+    final ownsRender = render != null &&
+        !identical(render, parentRender) &&
+        (element is RenderObjectElement || meaningful);
     int? id = parentId;
     RenderObject? childParentRender = parentRender;
     if (ownsRender && render is RenderBox && render.hasSize) {

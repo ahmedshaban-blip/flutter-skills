@@ -5,9 +5,10 @@
 // the framework's copies on purpose, so the classifier is measured against
 // what apps actually use.
 //
-// Each interesting widget sits under a Padding so the probe records it: the
-// probe skips an element whose render object is the one its parent already
-// reports, which is what a bare component wrapper looks like from inside.
+// The Column is the Scaffold's body and the ListView sits inside an Expanded,
+// so both are under a component wrapper. That is the case that used to
+// vanish from the dump: an element whose render object its parent already
+// reported was skipped, and the widget below it with it.
 // Run: flutter test test/material_kinds_test.dart
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -23,35 +24,26 @@ class FrameworkKindsApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
-        body: Padding(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: <Widget>[
-              const Text('heading'),
-              ElevatedButton(onPressed: () {}, child: const Text('elevated')),
-              TextButton(onPressed: () {}, child: const Text('text')),
-              IconButton(onPressed: () {}, icon: const Icon(Icons.star)),
-              CupertinoButton(
-                onPressed: () {},
-                child: const Text('cupertino'),
-              ),
-              const TextField(),
-              const Icon(Icons.add),
-              const Divider(),
-              Padding(
-                padding: EdgeInsets.zero,
-                child: Row(children: const <Widget>[Text('in a row')]),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.zero,
-                  child: ListView(children: const <Widget>[Text('item')]),
-                ),
-              ),
+        body: Column(
+          children: <Widget>[
+            const Text('heading'),
+            ElevatedButton(onPressed: () {}, child: const Text('elevated')),
+            TextButton(onPressed: () {}, child: const Text('text')),
+            IconButton(onPressed: () {}, icon: const Icon(Icons.star)),
+            CupertinoButton(
+              onPressed: () {},
+              child: const Text('cupertino'),
+            ),
+            const TextField(),
+            const Icon(Icons.add),
+            const Divider(),
+            Row(children: const <Widget>[Text('in a row')]),
+            Expanded(
+                child: ListView(children: const <Widget>[Text('item')]),
+            ),
             ],
           ),
         ),
-      ),
     );
   }
 }
