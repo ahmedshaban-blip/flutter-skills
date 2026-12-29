@@ -1,6 +1,6 @@
 # Ad intensity: three levels
 
-Read this when: Step 2, before placement discovery.
+Read this when: Step 3, before placement discovery.
 
 ## Why the level comes first
 

@@ -1,6 +1,6 @@
 # The walkthrough
 
-Read this when: Step 7 writes the summary he reads.
+Read this when: Step 8 writes the summary he reads.
 
 ## Rules
 
@@ -12,7 +12,7 @@ Read this when: Step 7 writes the summary he reads.
 
 ```markdown
 ## Ads: what changed
-Network: <id> (<package> <version>, checked <date>). Mediator: <yes/no>.
+Network: <id> (<package> <version>, checked <date>). Controller: <admob mediation | max | none>. Direct SDKs: <names, or none>.
 Implemented: <formats>. Not implemented: <formats or networks, with why>.
 
 | Format | Placement | Trigger | Cap |

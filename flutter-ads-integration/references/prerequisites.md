@@ -1,10 +1,10 @@
 # Prerequisites: every value, where it comes from
 
-Read this when: Step 4d, before any code is planned.
+Read this when: Step 5d, before any code is planned.
 
 ## How to use it
 
-- Print the checklist for the platforms he chose, in this order, and walk it with him one item at a time.
+- Print the checklist for the platforms and the route he chose, in this order, and walk it with him one item at a time.
 - For each item: say what the value is, the exact page to open, and exactly what to paste back.
 - **A missing value stops the step.** Ask for it and wait. Do not continue with a guess.
 - **Never invent an ID and never leave a placeholder that looks real.** No `ca-app-pub-XXXXXXXXXXXXXXXX`, no `YOUR_ID`, no zero-filled slot. If he has not supplied it, the plan is not ready.
@@ -18,6 +18,47 @@ Read this when: Step 4d, before any code is planned.
 4. **The payment profile.** AdMob, Payments. It has to exist before he is paid, not before ads serve. **Paste back**: confirmation it is complete, or that he wants to do it later.
 5. **The test ad unit IDs Google publishes.** `https://developers.google.com/admob/flutter/test-ads`, and each format's page for its own test unit. Read them there today; they are Google's constants, not his, and this skill does not print them.
 6. **app-ads.txt, if iOS and Android are both in scope.** The developer website on his store listing, with the publisher line at its root. **Paste back**: the URL where it is live, or a decision to skip it.
+
+## Mobile: Unity Ads, standalone
+
+1. **The account and the project.** Sign in to Unity Ads, open Monetization, and create the project for this app, on the platform he ships. **Paste back**: the project name.
+2. **The Game ID.** The project's own Game ID, one per platform. It is not a store ID and not a package name. **Paste back**: the Game ID for each platform.
+3. **One placement per format per platform.** Monetization, Placements, Add ad unit, then the format and the platform, with the non-bidding setup for a standalone integration. **Paste back**: one placement ID per format and platform, with its placement.
+4. **Test mode.** Monetization, Testing: force test mode on for the devices he tests with, or add a test device. **Paste back**: that it is on.
+5. **app-ads.txt.** Unity's authorized seller line at the developer website root. **Paste back**: the URL where it is live, or a decision to skip it.
+6. **The payment and tax profile.** Needed before payout, not before serving. **Paste back**: done, or later.
+
+## Mobile: AppLovin MAX, standalone
+
+1. **The account and the app.** `https://dash.applovin.com`, Applications under Monetization, with the real package or bundle ID. **Paste back**: the app name and its package or bundle ID.
+2. **The SDK key.** Account, General, Keys. It is a public key, safe to paste. **Paste back**: the SDK key.
+3. **One ad unit per format per platform.** `https://dash.applovin.com/o/mediation/ad_units`. **Paste back**: one ad unit ID per format and placement.
+4. **The networks MAX will aggregate.** Each one is an adapter in the MAX dashboard and has its own account, its own app and its own keys. Ask which ones he wants, and walk each one's own dashboard. **Paste back**: the networks he enabled, by name.
+5. **Test mode.** MAX's own test mode guide, and the device list. **Paste back**: that it is on.
+6. **app-ads.txt.** AppLovin's authorized seller line, plus one per network he enabled. **Paste back**: the URL and the lines as published.
+7. **The payment profile.** **Paste back**: done, or later.
+
+## Mobile: Start.io, standalone
+
+1. **The account and the app.** The Start.io portal, with the real package or bundle ID. **Paste back**: the app name.
+2. **The app ID.** The portal's app ID, one per platform. This is the whole integration: Start.io has no per-placement IDs. **Paste back**: the app ID for each platform.
+3. **Where the app ID goes.** `com.startapp.sdk.APPLICATION_ID` as a `meta-data` entry in `AndroidManifest.xml`, and the same key in `Info.plist` on iOS. The package's own page shows both. **Paste back**: nothing, it is code work.
+4. **Return ads and splash ads.** Both are on by default, and both are off here: a return ad is an ad outside the placement plan, and a splash ad is an ad on first run, which this skill never allows. **Paste back**: that he accepts them being off.
+5. **Test mode.** The package's own switch, and it must be off in release. **Paste back**: nothing, it is code work.
+6. **The payment profile.** **Paste back**: done, or later.
+7. **Say it once**: this is a third-party package, last published two years ago. If he wants a network with a current SDK, the mediation route carries others.
+
+## Mobile: mediation groups, when AdMob is the controller
+
+One pass per partner he wants inside AdMob. The partner's own guide is Google's page for that network, read today.
+
+1. **The partner account, app and placement.** Unity Ads project and placement IDs, AppLovin SDK key and zone IDs, or a Meta property and placement ID. **Paste back**: the IDs the partner console shows.
+2. **The adapter package.** `gma_mediation_unity`, `gma_mediation_applovin` or `gma_mediation_meta`, read at its current version on pub.dev. **Paste back**: nothing, it is code work.
+3. **One mediation group per AdMob ad unit per format**, with that partner's ad source added and its placement or zone attached. **Paste back**: the group name for each ad unit, and which partner is in it.
+4. **The consent lists.** Add the partner to the GDPR ad partners list and the US state regulations list in AdMob's Privacy and messaging settings. **Paste back**: that it is added, or that those regions are out of scope.
+5. **The partner's app-ads.txt line.** **Paste back**: the line as published.
+6. **The partner's own test mode.** **Paste back**: that it is on for each partner.
+7. **The verification page for that partner**, from `https://developers.google.com/admob/flutter/mediation`, read today. It is the page that says what the partner needs beyond the adapter.
 
 ## Web: AdSense
 

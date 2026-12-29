@@ -3,9 +3,10 @@ name: flutter-ads-integration
 # The skill is guidance, so its tests check the things that break a reader or an
 # integration: frontmatter, links that point at files that exist, the routing
 # costs it states, a file that outgrew the house limit, and the rules this skill
-# exists for (the mode gate, the platform choice, one method per format, the
-# rewarded call site, single initialization, the app open choice, no pinned
-# versions, honest scope, and the audit cases per platform).
+# exists for (the mode gate, the platform choice, the network choice and its three
+# shapes, one adapter file per network, one method per format, the rewarded call
+# site, single initialization, the app open choice, no pinned versions, honest
+# scope, and the audit cases per platform).
 
 on:
   push:

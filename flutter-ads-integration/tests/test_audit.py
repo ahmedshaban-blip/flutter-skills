@@ -10,7 +10,7 @@ AUDIT = SKILL_DIR / "references" / "audit.md"
 
 GROUPS = [
     ("F", 4), ("P", 5), ("T", 4), ("R", 3), ("X", 6), ("S", 5),
-    ("C", 5), ("V", 6), ("D", 4), ("N", 3), ("Y", 4), ("W", 6),
+    ("C", 5), ("V", 6), ("D", 4), ("N", 7), ("Y", 4), ("W", 6),
 ]
 PLATFORMS = {"all", "android", "ios", "android, ios", "web"}
 

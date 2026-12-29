@@ -1,6 +1,6 @@
 # Policy gates before monetizing
 
-Read this when: Step 4 starts, or an app targets children or a sensitive category.
+Read this when: Step 5g starts, or an app targets children or a sensitive category.
 
 These are gates, not advice. A gate that fails means the plan stops and he hears why, before any ad code is written.
 

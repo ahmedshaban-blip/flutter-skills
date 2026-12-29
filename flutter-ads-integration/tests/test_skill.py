@@ -18,7 +18,7 @@ DASHES = ["\u2014", "\u2013"]
 MAX_LINES = 150
 SIZE = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)[^|]*\|[^|]*\|\s*about ([\d.]+)k")
-TOTAL = re.compile(r"All fourteen are about ([\d.]+)k tokens")
+TOTAL = re.compile(r"All sixteen are about ([\d.]+)k tokens")
 TYPICAL = re.compile(r"typical run loads.{0,200}?about ([\d.]+)k tokens")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 
@@ -85,7 +85,8 @@ class RoutingTest(unittest.TestCase):
 
     def test_stated_typical_run_matches_what_it_loads(self):
         stated = float(TYPICAL.search(read(SKILL)).group(1)) * 1000
-        actual = (tokens(SKILL) + tokens(REF_DIR / "core-interface.md")
+        actual = (tokens(SKILL) + tokens(REF_DIR / "networks.md")
+                  + tokens(REF_DIR / "core-interface.md")
                   + tokens(REF_DIR / "formats.md") + tokens(REF_DIR / "report.md"))
         self.assertLessEqual(abs(stated - actual) / actual, 0.20, "%d vs %d" % (stated, actual))
 

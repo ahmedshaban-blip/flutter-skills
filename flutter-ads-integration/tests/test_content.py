@@ -40,7 +40,7 @@ class PlatformTest(unittest.TestCase):
     def test_the_platform_choice_comes_before_discover(self):
         skill = read(SKILL)
         self.assertTrue("## Step 1 - Platform, before the rest" in skill)
-        self.assertLess(skill.index("## Step 1 - Platform"), skill.index("## Step 3 - Discover"))
+        self.assertLess(skill.index("## Step 1 - Platform"), skill.index("## Step 4 - Discover"))
 
     def test_all_three_platforms_are_offered(self):
         skill = read(SKILL)
@@ -59,11 +59,11 @@ class PlatformTest(unittest.TestCase):
 
 
 class StageTest(unittest.TestCase):
-    def test_six_steps_in_order(self):
+    def test_every_step_in_order(self):
         skill = read(SKILL)
-        heads = ["## Step 1 - Platform", "## Step 2 - Ad intensity", "## Step 3 - Discover",
-                 "## Step 4 - Interview", "## Step 5 - Plan", "## Step 6 - Execute",
-                 "## Step 7 - Verify and summarize"]
+        heads = ["## Step 1 - Platform", "## Step 2 - Network", "## Step 3 - Ad intensity",
+                 "## Step 4 - Discover", "## Step 5 - Interview", "## Step 6 - Plan",
+                 "## Step 7 - Execute", "## Step 8 - Verify and summarize"]
         positions = [skill.index(h) for h in heads]
         self.assertEqual(positions, sorted(positions))
 

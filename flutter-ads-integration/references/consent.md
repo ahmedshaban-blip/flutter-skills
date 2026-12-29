@@ -58,6 +58,17 @@ ConsentInformation.instance.requestConsentInfoUpdate(
 
 Read the status with `AppTrackingTransparency.trackingAuthorizationStatus` and, only when it is `TrackingStatus.notDetermined`, call `requestTrackingAuthorization()`.
 
+## Each network's own consent call
+
+UMP settles consent for Google's SDK. Every other network has its own flag, and a request that ignores it is a consent defect, not a serving problem.
+
+- **AdMob mediation**: the partner has to be added to the GDPR ad partners list and the US state regulations list in AdMob's Privacy and messaging settings, or consent does not reach it. `mediation.md`.
+- **Unity Ads**: `UnityAds.setPrivacyConsent(bool)` from the same consent step, before `initialize`. The adapter file carries the one-line helper that does it.
+- **AppLovin MAX**: MAX has its own consent and age flags and its own privacy page. Read that page today, set the flags from the same consent answer, and do not assume UMP's answer reaches MAX.
+- **Start.io**: read the package's page for a consent switch in the version you are on. If it documents none, say that in the plan as a gap and do not claim consent is forwarded to it.
+
+The order stays the same on every route: consent, then one initialization, then preload.
+
 ## On web
 
 The consent tool described here ships inside the mobile SDK. A web target needs its own consent platform; `web.md` covers what that means and what has to exist before an ad request.

@@ -1,8 +1,21 @@
 # Per-format rules
 
-Read this when: Step 6 writes the adapter or a screen, and always before wiring a trigger.
+Read this when: Step 7 writes the adapter or a screen, and always before wiring a trigger.
 
 Interstitial, rewarded and app open are mobile formats. On web the realistic units are banner and native-style, served through the page; `web.md` covers that path.
+
+## What each network has
+
+The adapter declares this set and nothing else; a format the network lacks is absent, so the core refuses it by name instead of failing at runtime.
+
+| Network | Banner | Interstitial | Rewarded | Native | App open |
+|---|---|---|---|---|---|
+| AdMob | yes | yes | yes | yes | yes |
+| AppLovin MAX | yes | yes | yes | no (MREC instead) | no |
+| Unity Ads | yes | yes | yes | no | no |
+| Start.io | yes | yes | yes | listed, not implemented here | no |
+
+A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready once the core has asked for it, and the widget reports the real outcome in the log. That is the one exception to "ready means loaded", and the walkthrough says so.
 
 ## One method per format
 
