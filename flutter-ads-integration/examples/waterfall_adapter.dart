@@ -8,7 +8,6 @@
 // each SDK's disposal, the fallback order, and both SDKs' size in the build.
 // This is sequential fallback, not an auction. Real arbitration between networks
 // needs a mediator, where the same networks become ad sources in AdMob or MAX.
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import '../ad_core.dart';
 
