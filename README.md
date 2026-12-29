@@ -48,7 +48,6 @@ A few skills came from a staging folder in the source tree called `New folder` a
 - [`flutter-page-doctor`](#flutter-page-doctor) - Reviews one Flutter page or widget and then fixes what it finds: asks review only or review plus fix, then measured or static, traces the page to file:line, and reports findings in a fixed order with each one labelled measured or suspected-from-reading, a defined severity and a rubric score. Use when reviewing a Flutter page, widget or screen, or fixing what a review finds.
 - [`flutter-pilot`](#flutter-pilot) - Drive a running Flutter app (debug) from the shell - see the screen, tap, type, swipe, back, keys, batch steps - through...
 - [`flutter-release-and-pr-review`](#flutter-release-and-pr-review) - Review Flutter PRs and prepare verified releases.
-- [`flutter-testing`](#flutter-testing) - Test Flutter changes with deterministic risk-based coverage.
 - [`flutter-ui-screenshot`](#flutter-ui-screenshot) - Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS and Linux - from a reference screenshot ...
 - [`live-check`](#live-check) - CI harness for flutter-pilot, not a skill.
 
@@ -142,14 +141,6 @@ Review Flutter PRs and prepare verified releases.
 - **Requires:** Verify consistency across the selected target: Never print secret values or read private key material into the report. Redact sensitive command output.
 - **Produces:** Run only the project-supported command for the selected platform, flavor, environment, channel, and artifact type. Ensure secrets are supplied through established secure mechanisms and are not embedded into logs or command text visible in reports. A build is local preparation, not authorization to distribute it. **Never publish, upload, notarize, submit, deploy, promote, or create a remote release without explicit user approval immediately before that exact remote action.** Even with approval, do only... **Completion criterion:** the requested artifact is built locally, or the exact build failure/blocker is recorded. For every claimed artifact: Do not fabricate conventional output paths. Do not report checksums from memory or placeholders. **Completion criterion:** every listed artifact and checksum is backed by actual local tool output.
 - **Limits:** `flutter build` may use the wrong entrypoint or backend unless flavor and definitions are explicit. A successful unsigned build is not a store-ready artifact. Reviewing only the patch misses contracts and call-site breakage. Treating analyzer success as behavioral proof misses runtime and security defects.
-- **Standalone:** yes, nothing else in this repo has to be installed for it to work.
-
-### `flutter-testing`
-
-Test Flutter changes with deterministic risk-based coverage.
-
-- **Invoke:** commands `flutter test`
-- **Limits:** **Inventing a parallel test stack:** reuse the project packages and helpers instead of adding a preferred mocking or golden library. **Changing package versions incidentally:** do not upgrade dependencies, regenerate lockfiles unnecessarily, or use testing...
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `flutter-ui-screenshot`
