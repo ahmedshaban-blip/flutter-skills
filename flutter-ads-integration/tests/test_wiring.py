@@ -77,7 +77,7 @@ class AppOpenTest(unittest.TestCase):
     def test_the_choice_is_offered_and_the_default_is_stated(self):
         skill = read(SKILL)
         self.assertTrue("Cold start only, or also on resume" in skill)
-        self.assertTrue("the default is cold start only" in skill)
+        self.assertTrue("cold start only as the default" in skill)
         self.assertTrue("App open honours the mode he chose" in skill)
 
     def test_the_code_honours_the_choice(self):
