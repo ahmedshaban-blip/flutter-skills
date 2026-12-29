@@ -1,4 +1,4 @@
-"""Rule checks: versions, imports, honest scope, caps, verification, policy."""
+"""No pinned versions, imports, honest scope, caps, verification, policy."""
 
 import re
 import unittest
@@ -10,45 +10,41 @@ REF_DIR = SKILL_DIR / "references"
 EXAMPLES = SKILL_DIR / "examples"
 SNIPPET = re.compile(r"```dart\n(.*?)```", re.S)
 VERSION = re.compile(r"\b\d+\.\d+\.\d+\b")
-
-# Read from pub.dev on this date. A version the skill states that is not in
-# this table, or a table that disagrees with it, fails.
-CHECKED = "2026-12-29"
-CURRENT = {
-    "google_mobile_ads": "9.3.0",
-    "unity_ads_plugin": "0.7.0",
-    "applovin_max": "4.6.4",
-    "facebook_audience_network": "1.0.1",
-    "app_tracking_transparency": "2.0.7",
-}
-SDK_VERSIONS = {"3.38.1"}
+MARKDOWN = [SKILL] + sorted(REF_DIR.glob("*.md"))
 
 
 def read(path):
     return path.read_text(encoding="utf-8")
 
 
-class VersionTest(unittest.TestCase):
-    def test_the_table_matches_what_was_checked(self):
-        body = read(REF_DIR / "versions.md")
-        self.assertIn(CHECKED, body)
-        stated = dict(re.findall(r"\| `([\w_]+)` \| (\d+\.\d+\.\d+)", body))
-        self.assertEqual(stated, CURRENT, "the version table drifted from the check date")
+class NoPinnedVersionTest(unittest.TestCase):
+    def test_no_version_string_anywhere(self):
+        for page in MARKDOWN:
+            found = VERSION.findall(read(page))
+            self.assertEqual(found, [], "%s pins %s" % (page.name, found))
 
-    def test_no_version_anywhere_else(self):
-        allowed = set(CURRENT.values()) | SDK_VERSIONS
-        for page in [SKILL] + sorted(REF_DIR.glob("*.md")):
-            for found in VERSION.findall(read(page)):
-                self.assertIn(found, allowed, "%s states %s" % (page.name, found))
+    def test_no_version_table(self):
+        for page in MARKDOWN:
+            for line in read(page).splitlines():
+                self.assertIsNone(re.match(r"\|\s*`?\w+`?\s*\|\s*\d+\.\d+", line),
+                                  "%s has a version table row" % page.name)
 
-    def test_the_check_step_exists(self):
+    def test_the_procedure_is_stated(self):
         body = read(REF_DIR / "versions.md")
-        self.assertIn("read the version at the top", body)
-        self.assertIn("never quote a version you did not read today", body.lower())
+        for phrase in ("read the version at the top", "changelog", "API reference",
+                       "the date you read it", "pub.dev"):
+            self.assertTrue(phrase in body, "versions.md is missing: %s" % phrase)
+
+    def test_the_skill_says_it_pins_nothing(self):
+        self.assertTrue("No version is pinned" in read(SKILL))
+        self.assertTrue("This skill pins no version" in read(REF_DIR / "versions.md"))
+
+    def test_a_number_you_did_not_read_is_not_a_version(self):
+        self.assertTrue("A number you did not read today is not a version" in read(REF_DIR / "versions.md"))
 
 
 class ImportTest(unittest.TestCase):
-    ALLOWED = ("dart:", "package:flutter/", "package:google_mobile_ads/")
+    ALLOWED = ("dart:", "package:flutter/", "package:google_mobile_ads/", "package:web/")
 
     def test_examples_import_only_what_the_plan_adds(self):
         for page in sorted(EXAMPLES.glob("*.dart")):
@@ -60,77 +56,85 @@ class ImportTest(unittest.TestCase):
                     continue
                 self.fail("%s imports %s" % (page.name, target))
 
-    def test_the_plan_names_the_package(self):
-        skill = read(SKILL)
-        self.assertIn("google_mobile_ads", skill)
-        self.assertIn("Add only the SDK the plan needs", read(REF_DIR / "platform-setup.md"))
-
     def test_no_example_imports_an_unimplemented_network(self):
         for page in sorted(EXAMPLES.glob("*.dart")):
             body = read(page)
-            for package in ("unity_ads_plugin", "applovin_max", "facebook_audience_network"):
-                self.assertNotIn(package, body, page.name)
+            for package in ("unity_ads_plugin", "applovin_max", "facebook_audience_network",
+                            "google_adsense"):
+                self.assertFalse(package in body, "%s imports %s" % (page.name, package))
+
+    def test_the_mobile_sdk_stays_out_of_the_web_adapter(self):
+        self.assertFalse("google_mobile_ads" in read(EXAMPLES / "web_adapter.dart"))
 
 
 class HonestScopeTest(unittest.TestCase):
     def test_each_network_says_what_ships(self):
         body = read(REF_DIR / "decisions.md")
         self.assertGreaterEqual(body.count("no implementation ships"), 2)
-        self.assertIn("Unity Ads", body)
-        self.assertIn("AppLovin MAX", body)
-        self.assertIn("no usable Flutter SDK", body)
-        self.assertIn("Meta", body)
+        for name in ("Unity Ads", "AppLovin MAX", "no usable Flutter SDK", "Meta"):
+            self.assertTrue(name in body, "decisions.md is missing %s" % name)
+
+    def test_the_web_route_is_not_oversold(self):
+        body = read(REF_DIR / "decisions.md")
+        self.assertTrue("no official plugin for an ordinary web app" in body)
+        web = read(REF_DIR / "web.md")
+        for phrase in ("web games", "invitation-only", "google_adsense",
+                       "never describe either as an sdk integration"):
+            self.assertTrue(phrase in web.lower(), "web.md is missing: %s" % phrase)
+
+    def test_web_prerequisites_come_first(self):
+        web = read(REF_DIR / "web.md")
+        for phrase in ("approved for it", "ads.txt", "consent"):
+            self.assertTrue(phrase in web, "web.md is missing: %s" % phrase)
 
     def test_the_skill_says_it_out_loud(self):
         skill = read(SKILL)
-        self.assertIn("no implementation ships", skill)
-        self.assertIn("A network with no adapter is labelled as planned", skill)
+        self.assertTrue("no implementation ships" in skill)
+        self.assertTrue("A network with no adapter is labelled as planned" in skill)
+
+    def test_platforms_are_stated(self):
+        self.assertTrue("Android and iOS only" in read(REF_DIR / "platform-setup.md"))
+        self.assertTrue("does not support web or desktop" in read(REF_DIR / "platform-setup.md"))
 
     def test_the_mediator_decision_test_exists(self):
         body = read(REF_DIR / "decisions.md")
-        self.assertIn("Any \"yes\" below means a mediator", body)
-        self.assertIn("Wiring four SDKs by hand", body)
-
-    def test_platforms_are_stated(self):
-        self.assertIn("Android and iOS only", read(SKILL))
-        self.assertIn("does not support web or desktop", read(REF_DIR / "platform-setup.md"))
+        self.assertTrue("Any \"yes\" below means a mediator" in body)
+        self.assertTrue("Wiring four SDKs by hand" in body)
 
 
 class CapTest(unittest.TestCase):
     def test_the_cap_is_his_choice(self):
         body = read(REF_DIR / "formats.md")
-        self.assertIn("his choice", body)
-        self.assertIn("no default", body.lower())
-        self.assertNotIn("recommend 2", body.lower())
-        self.assertIn("The frequency cap is **his choice**", read(SKILL))
+        self.assertTrue("his choice" in body)
+        self.assertTrue("no default" in body.lower())
+        self.assertFalse("recommend 2" in body.lower())
+        self.assertTrue("The frequency cap is **his choice**" in read(SKILL))
 
 
 class VerificationTest(unittest.TestCase):
     def test_a_failed_fill_is_explained(self):
         body = read(REF_DIR / "verification.md")
-        for code in ("| 1 |", "| 3 |", "no fill", "invalid request"):
-            self.assertIn(code, body)
-        self.assertIn("Test Ad", body)
-        self.assertIn("openDebugMenu", body)
+        for code in ("| 1 |", "| 3 |", "no fill", "invalid request", "Test Ad", "openDebugMenu"):
+            self.assertTrue(code in body, "verification.md is missing: %s" % code)
 
     def test_it_says_what_proves_nothing(self):
-        self.assertIn("What proves nothing", read(REF_DIR / "verification.md"))
+        self.assertTrue("What proves nothing" in read(REF_DIR / "verification.md"))
 
 
 class PolicyTest(unittest.TestCase):
     def test_the_gates_are_real(self):
         body = read(REF_DIR / "policy-gates.md")
         for phrase in ("Families policy", "ageRestrictedTreatment", "invalid traffic", "app-ads.txt"):
-            self.assertIn(phrase, body)
+            self.assertTrue(phrase in body, "policy-gates.md is missing: %s" % phrase)
 
     def test_skadnetwork_points_at_the_live_list(self):
         body = read(REF_DIR / "platform-setup.md")
-        self.assertIn("https://developers.google.com/admob/ios/privacy/strategies", body)
-        self.assertIn("full", body)
+        self.assertTrue("https://developers.google.com/admob/ios/privacy/strategies" in body)
+        self.assertTrue("full" in body)
 
     def test_no_partial_skadnetwork_list_ships(self):
-        for page in [SKILL] + sorted(REF_DIR.glob("*.md")):
-            self.assertNotIn("skadnetwork</string>", read(page), page.name)
+        for page in MARKDOWN:
+            self.assertFalse("skadnetwork</string>" in read(page), page.name)
 
 
 class CostTest(unittest.TestCase):
