@@ -7,9 +7,12 @@
 //   final spec = UiSpecProbe().capture();          // whole app
 //   final spec = UiSpecProbe().capture(root: el);  // one subtree
 //
-// The output is a raw dump: every element with a render box of its own.
-// Collapsing wrappers is the caller's job (scripts/spec_elements.py), so the
-// dump stays honest and lossless.
+// The output is a raw dump: every element that owns a render box, plus the
+// widgets whose kind matters even when they build no render object of their
+// own. Collapsing wrappers is the caller's job (scripts/spec_elements.py), so
+// the dump stays honest and lossless.
+import 'dart:ui' show Brightness;
+
 import 'package:flutter/widgets.dart';
 
 import 'ui_spec_kind.dart';
@@ -24,12 +27,17 @@ class UiSpecProbe {
   Map<String, Object?> capture({Element? root, Map<String, Object?>? meta}) {
     final start = root ?? WidgetsBinding.instance.rootElement;
     final elements = <Map<String, Object?>>[];
+    final viewport = _viewport(start);
     if (start != null) {
-      _visit(start, null, elements, 0, 0);
+      _visit(start, null, null, elements, 0, 0);
     }
     return <String, Object?>{
-      'viewport': _viewport(start),
-      'loc': start == null ? null : Localizations.maybeLocaleOf(start)?.toLanguageTag(),
+      'viewport': viewport,
+      'loc': start == null
+          ? null
+          : (Localizations.maybeLocaleOf(start) ??
+                  WidgetsBinding.instance.platformDispatcher.locale)
+              .toLanguageTag(),
       'dir': start == null
           ? null
           : (Directionality.maybeOf(start) == TextDirection.rtl ? 'rtl' : 'ltr'),
@@ -57,32 +65,41 @@ class UiSpecProbe {
     };
   }
 
-  void _visit(Element element, int? parentId, List<Map<String, Object?>> out,
-      int depth, int siblingIndex) {
+  void _visit(Element element, RenderObject? parentRender, int? parentId,
+      List<Map<String, Object?>> out, int depth, int siblingIndex) {
     if (out.length >= maxNodes) return;
     final render = element.renderObject;
-    // Element.parent is private in the current API; the nearest ancestor's
-    // render object is what the identity check below needs.
-    RenderObject? parentRender;
-    element.visitAncestorElements((ancestor) {
-      parentRender = ancestor.renderObject;
-      return false;
-    });
-    // An element whose render object is the one its parent already reports is
-    // a composition wrapper, not something on screen: it would duplicate the
-    // rect of the element below it.
-    final ownsRender = render != null && !identical(render, parentRender);
+    // Two things decide whether an element is on screen as its own thing.
+    //
+    // It is recorded when it owns the render object it resolves to (a
+    // RenderObjectElement), or when it is a widget the spec needs even though
+    // it builds no render object of its own: a ListView, a GestureDetector, a
+    // TextField. Everything else is a component wrapper that only forwards to
+    // a descendant's render object, and the descendant is the thing to keep.
+    //
+    // It is skipped when its render object is the one the nearest recorded
+    // ancestor already reports, because then it would duplicate the rect of
+    // the element below it.
+    final kind = render == null ? 'unknown' : specKindOf(element.widget, render);
+    final meaningful = kind != 'box' && kind != 'unknown';
+    // The root of the walk is always recorded, so the dump has one element
+    // with no parent and everything else hangs from it.
+    final ownsRender = render != null &&
+        !identical(render, parentRender) &&
+        (depth == 0 || element is RenderObjectElement || meaningful);
     int? id = parentId;
+    RenderObject? childParentRender = parentRender;
     if (ownsRender && render is RenderBox && render.hasSize) {
       final entry = _entry(element, render, parentId, siblingIndex);
       if (entry != null) {
         out.add(entry);
         id = entry['id'] as int;
       }
+      childParentRender = render;
     }
     var index = 0;
     element.visitChildren((child) {
-      _visit(child, id, out, depth + 1, index);
+      _visit(child, childParentRender, id, out, depth + 1, index);
       index += 1;
     });
   }
@@ -111,7 +128,7 @@ class UiSpecProbe {
       if (padding != null) 'padding': padding,
       if (specIsInteractive(widget)) 'interactive': true,
       if (specIsScrollable(widget)) 'scrollable': true,
-      'visible': _visible(render, rect),
+      'visible': _visible(rect, _viewport(element)),
     };
   }
 
@@ -161,11 +178,14 @@ class UiSpecProbe {
     }
   }
 
-  bool _visible(RenderBox render, List<double> rect) {
-    // PipelineOwner no longer exposes semanticBounds; its root node's paint
-    // bounds are the area the pipeline occupies.
-    final view = render.owner?.rootNode?.paintBounds;
-    if (view == null) return true;
-    return view.overlaps(Rect.fromLTWH(rect[0], rect[1], rect[2], rect[3]));
+  /// On screen, by the only definition available from inside a render tree:
+  /// the box overlaps the viewport. Anything below the fold is still on the
+  /// screen's layout, so it is reported with `offscreen` and not dropped.
+  bool _visible(List<double> rect, Map<String, Object?> viewport) {
+    final width = (viewport['w'] as num?)?.toDouble() ?? 0;
+    final height = (viewport['h'] as num?)?.toDouble() ?? 0;
+    if (width <= 0 || height <= 0) return true;
+    return Rect.fromLTWH(rect[0], rect[1], rect[2], rect[3])
+        .overlaps(Rect.fromLTWH(0, 0, width, height));
   }
 }
