@@ -51,13 +51,20 @@ class RuleTest(unittest.TestCase):
 
 
 class ProposalTest(unittest.TestCase):
-    def test_one_line_per_screen(self):
+    def test_the_table_has_three_columns(self):
         body = read(PLACE)
-        self.assertTrue("One line per screen" in body)
-        self.assertTrue("screen | format | reason" in body)
+        self.assertTrue("| Screen | Ad type | When it shows |" in body)
+        self.assertTrue("after the user finishes the level and taps Next" in body)
+
+    def test_a_rewarded_row_names_the_reward(self):
+        self.assertTrue("the reward is the hint itself" in read(PLACE))
+
+    def test_it_stays_terse(self):
+        body = read(PLACE)
+        self.assertTrue("read in one glance, not a report" in body)
 
     def test_skipped_screens_are_shown(self):
-        self.assertTrue("including the ones with no ad" in read(PLACE))
+        self.assertTrue("screens deliberately left without ads and the reason" in read(PLACE))
 
     def test_it_waits_for_approval(self):
         body = read(PLACE)
