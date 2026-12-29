@@ -8,8 +8,7 @@ Before work, read [lessons.md](lessons.md). When anything goes wrong in this ski
 
 A mode gate, a platform choice, a network choice, an intensity level, then the work. Never skip a gate, never skip a step, and check each completion criterion before moving on.
 
-**First principle: the network is an adapter, never the app.** The core defines the contract, and every network is one adapter file behind it. Swapping a network, adding a second one, or moving off AdMob is one new file plus its entry in `prerequisites.md`, never a change to the core or a screen. That is the shape this skill exists to produce, and an agent extending it should follow it: no network type, ID or callback reaches the core or a screen.
-**Second principle: read, do not remember.** Every fact about a package or a network is read on the day, from that package's own page and that network's own documentation: the version, the API, the console steps, the policy. Nothing written in this skill is a substitute for that read, and a package whose page shows it is stale or unmaintained is reported as such, never quietly recommended.
+**First principle: the network is an adapter, never the app.** The core defines the contract, and every network is one adapter file behind it. Swapping a network, adding a second one, or moving off AdMob is one new file plus its entry in `prerequisites.md`, never a change to the core or a screen. That is the shape this skill exists to produce, and an agent extending it should follow it: no network type, ID or callback reaches the core or a screen. **Second principle: read, do not remember.** Every fact about a package or a network is read on the day, from that package's own page and that network's own documentation: the version, the API, the console steps, the policy. Nothing written in this skill is a substitute for that read, and a package whose page shows it is stale or unmaintained is reported as such, never quietly recommended.
 
 ## Step 0 - Mode, before anything else
 
@@ -83,7 +82,7 @@ Print `prerequisites.md` for the platforms and the route he chose, and walk it i
 Consent through the mobile consent tool on Android and iOS, and a consent platform on web. ATT on iOS. Whether an ad-free tier exists, and how it is stored. App open: **Cold start only, or also on resume**, with cold start only as the default.
 
 ### 5g. Policy gates
-Run the gates in `policy-gates.md` now, before the plan. On web, the publisher policies and ads.txt come first. **Done when**: route, controller, formats, placements, triggers, caps, IDs, consent and ATT answers, premium source, app open mode, and the policy gates all have answers.
+Run the gates in `policy-gates.md` now, before the plan. On web, the publisher policies and ads.txt come first. Then ask the ad-block question once, never silently: which of the four policies, which action is gated, the notice frequency and the retry, each with the default and the reason in `ad-block-detection.md`. **Done when**: route, controller, formats, placements, triggers, caps, IDs, consent and ATT answers, premium source, app open mode, the ad-block answers, and the policy gates all have answers.
 
 ## Step 6 - Plan
 
@@ -95,7 +94,7 @@ In this order, from the approved plan.
 
 1. **Dependencies.** Read the current version and its API first (`versions.md`), then add only what the plan needs: one SDK, plus the mediation adapters when that is the route. Never remove an existing dependency.
 2. **Platform setup.** Manifest, `Info.plist`, SKAdNetwork list, test devices, or the web page's script and ads.txt. `platform-setup.md` and `web.md`.
-3. **The core.** `lib/ads/` from `examples/`: `ad_types.dart` (formats and contracts), `ad_gate.dart` (the queue and the reason), `ad_core.dart` (registry, one initialization, retry, dispose), `ad_calls.dart` (one method per format), `ad_slot.dart` (what a screen puts in its tree), `ads.dart` (the one import).
+3. **The core.** `lib/ads/` from `examples/`: `ad_types.dart` (formats and contracts), `ad_gate.dart` (the queue and the reason), `ad_block_detect.dart` (the two-signal ad-block gate, only when the plan chose a policy that acts), `ad_core.dart` (registry, one initialization, retry, dispose), `ad_calls.dart` (one method per format), `ad_slot.dart` (what a screen puts in its tree), `ads.dart` (the one import).
 4. **The adapter.** One per network in `lib/ads/adapters/`, with one file per format beside it: `examples/mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, `web_ads.dart` for web, plus `waterfall_adapter.dart` for a waterfall. One method per format.
 5. **The slots and screens**, then **initialization**: screens use `AdSlot` and the per-format methods and import no ad package; consent runs first, then one initialization, then preload (`consent.md`).
 
@@ -138,6 +137,7 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [web.md](references/web.md) | Step 1 and Step 7 when Web is chosen: AdSense, Ad Manager, ads.txt | about 0.7k |
 | [policy-gates.md](references/policy-gates.md) | Step 5g: gates that stop a plan before any ad code | about 0.6k |
 | [no-show.md](references/no-show.md) | Step 7, Step 8 and audit mode: the causes that live in the code, with the prevention and its source | about 3.7k |
+| [ad-block-detection.md](references/ad-block-detection.md) | Step 5g and Step 7: what a failed load proves, the three signals and the two that decide, the four policies, and the policy reading | about 1.4k |
 | [no-show-networks.md](references/no-show-networks.md) | the same, for Start.io, the platform files, and LevelPlay | about 1.4k |
 | [verification.md](references/verification.md) | Step 8: proving ads serve on each route, and what a failed fill looks like | about 0.9k |
 | [versions.md](references/versions.md) | any step that touches a dependency or an API: read it today | about 0.7k |
@@ -147,4 +147,4 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [placement.md](references/placement.md) | Step 4b: which screen carries which format, cheaply | about 0.8k |
 | [intensity.md](references/intensity.md) | Step 3: what each level changes, and what it never changes | about 0.8k |
 
-All eighteen are about 24.3k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 9.5k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
+All nineteen are about 26.3k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 9.5k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
