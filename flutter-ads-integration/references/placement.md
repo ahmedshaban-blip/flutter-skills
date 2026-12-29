@@ -37,14 +37,18 @@ This phase is where a token budget disappears. Keep it to one pass:
 
 ## The proposal
 
-One line per screen, in the report, then wait:
+A three column table, then wait:
 
 ```text
-screen | format | reason
-home_screen | banner | list with stable space below the header
-checkout_screen | none | data entry, operation in progress
+| Screen | Ad type | When it shows |
+|---|---|---|
+| Settings | banner | fixed at the bottom of the screen |
+| Level end | interstitial | after the user finishes the level and taps Next |
+| Hint | rewarded | when the user taps the hint button after running out of attempts, and the reward is the hint itself |
 ```
 
-- Every screen in the inventory appears, including the ones with no ad, so he can see what was considered and why it was skipped.
-- Then say what you did not look at, and how much you read.
-- **Wait for approval.** No ad code is written before he approves this proposal, and the implementation plan in Step 5 builds on it.
+- The third column carries the real trigger for anything that is not a static banner: the user action that comes before it.
+- A rewarded row names the reward, not only the format.
+- Under the table, one line: the screens deliberately left without ads and the reason, so he sees they were a decision and not an omission.
+- Terse on purpose. This is the approval artifact and has to read in one glance, not a report.
+- **Wait for approval.** No ad code is written before he approves it, and the implementation plan in Step 5 builds on it.
