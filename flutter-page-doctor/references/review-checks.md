@@ -1,6 +1,6 @@
 # Review checks
 
-Read this when: the trace is done and you are about to look for findings. It is the list of what to look for, area by area, in the order the report uses. One line per check: what to look for, and the `file:line` you must cite. A check that does not apply to this page is skipped without comment.
+Read this when: the trace is done and you are about to look for findings. The checks are grouped by area to make sure each area is covered, but the report orders findings by impact, not by these sections. One line per check: what to look for, and the `file:line` you must cite. A check that does not apply to this page is skipped without comment.
 
 The trace procedure is not here; it is in `SKILL.md` step 1.
 
