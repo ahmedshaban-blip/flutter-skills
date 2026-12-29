@@ -37,15 +37,21 @@ const Map<AdFormat, String> _testIds = {
 
 /// The unit a handle loads: Google's sample in debug, his own otherwise. A
 /// missing production key throws here, before a request goes out.
-String mobileUnitId(AdFormat format, String placement) =>
-    (kDebugMode ? _testIds[format] : null) ??
-    PRODUCTION_IDS['${format.name}:$placement']!;
+String mobileUnitId(AdFormat format, String placement) {
+  final sample = kDebugMode ? _testIds[format] : null;
+  if (sample != null) return sample;
+  final id = PRODUCTION_IDS['${format.name}:$placement'];
+  if (id == null || id.isEmpty) throw StateError('[ads] no unit for $placement');
+  return id;
+}
 
-/// Call once, after the first frame. The mode itself lives in the core, so this
-/// only forwards the event.
+/// Call once, after the first frame: the post-frame start is what keeps an app
+/// open ad off the splash. The mode itself lives in the core.
 void startAppOpen() {
-  AppStateEventNotifier.startListening();
-  AppStateEventNotifier.appStateStream.listen((state) {
-    if (state == AppState.foreground) AdCore.instance.onForeground();
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    AppStateEventNotifier.startListening();
+    AppStateEventNotifier.appStateStream.listen((state) {
+      if (state == AppState.foreground) AdCore.instance.onForeground();
+    });
   });
 }

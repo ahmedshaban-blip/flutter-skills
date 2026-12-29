@@ -52,9 +52,9 @@ class FormatTest(unittest.TestCase):
         interstitial = code[code.index("if (i != null) {"):code.index("} else if (r != null) {")]
         self.assertTrue("i.show()" in interstitial)
         self.assertFalse("onUserEarnedReward" in interstitial, "the interstitial path carries a reward")
-        core = example("ad_core.dart")
-        self.assertTrue("Future<bool> showInterstitial" in core)
-        self.assertTrue("Future<bool> showRewarded" in core)
+        formats = example("ad_calls.dart")
+        self.assertTrue("Future<bool> showInterstitial" in formats)
+        self.assertTrue("Future<bool> showRewarded" in formats)
 
 
 class InitializationTest(unittest.TestCase):
@@ -84,10 +84,11 @@ class AppOpenTest(unittest.TestCase):
         self.assertTrue("App open honours the mode he chose" in skill)
 
     def test_the_code_honours_the_choice(self):
+        types = example("ad_types.dart")
         core = example("ad_core.dart")
-        self.assertTrue("enum AppOpenMode { coldStartOnly, alsoOnResume }" in core)
-        self.assertTrue("appOpenMode == AppOpenMode.alsoOnResume" in core)
-        self.assertTrue("const AppOpenMode appOpenMode = AppOpenMode.coldStartOnly;" in core)
+        self.assertTrue("enum AppOpenMode { coldStartOnly, alsoOnResume }" in types)
+        self.assertTrue("appOpenMode == AppOpenMode.coldStartOnly" in core)
+        self.assertTrue("const AppOpenMode appOpenMode = AppOpenMode.coldStartOnly;" in types)
         self.assertTrue("onForeground" in core)
 
 

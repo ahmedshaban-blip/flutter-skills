@@ -34,6 +34,12 @@ A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready 
 - Do not retry while offline. Wait for connectivity, then load once.
 - Never show a spinner or block a screen while an ad loads. An ad that is not ready is simply not shown, and the user's action continues.
 
+## The inline box
+
+- An inline ad box never collapses to zero while the ad is ready, and nothing clips it: a zero-height or clipped box draws a loaded ad nowhere, and the log still says loaded. `ad_slot.dart` gives the box a floor, and the screen passes its own height when the design has one.
+- A slot inside a stack that covers it, or inside a scrolling list that recycles it, drops the impression. Keep one slot at a stable place on the page.
+- The slot listens to the core, so an ad that loads after the first frame appears without the screen rebuilding itself.
+
 ## Disposal
 
 - Banner and native: created in `initState`, disposed in `State.dispose`, and disposed again when the widget is rebuilt with a different placement.

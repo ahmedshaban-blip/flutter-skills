@@ -23,6 +23,8 @@ Read this when: Step 7 touches `pubspec.yaml`, the manifest, `Info.plist`, or a 
 - Add `<uses-permission android:name="android.permission.INTERNET"/>` if it is missing.
 - The ads SDK declares the advertising ID permission itself. Check the merged manifest: if it was stripped to tighten privacy, ad serving and measurement on newer Android versions are affected, and that trade has to be his decision.
 - Do not add `DELAY_APP_MEASUREMENT_INIT` to fix a consent bug. Consent is a code path, not a manifest flag.
+- Remove `android:taskAffinity=""` from the activity that shows ads. With it, the ad opens as a second entry in the device's task list and the impression is lost when the user closes it.
+- A network that asks for `ACCESS_NETWORK_STATE` (Start.io does, and its own page calls it mandatory) gets it, or the SDK refuses to initialize and says so in its log.
 
 ## iOS
 

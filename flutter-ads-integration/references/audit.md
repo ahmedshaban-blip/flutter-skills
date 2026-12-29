@@ -9,8 +9,8 @@ Read this when: Step 0 answered audit mode.
 - **Per platform**: every case carries the platforms it applies to, and a case tagged `ios` is not run on a web project or reported as a failure there; the same goes for `android` and `web`. **It never edits code.** It reports, then asks whether to fix, and a fix is integration work with its own plan and approval.
 
 ## The cases
+An ad that never shows is its own case list: `no-show.md`, ids A to G, with the pre-flight script beside it. Each case below is reported on its own line, once per platform, and case ids are stable so a report can be compared with the next audit.
 
-Each case is reported on its own line, once per platform. Case ids are stable, so a report can be compared with the next audit.
 ### 1. Formats
 
 | Id | Platform | Case | How to check |

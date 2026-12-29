@@ -46,7 +46,7 @@ class MobileNative implements AdHandle {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
-    return AdWidget(ad: ad);
+    return SizedBox(height: kAdMinBoxHeight * 5, child: AdWidget(ad: ad));
   }
 
   @override

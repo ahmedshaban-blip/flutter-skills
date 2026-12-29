@@ -10,6 +10,10 @@ Read this when: Step 8, or when he says no ads appear.
 4. `MobileAds.instance.openDebugMenu(adUnitId)` opens the SDK's own inspector on the device, and `MobileAds.instance.openAdInspector(listener)` does the same programmatically. Use it before guessing.
 5. `ad.responseInfo` on any loaded ad names the network that filled it. With a mediator, that line is how you prove the partner is in the mix.
 
+## The golden rule, before any code change
+
+If test ads render, the integration is sound: the cause is demand, the region or the configuration, and no code change moves it. If even test ads do not render, the cause is the integration: an ID, the initialization, or the network path. `no-show.md` has every cause with what to check, and `scripts/preflight.py` checks the code side of it in his project.
+
 ## What a failed fill looks like
 
 | Code | Meaning | First thing to check |

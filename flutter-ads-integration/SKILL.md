@@ -95,36 +95,34 @@ In this order, from the approved plan.
 
 1. **Dependencies.** Read the current version and its API first (`versions.md`), then add only what the plan needs: one SDK, plus the mediation adapters when that is the route. Never remove an existing dependency.
 2. **Platform setup.** Manifest, `Info.plist`, SKAdNetwork list, test devices, or the web page's script and ads.txt. `platform-setup.md` and `web.md`.
-3. **The core.** `lib/ads/ad_core.dart` from `examples/ad_core.dart`: the formats, the handle interface, the gate, and the one initialization.
+3. **The core.** `lib/ads/` from `examples/`: `ad_types.dart` (formats and contracts), `ad_gate.dart` (the queue and the reason), `ad_core.dart` (registry, one initialization, retry, dispose), `ad_calls.dart` (one method per format), `ad_slot.dart` (what a screen puts in its tree), `ads.dart` (the one import).
 4. **The adapter.** One per network in `lib/ads/adapters/`, with one file per format beside it: `examples/mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, `web_ads.dart` for web, plus `waterfall_adapter.dart` for a waterfall. One method per format.
-5. **The slots and screens**, then **initialization**: screens use `AdCore.instance.slot(...)` and the per-format methods and import no ad package; consent runs first, then one initialization, then preload (`consent.md`).
+5. **The slots and screens**, then **initialization**: screens use `AdSlot` and the per-format methods and import no ad package; consent runs first, then one initialization, then preload (`consent.md`).
 
-A rewarded trigger calls `showRewarded` and nothing else: never routed through the interstitial method, because then the ad does not show and the reward callback never fires. The per-format table is in `formats.md`. **Done when**: every file in the approved plan exists, and every call site matches its format.
+A rewarded trigger calls `showRewarded` and nothing else: never routed through the interstitial method, because then the ad does not show and the reward callback never fires. The per-format table is in `formats.md`. **The preventions are code, not advice.** The core ships the request queue and the gate (`ad_gate.dart`), the slot that rebuilds when an ad lands (`ad_slot.dart`), one method per format (`ad_calls.dart`), a fresh load after every full-screen show, and the dispose that cancels retries. `no-show.md` maps every known cause to the file that prevents it. **Done when**: every file in the approved plan exists, and every call site matches its format.
 
 ## Step 8 - Verify and summarize
 
 - Run on a device or in a browser with test ads, read the log or the console (`verification.md` has what a fill and a failed fill look like), then write `report.md`'s template. Done when every line of the template has an answer. **Ceilings**: placement plan one line per screen, audit report one line per case, walkthrough one page.
+- Run `python3 scripts/preflight.py --root <project>` before you call it done, in both modes. A `MISSING` line is unfinished work, whatever the plan says, and every `MANUAL` line is answered in the walkthrough or the report (`no-show.md` says what each id means).
 
 ## Hard rules
 
+- **Reply in his language.** This skill and its references stay in English so they cost less to load.
+- **A request is never dropped, and a block is never silent**: before consent, before initialization or while offline it waits in the queue and is replayed, and the log says which of those held it. Every cause of an ad that does not show is prevented in code, in `no-show.md`, and the pre-flight proves it in his project.
 - **The mode gate comes first**, then the platform choice, then the network choice, then the intensity level. No step, question or file read precedes them, and nothing starts until each is answered.
-- **No version is pinned anywhere.** Not in prose, not in a snippet, not a table. Read it today.
+- **No version is pinned anywhere.** Not in prose, not in a snippet, not a table. Read the package and the network's own docs today, per network, and report a stale or unmaintained package instead of recommending it.
 - **Every named network ships code**: an adapter file, or a mediation entry with its official adapter package. A route with neither is not offered. One network is one adapter file, one file per format beside it, plus one prerequisites entry; if a change makes the core or a screen network-aware, the change is wrong.
-- **Read the package and the network's own docs today**, per network. A stale or unmaintained package is reported, not recommended.
-- **AdMob is one implementer, not the base.** A run whose AdMob account is unusable switches to a standalone route and says so in the plan.
-- **One shape, named before it is built**: one network, one controller with several inside it, or direct SDKs behind a code-level waterfall. Two mediators is a defect, not a preference.
+- **AdMob is one implementer, not the base**: a run whose AdMob account is unusable switches to a standalone route and says so in the plan. **One shape, named before it is built**: one network, one controller with several inside it, or direct SDKs behind a code-level waterfall. Two mediators is a defect, not a preference.
 - **Audit mode never runs on a project with no ads**, never edits code on its own, and asks no level: it reads which level the project behaves like and reports it.
 - **Test IDs never ship in release**, and **one show method per format**: no format borrows another's, and the switch lives in the adapter.
 - **Initialization happens once**, in the core, after consent. The consent helper never initializes.
 - **Ads are additive: never change app logic.** One connection point, and the ad object is reached the way the app already reaches its services: a singleton stays a singleton, and a provider the app already has is used as it is. Never introduce a provider, a locator or an inherited widget the app does not have, and never swap a call that works for one that can throw. `core-interface.md` has the case that broke a page and its ad at once.
 - **App open honours the mode he chose.** A resume listener that always shows is a defect.
-- **Frequency caps are his numbers.** No default, no recommendation.
-- **No invented ID and no real-looking placeholder.** A missing value stops the plan.
-- **No code before plan approval**, and no ad code before the placement proposal is approved.
-- **Never remove an existing dependency**, and take the screen inventory from the tree and the routes, not from reading every file.
+- **Frequency caps are his numbers**, with no default and no recommendation. **No invented ID and no real-looking placeholder.** A missing value stops the plan.
+- **No code before plan approval**, no ad code before the placement proposal is approved, **no dependency is ever removed**, and the screen inventory comes from the tree and the routes, not from reading every file.
 - **Fill is not promised**: the code is guaranteed to work, the network decides whether an ad is served. Say it in the plan and in the walkthrough.
-- **Each rule lives in one file**, the others point at it, and when a value is unknown you ask him rather than searching the project to infer it.
-- **No ad while a screen is loading**, and no ad that covers a control.
+- **Each rule lives in one file**, the others point at it, and an unknown value is asked, not inferred from the project. **No ad while a screen is loading**, and no ad that covers a control.
 
 ## References
 
@@ -133,12 +131,14 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [networks.md](references/networks.md) | Step 2: the routes, the three shapes, the formats, and what to do when his AdMob account is unusable | about 2.5k |
 | [mediation.md](references/mediation.md) | Step 2 chose AdMob with mediation: the adapters, the groups, the consent lists, the test modes | about 1.0k |
 | [decisions.md](references/decisions.md) | Step 5a: one network or a mediator, and what each route really covers | about 1.2k |
-| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the adapter contract, and the adapters that ship | about 1.1k |
+| [core-interface.md](references/core-interface.md) | Step 6: planning the core, the files it ships, the adapter contract, and the adapters that ship | about 1.4k |
 | [formats.md](references/formats.md) | Step 7: per-format wiring, retry, disposal, caps, app open, and what each network has | about 1.1k |
 | [consent.md](references/consent.md) | Step 7: consent, ATT, regions, the single initialization, and each network's own consent call | about 1.1k |
 | [platform-setup.md](references/platform-setup.md) | Step 7: manifest, plist, SKAdNetwork, app-ads.txt, test devices, per network | about 1.1k |
 | [web.md](references/web.md) | Step 1 and Step 7 when Web is chosen: AdSense, Ad Manager, ads.txt | about 0.7k |
 | [policy-gates.md](references/policy-gates.md) | Step 5g: gates that stop a plan before any ad code | about 0.6k |
+| [no-show.md](references/no-show.md) | Step 7, Step 8 and audit mode: the causes that live in the code, with the prevention and its source | about 3.7k |
+| [no-show-networks.md](references/no-show-networks.md) | the same, for Start.io, the platform files, and LevelPlay | about 1.4k |
 | [verification.md](references/verification.md) | Step 8: proving ads serve on each route, and what a failed fill looks like | about 0.9k |
 | [versions.md](references/versions.md) | any step that touches a dependency or an API: read it today | about 0.7k |
 | [report.md](references/report.md) | Step 8: the walkthrough template | about 0.3k |
@@ -147,4 +147,4 @@ A rewarded trigger calls `showRewarded` and nothing else: never routed through t
 | [placement.md](references/placement.md) | Step 4b: which screen carries which format, cheaply | about 0.8k |
 | [intensity.md](references/intensity.md) | Step 3: what each level changes, and what it never changes | about 0.8k |
 
-All sixteen are about 19.0k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 8.9k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.
+All eighteen are about 24.3k tokens. A typical run loads SKILL.md, `networks.md`, `core-interface.md`, `formats.md` and `report.md`, about 9.5k tokens. `consent.md` and `platform-setup.md` are added when they apply, `mediation.md` only on the mediation route, `web.md` only for a web target, `audit.md` only in audit mode, and `placement.md` plus `intensity.md` only when a placement plan is built.

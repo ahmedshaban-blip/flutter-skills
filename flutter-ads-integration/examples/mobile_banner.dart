@@ -40,7 +40,8 @@ class MobileBanner implements AdHandle {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
-    return SizedBox(height: ad.size.height.toDouble(), child: AdWidget(ad: ad));
+    final h = ad.size.height.toDouble(); // a zero-height box draws nothing
+    return SizedBox(height: h > 0 ? h : kAdMinBoxHeight, child: AdWidget(ad: ad));
   }
 
   @override

@@ -60,7 +60,7 @@ Integrate ads into a Flutter app, on one network or several. Use when the user w
 
 - **Invoke:** picked up from its description when the task matches; it has no command line of its own.
 - **Requires:** the ad package the route needs, at whatever version its own page shows on the day. The skill pins no version: it reads the current version, that version's API, and the network's own documentation before writing code.
-- **Produces:** a network-agnostic core, one adapter per network, the screen call sites, the platform configuration, the mediation groups and consent lists when AdMob is the controller, a code-level waterfall when there is no mediator, and a one-page walkthrough with `file:line`.
+- **Produces:** a network-agnostic core, one adapter per network, the screen call sites, the platform configuration, the mediation groups and consent lists when AdMob is the controller, a code-level waterfall when there is no mediator, a pre-flight script that checks every known cause of an ad not showing in the project's own code, and a one-page walkthrough with `file:line`.
 - **Limits:** every network it names ships code: AdMob, Unity Ads and AppLovin MAX direct, Start.io through a third-party package, and Meta only through Google's mediation adapter because its own Flutter package last shipped in 2021. Web is a separate path: AdSense and Ad Manager served through the page, never an official Flutter plugin. Desktop is out of scope. The skill guarantees code that works, not fill: whether an ad is served depends on the network. Audit mode reports and then asks before changing anything.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 

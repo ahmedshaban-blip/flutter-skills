@@ -67,8 +67,20 @@ Ads are additive. The integration adds a connection point and changes nothing ab
 
 That is the whole point of the split: a new network is a new file, not a rewrite. A web adapter is its own adapter for the same reason: the same interface, a completely different implementation behind it.
 
+## The files, and what each one prevents
+
+| File | Holds | The cause it prevents |
+|---|---|---|
+| `ad_types.dart` | the formats, the handle and adapter contracts, the ID map | one place for the contract, so no screen invents its own |
+| `ad_gate.dart` | why a request waits, the held requests, the readiness signal | a request made before consent or initialization is dropped |
+| `ad_core.dart` | the registry, the gate, the one initialization, retry, dispose | two initializations, a lost request, a retry that outlives its handle |
+| `ad_calls.dart` | one method per format | a rewarded routed through the interstitial path |
+| `ad_slot.dart` | the widget a screen puts in its tree | an ad that loads and never appears, or appears in a zero-height box |
+| `ads.dart` | one import for a screen | a screen reaching into an adapter |
+
 ## The core owns three things
 
 - **Initialization once.** One `initialize()` that the app calls once, before the first ad request.
 - **The gate.** Premium, consent, and offline are checked once in the core, not in each screen.
 - **The registry.** `AdCore.instance.handle(format, placement: 'home_banner')` returns the handle for that placement, so a screen never constructs an ad.
+- **The queue and the reason.** A request that cannot go out yet is held with the reason it waits, and replayed when the reason is gone. `no-show.md` lists every cause, and `scripts/preflight.py` checks the code side of it.
