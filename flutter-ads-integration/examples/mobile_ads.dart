@@ -12,19 +12,26 @@ class AdMobAdapter implements AdNetworkAdapter {
   Future<void> initialize() => MobileAds.instance.initialize();
   @override
   AdHandle create(AdFormat format, {required String placement}) =>
-      format == AdFormat.banner
-          ? _BannerHandle(placement)
-          : _FullScreenHandle(placement, format);
+      switch (format) {
+        AdFormat.banner => _BannerHandle(placement),
+        AdFormat.native => _NativeHandle(placement),
+        _ => _FullScreenHandle(placement, format),
+      };
 }
 const Map<AdFormat, String> _testIds = {
   AdFormat.banner: 'ca-app-pub-3940256099942544/9214589741',
   AdFormat.interstitial: 'ca-app-pub-3940256099942544/1033173712',
   AdFormat.rewarded: 'ca-app-pub-3940256099942544/5224354917',
+  AdFormat.native: 'ca-app-pub-3940256099942544/2247696110',
   AdFormat.appOpen: 'ca-app-pub-3940256099942544/9257395921',
 };
 String _unitId(AdFormat format, String placement) =>
     (kDebugMode ? _testIds[format] : null) ??
     PRODUCTION_IDS['${format.name}:$placement']!;
+
+/// The factory registered natively for native ads, in MainActivity on Android
+/// and in AppDelegate on iOS. `platform-setup.md` has both registrations.
+const String nativeAdFactoryId = 'adCoreNative';
 class _BannerHandle implements AdHandle {
   _BannerHandle(this.placement);
   final String placement;
@@ -57,6 +64,46 @@ class _BannerHandle implements AdHandle {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
     return SizedBox(height: ad.size.height.toDouble(), child: AdWidget(ad: ad));
+  }
+  @override
+  void dispose() { _ad?.dispose(); _ad = null; _ready = false; }
+}
+
+/// Native is a platform view: the factory paints the assets, and the box the
+/// screen gives it decides the height. No show call, like the banner.
+class _NativeHandle implements AdHandle {
+  _NativeHandle(this.placement);
+  final String placement;
+  NativeAd? _ad;
+  bool _ready = false;
+  @override
+  AdFormat get format => AdFormat.native;
+  @override
+  bool get isReady => _ready;
+  @override
+  Future<void> load() async {
+    _ad?.dispose();
+    _ready = false;
+    final ad = NativeAd(
+      adUnitId: _unitId(AdFormat.native, placement),
+      factoryId: nativeAdFactoryId,
+      request: const AdRequest(),
+      listener: NativeAdListener(
+        onAdLoaded: (_) => _ready = true,
+        onAdFailedToLoad: (ad, e) =>
+            AdCore.instance.scheduleRetry(AdFormat.native, placement, e),
+      ),
+    );
+    _ad = ad;
+    await ad.load();
+  }
+  @override
+  Future<bool> show({void Function(int, String)? onReward}) async => _ready;
+  @override
+  Widget build(BuildContext context) {
+    final ad = _ad;
+    if (!_ready || ad == null) return const SizedBox.shrink();
+    return AdWidget(ad: ad);
   }
   @override
   void dispose() { _ad?.dispose(); _ad = null; _ready = false; }

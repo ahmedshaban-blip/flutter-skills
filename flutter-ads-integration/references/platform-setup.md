@@ -65,11 +65,12 @@ Read that network's own setup page today; this is the shape of what to expect, n
 - **AdMob**: the app ID in the manifest and the plist, the full SKAdNetwork list from Google's page, and `app-ads.txt`.
 - **AppLovin MAX**: the SDK key is passed in code, so there is no manifest key for it. It needs its own SKAdNetwork identifiers, its own test mode, and, for every network MAX aggregates, that network's adapter dependency and any key it wants. Never add the AppLovin SDK dependency yourself: the plugin pins the version it is certified against, and adding it breaks the build.
 - **Unity Ads**: the Game ID is passed in code. It needs Unity's SKAdNetwork identifiers and its dashboard test mode, and on Android the plugin notes that the ad shows up as a separate entry in Recent Apps.
+- **Unity LevelPlay**: the app key is passed in code. Its own page states the Kotlin and Xcode requirements, the Play services dependencies on Android, the App Transport Security setting on iOS, and the SKAdNetwork identifier to add. Read that page before the first build: a mismatch there is a failed build, not a failed ad. Every network it mediates adds its own adapter dependency and its own identifiers.
 - **Start.io**: `com.startapp.sdk.APPLICATION_ID` in the manifest and in the plist. Return ads and splash ads are on by default and both are turned off here, with the exact keys the package's own page shows.
 
 ## pubspec
 
-- Add only the SDK the route needs: `google_mobile_ads` for AdMob, plus the `gma_mediation_*` adapters on the mediation route; `applovin_max` for MAX; `unity_ads_plugin` for Unity; `startapp_sdk` for Start.io.
+- Add only the SDK the route needs: `google_mobile_ads` for AdMob, plus the `gma_mediation_*` adapters on the mediation route; `applovin_max` for MAX; `unity_levelplay_mediation` for LevelPlay; `unity_ads_plugin` for Unity Ads standalone; `startapp_sdk` for Start.io.
 - One controller: never two mediator SDKs in one app.
 - `app_tracking_transparency` only when iOS ATT is in scope.
 - Do not add a package whose last publish is years old without saying so. See `versions.md`.

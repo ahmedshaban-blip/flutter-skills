@@ -15,20 +15,26 @@ class StartIoAdapter implements AdNetworkAdapter {
   @override
   String get id => 'startio';
 
-  /// Native is listed by the package and is not implemented here, so it is
-  /// absent from the set and the core refuses it by name.
+  /// All four formats the plugin exposes. Start.io has no app open: a start is
+  /// covered by its splash ad, which is a manifest flag, not a request.
   @override
-  Set<AdFormat> get supportedFormats =>
-      const {AdFormat.banner, AdFormat.interstitial, AdFormat.rewarded};
+  Set<AdFormat> get supportedFormats => const {
+        AdFormat.banner,
+        AdFormat.interstitial,
+        AdFormat.rewarded,
+        AdFormat.native,
+      };
 
   @override
   Future<void> initialize() async => _sdk.setTestAdsEnabled(kDebugMode);
 
   @override
   AdHandle create(AdFormat format, {required String placement}) =>
-      format == AdFormat.banner
-          ? _StartIoBanner(_sdk, placement)
-          : _StartIoFullScreen(_sdk, placement, format);
+      switch (format) {
+        AdFormat.banner => _StartIoBanner(_sdk, placement),
+        AdFormat.native => _StartIoNative(_sdk, placement),
+        _ => _StartIoFullScreen(_sdk, placement, format),
+      };
 }
 
 /// One banner instance per app is the documented shape, so the handle keeps it
@@ -63,6 +69,62 @@ class _StartIoBanner implements AdHandle {
   Widget build(BuildContext context) {
     final ad = _ad;
     return ad == null ? const SizedBox.shrink() : StartAppBanner(ad);
+  }
+
+  @override
+  void dispose() {
+    _ad?.dispose();
+    _ad = null;
+  }
+}
+
+/// Native is a loaded asset set painted by StartAppNative, which owns the
+/// click handling. The layout is ours, so the box has a fixed height.
+class _StartIoNative implements AdHandle {
+  _StartIoNative(this.sdk, this.placement);
+  final StartAppSdk sdk;
+  final String placement;
+  StartAppNativeAd? _ad;
+
+  @override
+  AdFormat get format => AdFormat.native;
+
+  @override
+  bool get isReady => _ad != null;
+
+  @override
+  Future<void> load() async {
+    if (_ad != null) return;
+    try {
+      _ad = await sdk.loadNativeAd(
+        onAdImpression: () => debugPrint('[startio] native impression'),
+        onAdClicked: () => debugPrint('[startio] native clicked'),
+      );
+    } on StartAppException catch (e) {
+      debugPrint('[startio] native failed: ${e.message}');
+      AdCore.instance.scheduleRetry(AdFormat.native, placement);
+    }
+  }
+
+  @override
+  Future<bool> show({void Function(int, String)? onReward}) async => isReady;
+
+  @override
+  Widget build(BuildContext context) {
+    final ad = _ad;
+    if (ad == null) return const SizedBox.shrink();
+    return StartAppNative(
+      ad,
+      (context, setState, nativeAd) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(nativeAd.title ?? ''),
+          Text(nativeAd.description ?? ''),
+          Text(nativeAd.callToAction ?? ''),
+        ],
+      ),
+      height: 280,
+    );
   }
 
   @override

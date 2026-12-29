@@ -28,16 +28,18 @@ Every "no", and a single named network, means a direct adapter.
 
 | Network | Route in this skill | What ships |
 |---|---|---|
-| Google AdMob | direct, or as the mediation controller | the AdMob adapter, working code |
-| Unity Ads | `gma_mediation_unity` inside AdMob, or `unity_ads_plugin` standalone | the Unity adapter, and the mediation entry |
-| AppLovin MAX | `gma_mediation_applovin` inside AdMob, or `applovin_max` as its own controller | the MAX adapter, and the mediation entry |
+| Google AdMob | direct, or as the mediation controller | the AdMob adapter with all five formats, working code |
+| Unity Ads | `gma_mediation_unity` inside AdMob, `unity_levelplay_mediation` for native, or `unity_ads_plugin` standalone | the LevelPlay adapter, the Unity adapter, and the mediation entry |
+| AppLovin MAX | `gma_mediation_applovin` inside AdMob, or `applovin_max` as its own controller | the MAX adapter with native and app open, and the mediation entry |
 | Meta Audience Network | `gma_mediation_meta` only | the mediation entry, with the reason below |
-| Start.io | `startapp_sdk` standalone | the Start.io adapter, labelled third-party |
+| Start.io | `startapp_sdk` standalone | the Start.io adapter with native, labelled third-party |
 | Google AdSense and Ad Manager (web) | a web adapter over the page | a page-level script or a platform view, not an SDK integration |
 
 - **Meta has no usable direct path.** Its own Flutter package last shipped in 2021, so building on it would be building on a dead SDK. Meta is reached through `gma_mediation_meta`, which Google maintains.
 - **Start.io is one third-party package, last published two years ago.** It ships here because he may want it, and it is labelled as third-party in the plan, the walkthrough and the report.
-- **`applovin_max` has an unverified publisher on pub.dev**, and its own page lists no native and no app open format. Read its page before promising a format.
+- **Unity's native format is in LevelPlay, not in the other two Unity routes.** `unity_ads_plugin` exposes banner, interstitial and rewarded, and AdMob's adapter for Unity Ads marks the same three. LevelPlay, Unity's own mediator, has an official Flutter plugin with native, and `examples/levelplay_adapter.dart` is that adapter. Saying "Unity has no native" is wrong; saying "our adapter has no native" was true before that file existed.
+- **`applovin_max` shows an unverified uploader on pub.dev**, and it does carry native and app open: `MaxNativeAdView`, `loadAppOpenAd` and `showAppOpenAd`. The adapter here implements both. Read its page before promising a format, and do not read a thin pub.dev description as the package's API.
+- **`startapp_sdk` carries native too**, through `loadNativeAd` and the `StartAppNative` widget, so the Start.io adapter implements it. Its app open equivalent is a splash ad, which this skill never turns on.
 - **The `google_adsense` package is not the web route**: its own page says web games only, H5 Games Ads in beta with an application, and the Ad Unit Widget experimental and invitation-only. `web.md` covers what to do instead.
 - **A mediator does not remove the need for an adapter.** It changes what the adapter talks to: the controller's SDK stays the only one in `pubspec.yaml`, and the partners live in its dashboard.
 

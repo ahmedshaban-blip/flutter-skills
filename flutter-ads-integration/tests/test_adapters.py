@@ -15,6 +15,7 @@ class ImportTest(unittest.TestCase):
     ALLOWED = (
         "dart:", "package:flutter/", "package:google_mobile_ads/", "package:web/",
         "package:applovin_max/", "package:unity_ads_plugin/", "package:startapp_sdk/",
+        "package:unity_levelplay_mediation/",
     )
 
     def test_examples_import_only_what_the_plan_adds(self):
@@ -32,6 +33,7 @@ class ImportTest(unittest.TestCase):
             "mobile_ads.dart": "google_mobile_ads",
             "applovin_adapter.dart": "applovin_max",
             "unity_ads_adapter.dart": "unity_ads_plugin",
+            "levelplay_adapter.dart": "unity_levelplay_mediation",
             "startio_adapter.dart": "startapp_sdk",
         }
         for name, package in adapters.items():
@@ -44,6 +46,7 @@ class ImportTest(unittest.TestCase):
             "google_mobile_ads": "mobile_ads.dart",
             "applovin_max": "applovin_adapter.dart",
             "unity_ads_plugin": "unity_ads_adapter.dart",
+            "unity_levelplay_mediation": "levelplay_adapter.dart",
             "startapp_sdk": "startio_adapter.dart",
         }
         for package, owner in owners.items():

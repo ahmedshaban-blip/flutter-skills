@@ -11,10 +11,16 @@ class AppLovinAdapter implements AdNetworkAdapter {
   @override
   String get id => 'applovin';
 
-  /// MREC is a banner variant, not a native format. No app open here.
+  /// MREC is a banner size here, not a format of its own. MAX has the other
+  /// four: native through MaxNativeAdView, app open through its own ad object.
   @override
-  Set<AdFormat> get supportedFormats =>
-      const {AdFormat.banner, AdFormat.interstitial, AdFormat.rewarded};
+  Set<AdFormat> get supportedFormats => const {
+        AdFormat.banner,
+        AdFormat.interstitial,
+        AdFormat.rewarded,
+        AdFormat.native,
+        AdFormat.appOpen,
+      };
 
   @override
   Future<void> initialize() async {
@@ -24,9 +30,11 @@ class AppLovinAdapter implements AdNetworkAdapter {
 
   @override
   AdHandle create(AdFormat format, {required String placement}) =>
-      format == AdFormat.banner
-          ? _MaxBanner(placement)
-          : _MaxFullScreen(placement, format);
+      switch (format) {
+        AdFormat.banner => _MaxBanner(placement),
+        AdFormat.native => _MaxNative(placement),
+        _ => _MaxFullScreen(placement, format),
+      };
 }
 
 String _unitId(AdFormat f, String p) => PRODUCTION_IDS['${f.name}:$p']!;
@@ -72,6 +80,65 @@ class _MaxBanner implements AdHandle {
   void dispose() => _requested = false;
 }
 
+/// MAX native is a platform view over asset views, and the ad loads from the
+/// view once it exists, so `load()` asks for the next mount to load it.
+class _MaxNative implements AdHandle {
+  _MaxNative(this.placement);
+  final String placement;
+  final max.MaxNativeAdViewController _controller =
+      max.MaxNativeAdViewController();
+  bool _requested = false;
+  bool _ready = false;
+
+  @override
+  AdFormat get format => AdFormat.native;
+
+  @override
+  bool get isReady => _ready;
+
+  @override
+  Future<void> load() async {
+    _ready = false;
+    _requested = true;
+  }
+
+  @override
+  Future<bool> show({void Function(int, String)? onReward}) async => _ready;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_requested) {
+      _requested = false;
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _controller.loadAd());
+    }
+    return max.MaxNativeAdView(
+      adUnitId: _unitId(AdFormat.native, placement),
+      controller: _controller,
+      height: 250,
+      listener: max.NativeAdListener(
+        onAdLoadedCallback: (ad) => _ready = true,
+        onAdLoadFailedCallback: (id, error) {
+          debugPrint('[max] native $id failed: ${error.message}');
+          AdCore.instance.scheduleRetry(AdFormat.native, placement);
+        },
+        onAdClickedCallback: _noop,
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          max.MaxNativeAdTitleView(),
+          max.MaxNativeAdBodyView(),
+          max.MaxNativeAdCallToActionView(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() => _ready = false;
+}
+
 /// MAX keeps one listener per format, so a callback is routed by ad unit.
 class _MaxFullScreen with NonWidgetAd implements AdHandle {
   _MaxFullScreen(this.placement, this.format) {
@@ -103,6 +170,14 @@ class _MaxFullScreen with NonWidgetAd implements AdHandle {
       onAdHiddenCallback: (ad) => _of(ad).closed(),
       onAdReceivedRewardCallback: (ad, reward) => _of(ad).reward(),
     ));
+    max.AppLovinMAX.setAppOpenAdListener(max.AppOpenAdListener(
+      onAdLoadedCallback: (ad) => _of(ad).markReady(),
+      onAdLoadFailedCallback: (id, error) => _ofUnit(id)?.failed(error.message),
+      onAdDisplayedCallback: _noop,
+      onAdDisplayFailedCallback: (ad, error) => _of(ad).failed(error.message),
+      onAdClickedCallback: _noop,
+      onAdHiddenCallback: (ad) => _of(ad).closed(),
+    ));
   }
 
   static _MaxFullScreen _of(max.MaxAd ad) => _ofUnit(ad.adUnitId)!;
@@ -126,9 +201,13 @@ class _MaxFullScreen with NonWidgetAd implements AdHandle {
   @override
   Future<void> load() async {
     final id = _unitId(format, placement);
-    format == AdFormat.rewarded
-        ? max.AppLovinMAX.loadRewardedAd(id)
-        : max.AppLovinMAX.loadInterstitial(id);
+    if (format == AdFormat.rewarded) {
+      max.AppLovinMAX.loadRewardedAd(id);
+    } else if (format == AdFormat.appOpen) {
+      max.AppLovinMAX.loadAppOpenAd(id);
+    } else {
+      max.AppLovinMAX.loadInterstitial(id);
+    }
   }
 
   @override
@@ -136,12 +215,18 @@ class _MaxFullScreen with NonWidgetAd implements AdHandle {
     final id = _unitId(format, placement);
     final ready = format == AdFormat.rewarded
         ? await max.AppLovinMAX.isRewardedAdReady(id)
-        : await max.AppLovinMAX.isInterstitialReady(id);
+        : format == AdFormat.appOpen
+            ? await max.AppLovinMAX.isAppOpenAdReady(id)
+            : await max.AppLovinMAX.isInterstitialReady(id);
     if (ready != true) return false;
     _onReward = onReward;
-    format == AdFormat.rewarded
-        ? max.AppLovinMAX.showRewardedAd(id)
-        : max.AppLovinMAX.showInterstitial(id);
+    if (format == AdFormat.rewarded) {
+      max.AppLovinMAX.showRewardedAd(id);
+    } else if (format == AdFormat.appOpen) {
+      max.AppLovinMAX.showAppOpenAd(id);
+    } else {
+      max.AppLovinMAX.showInterstitial(id);
+    }
     return true;
   }
 

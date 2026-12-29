@@ -12,7 +12,7 @@ Read this when: Step 8 writes the summary he reads.
 
 ```markdown
 ## Ads: what changed
-Network: <id> (<package> <version>, checked <date>). Controller: <admob mediation | max | none>. Direct SDKs: <names, or none>.
+Network: <id> (<package> <version>, checked <date>). Controller: <admob mediation | max | levelplay | none>. Direct SDKs: <names, or none>.
 Implemented: <formats>. Not implemented: <formats or networks, with why>.
 
 | Format | Placement | Trigger | Cap |

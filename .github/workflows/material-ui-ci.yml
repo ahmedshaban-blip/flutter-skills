@@ -109,9 +109,11 @@ jobs:
     timeout-minutes: 25
     # Every ads example is copied here and analyzed as it ships, because each one
     # is meant to be copied into an app unchanged: the core, the AdMob adapter,
-    # and the adapters for AppLovin MAX, Unity Ads and Start.io, plus the
-    # waterfall. The analyze step is blocking: a sample that does not compile is
-    # a defect in the skill, not a note.
+    # and the adapters for AppLovin MAX, Unity LevelPlay, Unity Ads and Start.io,
+    # plus the waterfall. The analyze step is blocking: a sample that does not
+    # compile is a defect in the skill, not a note. A format claim that the
+    # package does not back shows up here as a missing member or a wrong
+    # signature, on the first run, before anyone copies it into an app.
     #
     # web_ads.dart is the one exception and is left out: it imports browser-only
     # APIs (dart:js_interop, package:web) that do not analyze in a plain package.
@@ -131,7 +133,7 @@ jobs:
         run: |
           flutter create --template=package samples
           cd samples
-          flutter pub add google_mobile_ads applovin_max unity_ads_plugin startapp_sdk
+          flutter pub add google_mobile_ads applovin_max unity_levelplay_mediation unity_ads_plugin startapp_sdk
           # The samples are written for a real app's lib/ads layout, so lay them
           # out the way the app they were taken from is laid out.
           mkdir -p lib/ads/adapters
@@ -139,6 +141,7 @@ jobs:
           cp ../flutter-ads-integration/examples/mobile_ads.dart lib/ads/adapters/mobile_ads.dart
           cp ../flutter-ads-integration/examples/applovin_adapter.dart lib/ads/adapters/applovin_adapter.dart
           cp ../flutter-ads-integration/examples/unity_ads_adapter.dart lib/ads/adapters/unity_ads_adapter.dart
+          cp ../flutter-ads-integration/examples/levelplay_adapter.dart lib/ads/adapters/levelplay_adapter.dart
           cp ../flutter-ads-integration/examples/startio_adapter.dart lib/ads/adapters/startio_adapter.dart
           cp ../flutter-ads-integration/examples/waterfall_adapter.dart lib/ads/adapters/waterfall_adapter.dart
       - name: analyze the samples

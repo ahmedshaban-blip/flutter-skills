@@ -44,7 +44,9 @@ abstract class AdNetworkAdapter {
 
 ## The adapters that ship
 
-`examples/` carries one file per route: `mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity, `startio_adapter.dart` for Start.io, and `web_ads.dart` for the web path. Every one implements the same types above and declares only the formats its network has. `waterfall_adapter.dart` is itself an adapter over several of them, for the shape with no mediator.
+`examples/` carries one file per route: `mobile_ads.dart` for AdMob, `applovin_adapter.dart` for MAX, `unity_ads_adapter.dart` for Unity through `unity_ads_plugin`, `levelplay_adapter.dart` for Unity LevelPlay, `startio_adapter.dart` for Start.io, and `web_ads.dart` for the web path. Every one implements the same types above and declares only the formats its own package exposes. `waterfall_adapter.dart` is itself an adapter over several of them, for the shape with no mediator.
+
+Banner and native are the two inline formats: `slot()` returns their widget, and `loadBanner` or `loadNative` is the only call a screen makes for them. Interstitial, rewarded and app open are not widgets, so their handles mix in `NonWidgetAd` and the core's `show` methods drive them.
 
 A banner that loads by mounting its widget (Unity, MAX, Start.io) reports ready once the core has asked for it, and the widget reports the real outcome in the log. `formats.md` says so, and the walkthrough repeats it.
 

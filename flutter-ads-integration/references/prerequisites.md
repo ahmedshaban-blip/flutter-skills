@@ -28,6 +28,21 @@ Read this when: Step 5d, before any code is planned.
 5. **app-ads.txt.** Unity's authorized seller line at the developer website root. **Paste back**: the URL where it is live, or a decision to skip it.
 6. **The payment and tax profile.** Needed before payout, not before serving. **Paste back**: done, or later.
 
+## Mobile: Unity LevelPlay, standalone or as the controller
+
+This is the route that carries Unity's native format, so it is the one to walk when he wants native from Unity.
+
+1. **The account and the app.** `https://unity.com/products/levelplay`, then the LevelPlay dashboard. Add the app with its real package or bundle ID, one entry per platform. **Paste back**: the app name and its package or bundle ID.
+2. **The app key.** The app's own App key in the dashboard. It is not the Unity Ads Game ID and not a store ID. **Paste back**: the app key for each platform.
+3. **One ad unit per format per platform.** Ad units, then Create ad unit, then the format. **Paste back**: one ad unit ID per format and platform, with the placement each one belongs to.
+4. **A placement for native.** A LevelPlay native request carries a placement name, not an ad unit ID: `LevelPlayNativeAd` has no ad unit field. **Paste back**: the placement name he created for native.
+5. **The networks LevelPlay will mediate.** Each one is an adapter added to the Android and iOS projects, with its own account and keys. Ask which ones he wants, and walk each one's own page from LevelPlay's mediation networks list. **Paste back**: the networks he enabled, by name.
+6. **The build requirements the plugin states.** Read the plugin's page for its Kotlin, Xcode and deployment-target requirements, and the Play services dependencies it asks for on Android. **Paste back**: nothing, it is build work, but a mismatch here is a failed build rather than a failed ad.
+7. **iOS specifics.** The App Transport Security setting the plugin asks for, and the SKAdNetwork identifier it lists. **Paste back**: that both are in `Info.plist`.
+8. **Test mode.** LevelPlay's own test suite for the device, and `LevelPlay.validateIntegration()` in the log. **Paste back**: that it is on.
+9. **app-ads.txt.** Unity's authorized seller line, plus one per network he enabled. **Paste back**: the URL and the lines as published.
+10. **The payment profile.** **Paste back**: done, or later.
+
 ## Mobile: AppLovin MAX, standalone
 
 1. **The account and the app.** `https://dash.applovin.com`, Applications under Monetization, with the real package or bundle ID. **Paste back**: the app name and its package or bundle ID.
