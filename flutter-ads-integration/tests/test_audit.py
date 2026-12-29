@@ -90,6 +90,30 @@ class PlatformTest(unittest.TestCase):
         self.assertTrue("advertising ID permission" in row[3])
 
 
+class VersionCaseTest(unittest.TestCase):
+    def test_v2_classifies_instead_of_comparing(self):
+        row = [r for r in rows() if r[0] == "V2"][0]
+        self.assertTrue("classified as material or routine" in row[3])
+
+    def test_it_is_not_about_admob_only(self):
+        body = read(AUDIT)
+        self.assertTrue("not about AdMob only" in body)
+        self.assertTrue("whatever network the project uses" in body.lower())
+
+    def test_the_two_classes_are_defined(self):
+        body = read(AUDIT)
+        self.assertTrue("**Material**: a breaking API change" in body)
+        self.assertTrue("**Routine**: no material effect" in body)
+
+    def test_a_bare_newer_version_is_not_a_choice(self):
+        self.assertTrue("is not an acceptable choice" in read(AUDIT))
+
+    def test_the_user_decides_and_the_audit_never_updates(self):
+        body = read(AUDIT)
+        self.assertTrue("The decision is always his" in body)
+        self.assertTrue("never performs an update on its own" in body)
+
+
 class ReportTest(unittest.TestCase):
     def test_a_line_has_the_four_parts(self):
         body = read(AUDIT)
