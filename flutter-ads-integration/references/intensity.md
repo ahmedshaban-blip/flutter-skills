@@ -30,7 +30,6 @@ Frequency, and nothing else.
 
 These hold at Intensive, Normal and Light, and are not negotiable:
 
-- No ads in settings.
 - No ads on first run.
 - No ads on any data-entry screen.
 - No ads on any screen with an operation in progress.
@@ -48,16 +47,16 @@ No ads there at any level, for two reasons:
 1. The user has not seen the product yet, so there is nothing to interrupt.
 2. No consent has been collected yet, so nothing may be served before consent resolves.
 
-## Sign-up and sign-in
+## Sign-up, sign-in and settings
 
-Intensive and Normal may carry a banner on the sign-up and sign-in screens, and only when the screen has room for one. The permission comes with conditions:
+Intensive and Normal may carry a banner on the sign-up, sign-in and settings screens, and only when the screen has room for one. The permission comes with conditions:
 
 - Never over the fields.
 - Never over the submit button.
 - Never covering content.
 - **It must not move, jump or get covered when the keyboard opens.** Handle the keyboard explicitly: hide the banner while the keyboard is up, or pin it above the inset, and say which one you did. Never assume it stays put.
 
-Light keeps both screens ad-free, consistent with its one-or-two-screens rule.
+Light keeps all three ad-free, consistent with its one-or-two-screens rule.
 
 ## In an audit
 
