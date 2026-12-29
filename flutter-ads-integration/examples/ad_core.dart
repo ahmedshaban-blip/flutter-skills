@@ -6,6 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 enum AdFormat { banner, interstitial, rewarded, native, appOpen }
 
+enum AppOpenMode { coldStartOnly, alsoOnResume }
+
+/// Set from the interview. Cold start only unless he asked for resume too.
+const AppOpenMode appOpenMode = AppOpenMode.coldStartOnly;
+
 /// Production unit IDs from the interview, keyed '<format>:<placement>'.
 /// A missing key throws in release, so a placeholder cannot ship by accident.
 const Map<String, String> PRODUCTION_IDS = {};
@@ -109,6 +114,19 @@ class AdCore {
     _attempts[key] = count + 1;
     Future<void>.delayed(Duration(seconds: 1 << count), () => load(format, placement));
   }
+  bool _shownThisLaunch = false;
+
+  /// Called from the platform's foreground listener. The mode decides here, so
+  /// a resume listener that always shows cannot happen by accident.
+  Future<void> onForeground() async {
+    final mayShow =
+        appOpenMode == AppOpenMode.alsoOnResume || !_shownThisLaunch;
+    if (!mayShow) return;
+    final shown = await showAppOpen();
+    if (shown) _shownThisLaunch = true;
+    if (!shown) loadAppOpen();
+  }
+
   /// What a screen puts in its tree. No screen imports an ad package.
   Widget slot(BuildContext context, AdFormat format, String placement) {
     final handle = _handles['${format.name}:$placement'];
