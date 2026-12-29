@@ -40,9 +40,10 @@ Print these, do not run them. The tool's own page is the authority, and the agen
 
 1. **Ask once, then wait.** "These three are missing: gitleaks, osv-scanner, apkleaks. Install them?" Nothing is installed before the answer.
 2. **Per run, not permanent.** An install is for this audit. Do not add a tool to the project's dependencies, its CI, or its docs.
-3. **Blocked, never pass.** A check whose tool is absent is `blocked` with the tool named. The report says the check did not run, and the verdict cannot be `PASS`.
-4. **Network is a fact to state.** OSV needs network. gitleaks does not. When a run has no network, say which checks were affected and why.
-5. **A tool is a second opinion, not the verdict.** `flutter analyze` passing says the lints passed. It says nothing about a hardcoded key.
+3. **Blocked, never pass.** Every check a missing tool serves is `blocked` with the tool named, not only CD-03: gitleaks, semgrep, apkleaks and `flutter analyze` too. A finding already made by the bundled scanner keeps its finding and records the missing second opinion beside it. The verdict cannot be `PASS` while anything is blocked.
+4. **Check again after an install.** Run `python3 scripts/scan.py tools --root .` after every install and say what is now present and what is not. A failed install leaves its checks blocked.
+5. **Network is a fact to state.** OSV needs network. gitleaks does not. When a run has no network, say which checks were affected and why.
+6. **A tool is a second opinion, not the verdict.** `flutter analyze` passing says the lints passed. It says nothing about a hardcoded key.
 
 ## What the agent must never do with a tool
 

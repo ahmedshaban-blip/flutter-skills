@@ -23,8 +23,12 @@ def summary(**counts):
     return base
 
 
-def build(project, results=None):
-    return reporting.build(project, results or {}, PROFILES, {"gitleaks": "absent"})
+ALL_TOOLS = {"flutter": "present", "gitleaks": "present", "osv-scanner": "present",
+             "apkleaks": "present", "semgrep": "present"}
+
+
+def build(project, results=None, tools=None):
+    return reporting.build(project, results or {}, PROFILES, tools or ALL_TOOLS)
 
 
 class VerdictTest(unittest.TestCase):
@@ -63,10 +67,16 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual([check["id"] for check in rep["checks"]], list(catalog.CHECKS))
 
     def test_a_skipped_profile_is_reported_as_skipped(self):
-        rep = reporting.build(CLEAN, {}, ["MAS-L1"], {})
+        rep = reporting.build(CLEAN, {}, ["MAS-L1"], ALL_TOOLS)
         statuses = dict((check["id"], check["status"]) for check in rep["checks"])
         self.assertEqual(statuses["RS-01"], "skipped")
         self.assertEqual(statuses["ST-01"], "pass")
+
+    def test_a_missing_tool_blocks_the_checks_it_serves(self):
+        rep = reporting.build(CLEAN, {}, PROFILES, {"gitleaks": "absent"})
+        statuses = dict((check["id"], check["status"]) for check in rep["checks"])
+        self.assertEqual(statuses["ST-02"], "blocked")
+        self.assertEqual(rep["verdict"], "BLOCKED")
 
     def test_coverage_names_the_whole_catalogue(self):
         rep = build(CLEAN)
@@ -84,6 +94,11 @@ class MarkdownTest(unittest.TestCase):
     def test_the_readable_layer_opens_with_the_verdict(self):
         text = reporting.markdown(build(CLEAN))
         self.assertIn("**PASS**", text)
+
+    def test_the_readable_layer_names_the_tool_that_blocked_a_check(self):
+        text = reporting.markdown(build(CLEAN, tools={"gitleaks": "absent"}))
+        self.assertIn("**BLOCKED**", text)
+        self.assertIn("gitleaks is not installed", text)
 
     def test_the_readable_layer_states_what_was_not_done(self):
         text = reporting.markdown(build(CLEAN))

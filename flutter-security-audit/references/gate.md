@@ -19,7 +19,7 @@ python3 scripts/scan.py run --root . --out .security/security-report.json --form
 | `--store-listing` | A path or URL for PV-04. Without it PV-04 is skipped, and the report says so. |
 | `--pretty` | Indented JSON. Off by default, because the agent reads this file too. |
 
-Exit codes: `0` nothing at the threshold, `1` threshold met, `2` the audit could not run (no project, unreadable manifest, a required tool missing), `3` bad arguments.
+Exit codes: `0` nothing at the threshold, `1` threshold met, `2` the audit could not run (no project, unreadable manifest, or nothing in scope could run), `3` bad arguments. A missing tool is not exit 2: it shows as a `blocked` check, so it trips `--fail-on any` and never reaches `PASS`.
 
 A `suspected` finding never trips the gate. A `blocked` check trips `--fail-on any`, because an unknown is not a pass.
 

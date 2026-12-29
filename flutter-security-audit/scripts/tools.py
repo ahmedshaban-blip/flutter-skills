@@ -26,7 +26,8 @@ TOOLS = [
     },
     {
         "name": "osv-scanner",
-        "serves": [],
+        "serves": ["CD-03"],
+        "required": True,
         "adds": "known advisories for the resolved versions in pubspec.lock (Phase 2 checks)",
         "cannot": "prove the vulnerable path is reachable",
         "install": "brew install osv-scanner, or go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest",
@@ -35,7 +36,7 @@ TOOLS = [
     },
     {
         "name": "apkleaks",
-        "serves": [],
+        "serves": ["ST-01"],
         "adds": "strings and secrets inside a built APK (Phase 2 artifact checks)",
         "cannot": "see anything not in the artifact it is given",
         "install": "pipx install apkleaks",
@@ -44,7 +45,7 @@ TOOLS = [
     },
     {
         "name": "semgrep",
-        "serves": [],
+        "serves": ["NW-01", "PL-03", "ST-06"],
         "adds": "rules over Kotlin, Swift and config files (Phase 2)",
         "cannot": "cover Dart: Semgrep's Dart support is experimental",
         "install": "pipx install semgrep",
@@ -88,3 +89,20 @@ def report(root):
         "missing": proposal(state),
         "note": "Nothing is installed by this command. Ask before running any install line.",
     }
+
+
+def missing_by_check(state):
+    """check id -> the missing tools that would have strengthened it."""
+    out = {}
+    for tool in TOOLS:
+        if state.get(tool["name"]) == "present":
+            continue
+        for check_id in tool["serves"]:
+            out.setdefault(check_id, []).append(tool["name"])
+    return out
+
+
+def required_missing(state):
+    """Tools whose check has no offline substitute, when they are absent."""
+    return [tool["name"] for tool in TOOLS
+            if tool.get("required") and state.get(tool["name"]) != "present"]

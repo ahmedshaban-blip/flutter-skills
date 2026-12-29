@@ -68,6 +68,12 @@ def cmd_run(args):
 
     results = runners.run_all(project, profiles)
     rep = reporting.build(project, results, profiles, tooling.detect())
+    if reporting.nothing_could_run(rep):
+        absent = [name for name, state in rep["tools"].items() if state != "present"]
+        print("SecurityAudit: nothing in scope could run, so there is no report to give. "
+              "Missing: %s. Install what you can, or pass the inputs the checks need."
+              % (", ".join(absent) or "no tool, and no input"), file=sys.stderr)
+        return 2
     out = Path(args.out)
     if not out.is_absolute():
         out = project.root / out

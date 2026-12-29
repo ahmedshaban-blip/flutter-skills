@@ -4,6 +4,7 @@ import subprocess
 from datetime import datetime, timezone
 
 import catalog
+import tools as tooling
 
 SEVERITY_ORDER = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
 
@@ -36,9 +37,16 @@ def verdict(summary):
     return "PASS"
 
 
+def nothing_could_run(rep):
+    """True when every check in scope is blocked or skipped: no report to give."""
+    in_scope = [c for c in rep["checks"] if c["status"] != "skipped"]
+    return bool(in_scope) and all(c["status"] == "blocked" for c in in_scope)
+
+
 def build(project, results, profiles, tools_state):
     findings = []
     checks = []
+    missing = tooling.missing_by_check(tools_state)
     for check_id in catalog.CHECKS:
         if not catalog.in_profiles(check_id, profiles):
             checks.append({"id": check_id, "status": "skipped",
@@ -53,8 +61,17 @@ def build(project, results, profiles, tools_state):
         elif skipped_items:
             checks.append({"id": check_id, "status": "skipped", "reason": skipped_items[0]["reason"]})
         elif found:
-            checks.append({"id": check_id, "status": "finding",
-                           "reason": "%d finding%s" % (len(found), "" if len(found) == 1 else "s")})
+            row = {"id": check_id, "status": "finding",
+                   "reason": "%d finding%s" % (len(found), "" if len(found) == 1 else "s")}
+            if missing.get(check_id):
+                row["second_opinion_missing"] = list(missing[check_id])
+            checks.append(row)
+        elif missing.get(check_id):
+            absent = missing[check_id]
+            checks.append({"id": check_id, "status": "blocked",
+                           "reason": "%s %s not installed, so %s ran without %s"
+                                     % (", ".join(absent), "is" if len(absent) == 1 else "are",
+                                        check_id, "it" if len(absent) == 1 else "them")})
         else:
             checks.append({"id": check_id, "status": "pass", "reason": None})
         findings.extend(found)
