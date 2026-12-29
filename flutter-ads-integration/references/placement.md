@@ -1,6 +1,6 @@
 # Placement discovery
 
-Read this when: Step 2, integration mode, on a project that has no ads yet.
+Read this when: Step 3, integration mode, on a project that has no ads yet.
 
 ## Cheap by design
 
@@ -45,4 +45,4 @@ checkout_screen | none | data entry, operation in progress
 
 - Every screen in the inventory appears, including the ones with no ad, so he can see what was considered and why it was skipped.
 - Then say what you did not look at, and how much you read.
-- **Wait for approval.** No ad code is written before he approves this proposal, and the implementation plan in Step 4 builds on it.
+- **Wait for approval.** No ad code is written before he approves this proposal, and the implementation plan in Step 5 builds on it.
