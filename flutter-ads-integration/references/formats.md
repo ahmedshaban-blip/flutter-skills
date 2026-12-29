@@ -1,0 +1,56 @@
+# Per-format rules
+
+Read this when: Step 4 writes the adapter or a screen, and always before wiring a trigger.
+
+## One method per format
+
+| Format | Load | Show | Ready |
+|---|---|---|---|
+| Banner | `loadBanner(placement)` | rendered by `AdWidget`, no show call | `isBannerReady(placement)` |
+| Interstitial | `loadInterstitial(placement)` | `showInterstitial(placement)` | `isInterstitialReady(placement)` |
+| Rewarded | `loadRewarded(placement)` | `showRewarded(placement, onReward:)` | `isRewardedReady(placement)` |
+| Native | `loadNative(placement)` | rendered by `AdWidget`, no show call | `isNativeReady(placement)` |
+| App open | `loadAppOpen()` | `showAppOpen()` | `isAppOpenReady()` |
+
+- A rewarded trigger calls `showRewarded` and nothing else. Never route a rewarded trigger through an interstitial method: the ad does not show and the reward callback never fires.
+- The reward callback is passed only to `showRewarded`. If a screen has a reward handler, the call site names the format.
+- The walkthrough lists the exact call for each format he picked, copied from the code that was written.
+
+## Load failure, retry, backoff
+
+- A load failure is normal, not an error state. Log the code, keep the screen usable, and retry.
+- Backoff: 1 second, then 2, then 4, and stop after 3 attempts for that placement in that app session. A new session starts fresh.
+- Do not retry while offline. Wait for connectivity, then load once.
+- Never show a spinner or block a screen while an ad loads. An ad that is not ready is simply not shown, and the user's action continues.
+
+## Disposal
+
+- Banner and native: created in `initState`, disposed in `State.dispose`, and disposed again when the widget is rebuilt with a different placement.
+- Interstitial, rewarded, app open: dispose in the dismiss callback and in the failed-to-show callback, then start a fresh load. Never hold a shown ad.
+- The adapter exposes `disposeAll()` and the app calls it when the session ends, so a hot restart in development does not leak.
+
+## Showing rules
+
+- Never show a full-screen ad while a screen is loading data, or while a dialog, sheet or keyboard is open.
+- Never show a full-screen ad on the first action of a session.
+- Interstitial and rewarded are shown from a user action he chose in the interview, not from a timer and not from a `build`.
+- Offline: skip the show, run the action, and load again when the connection returns.
+
+## Frequency caps
+
+- The numbers are **his choice**, asked in the interview. This skill states no default and no recommendation: a cap that fits one app damages another.
+- One constant per placement, in one file, so he can change it without reading the ad code.
+- Count per placement, not per format. A banner has no cap.
+
+## App open
+
+- The interview asks which behaviour he wants: **cold start only**, or **also on resume**.
+- The default, when he does not care, is **cold start only**. It is the quieter behaviour and it cannot interrupt a return from a phone call.
+- Honour the answer in one place. A resume listener that always shows is a defect, not a simplification.
+- Google's own guide notes an app open reference times out after four hours, so check age before showing and reload when stale.
+- Use `AppStateEventNotifier.appStateStream` for foreground events rather than `WidgetsBindingObserver`: the latter also fires when an interstitial takes the screen, which is indistinguishable from a resume.
+
+## Native
+
+- Native is a platform view in a fixed-height box. Give the widget an explicit height and let the ad fill it.
+- Do not put a native ad inside a scrollable that recycles it every frame. One ad per list, at a stable index.
