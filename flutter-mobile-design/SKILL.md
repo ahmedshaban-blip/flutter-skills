@@ -93,6 +93,8 @@ The frame is drawn with the project's own colours, type scale and radii. Schema,
 
 Every member gives pass, or fail with one reason only, and every verdict is written into `.agent/design/<screen>.md` and reported with the work. An edit gets all five members as well, and the Design Critic adds one question to it: did the edit break the concept, or drift the screen toward a template.
 
+A visual fail needs a screenshot crop as its evidence, and the fix is followed by a scoped re-capture of the cells it touched, on the same route, before the same member re-reviews the item: no pass on a visual item without a post-fix capture. A fix that moved a global token widens the re-capture to every cell that uses it.
+
 Two rounds per failing item, maximum. If the same item fails a second time it escalates to the user with the reason and the two options, and he decides. Two members who disagree go to the Design Lead; a disagreement that survives that also escalates. No delivery with an open fail, unless he personally says to ship it that way, and that yes is recorded with the work. Detail: [council.md](references/council.md).
 
 ## After the council: the optional hillclimb

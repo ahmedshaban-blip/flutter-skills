@@ -46,6 +46,10 @@ Three sizes, two themes, two locales. The same cells every time, so two runs can
 - The cells that are missing: `design_audit.py --goldens <dir>` counts them against the twelve the matrix expects and raises a finding for the shortfall. A missing cell is an open item, not a pass.
 - Nothing else: the council does not vote on a description of the screen.
 
+## Re-capture after a fix
+
+When a member fails an item, the fix is followed by another capture before that item can pass. It is scoped, not the whole matrix: only the cells the change touched, on the same route as the first capture. If the fix moved a global token, every cell that uses that token is re-captured, and the verdict says so. The rules, including the two-round cap, are in [council.md](council.md).
+
 ## After the fixes
 
 The climb loop stays optional, as [hillclimb.md](hillclimb.md) says: it runs after the council has passed, on the criteria of the weakest item, with the rounds asked for. Capture is mandatory; the climb is not.
