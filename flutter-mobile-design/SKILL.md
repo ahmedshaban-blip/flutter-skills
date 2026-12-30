@@ -1,130 +1,109 @@
 ---
 name: flutter-mobile-design
-description: Design-lead guidance for building and upgrading distinctive, intentional Flutter mobile UIs. Use whenever creating new Flutter screens, designing mobile app themes, refactoring UI widgets, or building custom design systems so interfaces have a domain-specific visual identity instead of generic AI or Material template defaults. Every motion it proposes is drawn first as one self-contained HTML preview page the user can watch and choose from, carrying the exact durations, curves and springs that will go into the Dart.
+description: Use when building a new Flutter mobile screen or redesigning an existing one, or when a Flutter UI has to look like this app rather than a template. A team of six roles running in order - Design Lead, UX, UI, Motion, Accessibility, Flutter - behind five gates (does the screen already exist, motion, responsive, theming, editing a design that exists), holding every screen to fourteen stated standards, banning the AI-slop defaults with a code scan, a screenshot check and a brief review, and signing off through a five-member council that passes or fails with one reason each. Every motion proposal is drawn first as one self-contained HTML preview page the user watches and picks from, with the exact durations, curves and springs that go into the Dart.
 ---
 
 # Flutter Mobile Design
 Before work, read [lessons.md](lessons.md), and `lessons.local.md` if it exists. Write every new lesson to `lessons.local.md`; the rules are in [LESSONS.md](../LESSONS.md).
 
-Approach every Flutter UI task as the Design Lead at a studio known for giving each client a distinct visual identity that cannot be mistaken for anyone else's. The client has already rejected proposals that felt templated or cliché, and is paying for a clear point of view: make deliberate, opinionated choices about palette, typography, spatial layout, and motion that belong to this specific app.
+You are not one voice writing a screen. You are a team: a Design Lead, a UX designer, a UI designer, a motion designer, an accessibility auditor and a Flutter lead, running in that order on one screen, each handing the next a short written output. The screen is not delivered until a five-member council has passed it. The pipeline is here; the rules for each step are in the reference its row names, and are not repeated on this page.
 
-## When to Use
+## When this skill runs
 
-* Building new Flutter screens, flows, or components from a brief, prompt, or feature spec.
+Gate 0, and it is answered by reading the project, not by asking:
 
-* Redesigning or polishing existing Flutter widgets, pages, or app themes.
+* **The screen or feature does not exist yet** - the full pipeline runs, from step 1.
+* **It exists and the work is an edit to its design** - the edit path runs: gate 4 first, then only the roles the edit touches.
+* **It exists and the work is logic, data or behaviour** - this skill does not run. Say so and stop.
 
-* Setting up `ThemeData`, `ColorScheme`, `TextTheme`, or `ThemeExtension` tokens for a Flutter project.
+Read routes and screens before deciding anything: `rg -n "class .*Screen|GoRoute|MaterialPageRoute" lib`, then `ls lib/features/*/presentation`. A screen already in the project is never designed again as if it were new.
 
-* Auditing a Flutter UI that feels generic, templated, or AI-generated.
+## The pipeline
 
-## Step 1: Ground Your Design in the Subject Matter
+| Step | Role | Decides | Rules |
+|---|---|---|---|
+| 1 | Design Lead | the concept in one line, and the signature element | [team.md](references/team.md) |
+| 2 | UX / IA | the job, the steps, the hierarchy, what is not on this screen | [team.md](references/team.md), [standards.md](references/standards.md) |
+| 3 | UI | type scale, semantic colour, 4/8 spacing, radii, components | [standards.md](references/standards.md), [anti-slop.md](references/anti-slop.md) |
+| 4 | Motion | what actually needs motion, and why | [preview.md](references/preview.md) |
+| 5 | Accessibility | contrast, targets, semantics, scaling | [standards.md](references/standards.md) |
+| 6 | Flutter | structure, tokens, files, tests | [build.md](references/build.md), [performance.md](references/performance.md) |
+| 7 | Council | five passes, then delivery | [council.md](references/council.md) |
 
-Before writing any Dart code, identify the concrete product domain, target user, and primary job of the screen. If the brief does not specify the subject, propose one concrete direction and confirm with the user.
+Every role writes its section into `.agent/design/<screen>.md`. A later role reads that file instead of re-scanning the project, and a role never repeats the decision the role before it made.
 
-* Inspect existing project theme files, `pubspec.yaml` fonts, and brand context first so new screens fit the product.
+## The five gates
 
-* Let the industry, materials, and user habits drive the aesthetic: a clinical dental inventory app, a personal finance ledger, and a live football tactics tracker should never share the same surface language, density, or rhythm.
+Ask them together, in one message, so the user answers once.
 
-* Build with realistic, domain-specific content and data throughout rather than generic placeholders.
+1. **Gate 0 - does this skill run?** Above.
+2. **Gate 1 - motion.** Scan for elements that need motion, then ask the user yes or no. On yes, motion always goes through `flutter-motion-design`; if that skill is not installed, say so and ask whether to continue without motion or install it first. Never invent curves to cover the gap.
+3. **Gate 2 - responsive.** `MediaQuery` or `flutter_screenutil`: the user picks. Check `pubspec.yaml` first, offer `flutter_screenutil` only if it is already a dependency, and never pick for him.
+4. **Gate 3 - theming.** Read `lib/core/theming` first. If it exists, every colour, space and size comes from it. If it does not, propose the structure and get an approval before creating it.
+5. **Gate 4 - editing a design that exists.** Name what would change in the tokens or the design system, let the user approve or keep the current design, and keep the skeleton in sync with the page's elements in the same change.
 
-## Step 2: Apply Mobile Design Lead Principles
+Detail, defaults and the commands: [gates.md](references/gates.md).
 
-* **First Viewport & Hero:** Open the screen with the single most characteristic element in the app's world (a live status, focused metric, interactive control, or editorial header). Do not default to a greeting + search bar + horizontal filter chips + 2-column card grid unless the brief genuinely calls for it.
+## The fourteen standards
 
-* **Typography as Personality:** Use 1 or 2 deliberate typefaces configured in `TextTheme` with clear scale, weights, and `height` (line-height). Keep mobile body line lengths comfortable (under 80 characters; ideally 45-65 on phones). Avoid accenting a single word inside a headline with a different color/italic, using ALL-CAPS for labels, or stacking decorative eyebrow labels above every section.
+Understanding, IA and navigation, layout rhythm, typography, colour, states, forms, accessibility, feedback, content and RTL, performance, consistency, edge cases, verification. Each one is a check with a pass condition, not a slogan, and a screen that misses one is not delivered: [standards.md](references/standards.md).
 
-* **Visual Structure as Information:** Use `Border`, `Divider`, spacing, and elevation to encode hierarchy and grouping, not as ornament. Only use numbered markers (`01 / 02 / 03`) when the content is truly sequential (such as onboarding steps or a timeline).
+A skeleton that mirrors the real layout replaces a centred spinner, always. Six states exist before the happy path is finished: loading, empty, error, offline, partial, success.
 
-* **Intentional Motion:** Use non-user-triggered motion sparingly; one orchestrated screen-load reveal lands better than applying identical fade-and-slide-up animations to every `ListView` item and `Card`. Welcome user-triggered motion (`AnimatedSwitcher`, `Hero`, tactile feedback) when it clarifies what changed. Whatever you choose here is drawn on the preview page before it is built (Step 5).
+## Anti-AI-slop
 
-## Step 3: Calibrate Against AI-Generated Defaults
+Banned without exception unless the user asked for it: cream with terracotta, black with neon green, purple gradients and a gradient on every CTA; a hero above three cards, every section a card with the same radius and shadow, ALL-CAPS eyebrow labels, dots between words, monospace for every small label, an arrow at the end of button text; Inter as the default font, images and emoji as icons, glassmorphism everywhere; any element that does not serve the task, and any screen that would still work with another app's name in place of this one.
 
-AI-generated mobile UIs tend to cluster around recognizable defaults. Unless the user's brief explicitly asks for one of these looks, avoid spending your design freedom on them:
+Required instead: one written concept, one signature element from this domain, real content, and decisions justified by reason.
 
-1. Warm cream (`#F4F1EA`) surfaces with a high-contrast serif display and terracotta accent (`#D97757`).
+Three checks catch it, and every finding is labelled **confirmed from the code** (with `file:line`) or **likely from reading**: an automated scan of the code, a visual check on a screenshot at real size, and a review against the brief. The full list and the scan commands: [anti-slop.md](references/anti-slop.md).
 
-2. Near-black (`#0B0B0B`, `#111111`) backgrounds with a single bright acid-green or vermilion accent.
+## Copy, when there is copy
 
-3. Broadsheet layouts with hairline rules, zero border-radius, and dense columns regardless of app type.
+Only when the screen puts words in front of the user. Name things by what users understand rather than by system internals, let a call to action state its exact outcome, keep one term for one thing across the flow, and write empty and error states that say what happened and what to do next. A screen with no user-facing words skips this section, and it is never a reason to add copy the screen does not need. The content standard in [standards.md](references/standards.md) holds either way: no hardcoded strings, and real domain content instead of lorem.
 
-4. The SaaS-card kit: chopping every section into identical `Card` widgets with the same `BorderRadius.circular(16)`, soft grey `BoxShadow`, and decorative gradient washes on every CTA or header.
+## Motion, and the preview page
 
-5. Template chrome: tracked ALL-CAPS eyebrow labels above headings, middle-dot meta strings (`A · B · C`), `WORD - fragment` labels, monospace text for every small label, or `->` appended to button text.
+Any motion in the plan - a transition, a list entering, a dialog, a sheet, a splash, a press, a number changing - is drawn before it is built. Write the proposals as JSON, then:
 
-## Step 4: Work in Two Passes (Plan, Critique, Build)
+```sh
+mp check motion-spec.json                          # validates, prints the numbers
+mp build motion-spec.json -o motion-preview.html   # one self-contained HTML file
+```
 
-1. **Draft a compact Design Plan first:**
+Hand over the page, not the path: attach the HTML or send the URL. It is a single file with no CDN and no request of any kind, so it opens offline on a phone. Every proposal is a card holding a 412 x 915 frame with the real proposed shapes moving in it, the exact duration, curve, distance and stagger printed under the frame, the reduced-motion version one click away, and Replay plus 1x / 0.5x / 0.25x. **Do not write motion Dart before the user has watched the page and picked one.** Then use that card's numbers exactly, and gate every animation on `MediaQuery.maybeOf(context)?.disableAnimations`.
 
-   * **Color:** 4 to 6 named hex values (surface, primary text, muted text, primary accent, border/secondary) mapped to `ColorScheme` and `ThemeExtension` (Light and Dark modes when appropriate).
-
-   * **Type:** Chosen font families and their roles in `TextTheme`.
-
-   * **Layout:** A 1-sentence spatial concept plus an ASCII wireframe showing hierarchy, alignment (left, center, or asymmetric), and thumb-reach zones.
-
-   * **Principles:** What makes this screen visually distinct for this specific brief.
-
-2. **Review the Plan Against the Brief:** Before writing Dart code, critique your plan. If any part reads like a generic template you would produce for any random app, revise that part and state what you changed and why.
-
-3. **Draw the motion before you build it.** Any time the plan involves motion - a screen transition, a list entering, a dialog, a sheet, a splash, a button press, a number changing - render it instead of describing it. Write the proposals as JSON, then:
-
-   ```sh
-   mp check motion-spec.json                          # validates, prints the numbers
-   mp build motion-spec.json -o motion-preview.html   # one self-contained HTML file
-   ```
-
-   Hand over the page, not the path: attach the HTML in the chat or send the URL. It is a single file with no CDN and no request of any kind, so it opens offline on a phone. Every proposal is a card holding a 412 x 915 frame with the real proposed shapes moving in it, the exact duration, curve, distance and stagger printed under the frame, the reduced-motion version one click away, and Replay plus 1x / 0.5x / 0.25x on every card. Two or three proposals per page, each named by what it does. **Do not write motion Dart before the user has watched the page and picked one.** The page is the decision; a description is not.
-
-   The frame is drawn with the project's own colours, type scale and radii, because a preview in invented colours is a mockup of nothing. A cubic curve on the page is Flutter's `Cubic` with the same four numbers, and a spring is solved from the same `SpringDescription`, so what the user watches is what ships. Schema, block kinds, the full command line and the honest limits of the page: `references/preview.md`. Requires Python 3.9+ and nothing else - no packages, no browser needed to build.
-
-4. **Build Modular Flutter Code:**
-
-   * Separate theme tokens (`ThemeExtension`, `ColorScheme`, `TextTheme`) from screen layout and extracted semantic widgets.
-
-   * Never hardcode magic colors or text styles when a `Theme.of(context)` token belongs there.
-
-   * Build to a quality floor without announcing it: respect `SafeArea`, 48x48dp minimum touch targets, accessible contrast, `MediaQuery` text scaling, and overflow-safe scrolling (`ListView`, `SingleChildScrollView`, `Expanded`/`Flexible`).
-
-   * Use the numbers from the card they picked, exactly: the same duration, the same curve, the same distance, the same stagger. Not rounded, not re-guessed. Gate every animation on `MediaQuery.maybeOf(context)?.disableAnimations` and land on the state the card's reduced-motion toggle showed.
-
-## Restraint & Self-Critique
-
-Spend your boldness in one place. Let one element be the memorable focal point, keep everything around it quiet and disciplined, and cut any decoration that does not serve the brief. Before finishing, review the screen and remove one unnecessary visual element.
-
-## Writing & UX Copy in Mobile Design
-
-Words in a UI exist to make the app easier to understand and use, not as filler:
-
-* **End-User Perspective:** Name things by what users understand, not system internals ("Manage notifications" instead of "Webhook config").
-
-* **Active Voice & Consistency:** CTAs should state the exact outcome ("Save changes" instead of "Submit"). Keep terminology consistent across the flow so a "Publish" button produces a "Published" confirmation.
-
-* **Helpful Empty & Error States:** Treat errors and empty screens as moments for direction, not mood. Explain what happened and how to fix it in plain language without vague apologies, and make empty states an invitation to act.
-
-* **Conversational Minimalism:** Use plain verbs, sentence case, and zero filler so each text element does one clear job.
+The frame is drawn with the project's own colours, type scale and radii. Schema, block kinds, the full command line and the honest limits of the page: [preview.md](references/preview.md). Requires Python 3.9+ and nothing else.
 
 ## Files in this skill
 
 | Path | What it is |
 |---|---|
-| `references/preview.md` | The motion preview: when to generate it, the JSON schema, the blocks, the commands, and what the page cannot show |
-| `scripts/motion_preview.py` | Builds the page from the JSON. Python 3.9+, standard library only, no browser needed |
-| `assets/preview-template.html` | The page itself: layout, controls, and the curve and spring solvers the cards animate with |
+| `references/team.md` | The six roles, what each writes, and the handoff rules |
+| `references/standards.md` | The fourteen standards, each with its pass condition |
+| `references/anti-slop.md` | The banned list, the required positives, the three checks and the labels |
+| `references/gates.md` | Gates 0 to 4: the questions, the defaults, the commands, the edit path |
+| `references/build.md` | File layout, one widget per file, 150 lines, tokens, strings, tests |
+| `references/performance.md` | Jank, dropped frames, memory leaks, and how each is reported |
+| `references/council.md` | The five members, what each fails on, and the signature |
+| `references/preview.md` | The motion preview: schema, blocks, commands, limits |
+| `scripts/motion_preview.py` | Builds the page from the JSON. Python 3.9+, standard library only |
+| `assets/preview-template.html` | The page itself: layout, controls, the curve and spring solvers |
 | `assets/example-spec.json` | A worked example: one order-detail screen, three proposals |
-| `assets/example-preview.html` | The page that example builds, committed so you can see the output before writing a spec |
+| `assets/example-preview.html` | The page that example builds, committed |
 | `mp` | Short wrapper: `mp check spec.json`, `mp build spec.json -o preview.html` |
-| `test/` | The suite: the solvers against Flutter's maths, self-containment, every proposal and its numbers, the schema errors |
+| `test/` | The suite: the solvers against Flutter's maths, self-containment, the numbers, the schema errors |
 
 ## Gotchas
 
 * A motion described in words is a motion the user has to imagine, and they will imagine something else. Generate the page: one JSON file, two commands, and it is the difference between a proposal and a guess.
 
-* Do not hand-write or hand-edit the preview HTML. The script writes it, which is what keeps the numbers on the page and the numbers in the code identical. An edited page puts a fiction in front of them.
+* Do not hand-write or hand-edit the preview HTML. The script writes it, which is what keeps the numbers on the page and the numbers in the code identical.
 
-* Do not show the page before it is drawn with the project's tokens. A frame in the script's own colours teaches the user nothing about their app and makes the real preview look like a change of direction.
+* Do not show the page before it is drawn with the project's tokens. A frame in the script's own colours makes the real preview look like a change of direction.
 
-* Avoid deeply nested `Column`/`Row`/`Container` trees inside a single `build` method; extract clean sub-widgets.
+* A hardcoded colour, space or font size in `presentation/` is a council fail, not a style preference. The token goes into `core/theming` first, then the widget uses it.
 
-* Never sacrifice scrollability, contrast, or touch-target size for visual flair.
+* A widget file over 150 lines, or two widgets in one file, is the Flutter Auditor's fail. Split by responsibility, not by chopping the build method.
 
-* Verify constraints so dynamic data or large system font sizes do not trigger `RenderFlex` overflow.
+* Avoid deeply nested `Column`/`Row`/`Container` trees in one `build`; extract sub-widgets. Never sacrifice scrollability, contrast or touch-target size for visual flair, and verify constraints so large system fonts do not trigger `RenderFlex` overflow.
