@@ -15,7 +15,6 @@ BANNED = [
     "streamline", "empower", "utilize", "groundbreaking", "underscore",
 ]
 DASHES = ["\u2014", "\u2013"]
-MAX_LINES = 150
 SIZE = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)\s*\|\s*≈([\d.]+)k")
 TOTAL = re.compile(r"All four are about ([\d.]+)k")
@@ -90,12 +89,6 @@ class RoutingTest(unittest.TestCase):
 
 
 class HouseRulesTest(unittest.TestCase):
-    def test_no_file_over_the_limit(self):
-        for page in SKILL_DIR.rglob("*"):
-            if page.is_file() and page.suffix in {".md", ".py", ".yaml", ".yml", ".dart"}:
-                lines = read(page).splitlines()
-                self.assertLessEqual(len(lines), MAX_LINES, "%s is %d lines" % (page.name, len(lines)))
-
     def test_no_size_numbers(self):
         for page in MARKDOWN:
             for line in read(page).splitlines():

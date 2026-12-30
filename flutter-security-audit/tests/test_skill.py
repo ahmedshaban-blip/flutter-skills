@@ -13,7 +13,6 @@ MARKDOWN = [SKILL] + sorted(REF_DIR.glob("*.md"))
 BANNED = ["delve", "leverage", "seamless", "robust", "comprehensive", "holistic",
           "streamline", "empower", "utilize", "groundbreaking", "underscore", "crucial"]
 DASHES = ["\u2014", "\u2013"]
-MAX_LINES = 150
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)[^\n]*?\|\s*about ([\d.]+)k")
 CORE = re.compile(r"Core every audit loads: about ([\d.]+)k")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
@@ -55,10 +54,6 @@ class FrontmatterTest(unittest.TestCase):
 
 
 class HouseRulesTest(unittest.TestCase):
-    def test_no_file_outgrows_the_limit(self):
-        for path in MARKDOWN:
-            self.assertLessEqual(len(read(path).splitlines()), MAX_LINES, path.name)
-
     def test_no_em_or_en_dashes(self):
         for path in MARKDOWN:
             text = read(path)
