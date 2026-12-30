@@ -28,7 +28,8 @@ Read routes and screens before deciding anything: `rg -n "class .*Screen|GoRoute
 | 4 | Motion | what actually needs motion, and why | [preview.md](references/preview.md) |
 | 5 | Accessibility | contrast, targets, semantics, scaling | [standards.md](references/standards.md) |
 | 6 | Flutter | structure, tokens, files, tests | [build.md](references/build.md), [performance.md](references/performance.md) |
-| 7 | Council | five passes, then delivery | [council.md](references/council.md) |
+| 7 | Capture | the matrix, goldens or a device, before anyone votes | [capture.md](references/capture.md) |
+| 8 | Council | five passes on the captured screen, then delivery | [council.md](references/council.md) |
 
 Every role writes its section into `.agent/design/<screen>.md`. A later role reads that file instead of re-scanning the project, and a role never repeats the decision the role before it made.
 
@@ -43,6 +44,19 @@ Ask them together, in one message, so the user answers once.
 5. **Gate 4 - editing a design that exists.** Name what would change in the tokens or the design system, let the user approve or keep the current design, and keep the skeleton in sync with the page's elements in the same change. All five council members review the edit too, and the skeleton sync is a blocking item for the UX Critic and the Flutter Auditor.
 
 Detail, defaults and the commands: [gates.md](references/gates.md).
+
+## Capture before the council
+
+The council never votes blind. Capture is its own stage, before the vote: three sizes (360x800, 412x915, 768x1024), two themes, two locales, and a missing cell is an open item rather than a pass. At that stage ask once, numbered, with a default: goldens in CI (the default, no device needed), a real device through `flutter-hillclimb` (then ask for the VM Service URI), or both. If `adb` or the device turns out to be unavailable, say so and fall back to the goldens only with the user's agreement. No capture, no council: [capture.md](references/capture.md).
+
+Beside the images sits the audit report, and it is where a judgement gets a number:
+
+```sh
+python3 scripts/design_audit.py --src lib --tokens design-tokens.json \
+  --goldens test/goldens --out .audit/report.json --prev .audit/last.json
+```
+
+It scans the Dart for colours, spacings, radii, font sizes and fonts that left the theme, audits the token file itself, and counts the captured cells. The semantics assertions and the per-state widget tests are in the harness. Every finding carries `file:line` or a measured value; a check that could not run is reported as skipped with its reason, never as passed: [audit.md](references/audit.md).
 
 ## The fourteen standards
 
@@ -79,6 +93,8 @@ The frame is drawn with the project's own colours, type scale and radii. Schema,
 
 Every member gives pass, or fail with one reason only, and every verdict is written into `.agent/design/<screen>.md` and reported with the work. An edit gets all five members as well, and the Design Critic adds one question to it: did the edit break the concept, or drift the screen toward a template.
 
+A visual fail needs a screenshot crop as its evidence, and the fix is followed by a scoped re-capture of the cells it touched, on the same route, before the same member re-reviews the item: no pass on a visual item without a post-fix capture. A fix that moved a global token widens the re-capture to every cell that uses it.
+
 Two rounds per failing item, maximum. If the same item fails a second time it escalates to the user with the reason and the two options, and he decides. Two members who disagree go to the Design Lead; a disagreement that survives that also escalates. No delivery with an open fail, unless he personally says to ship it that way, and that yes is recorded with the work. Detail: [council.md](references/council.md).
 
 ## After the council: the optional hillclimb
@@ -97,6 +113,10 @@ When the council has passed, offer `flutter-hillclimb` as an optional last stage
 | `references/performance.md` | Jank, dropped frames, memory leaks, and how each is reported |
 | `references/council.md` | The five members, what each fails on, the signature, the rounds and the escalation |
 | `references/hillclimb.md` | The optional hillclimb after the council: the ask, the criteria, the rounds, the revert rule |
+| `references/capture.md` | The mandatory capture before the council: the one question, the matrix, goldens with the font pinned, the device route |
+| `references/audit.md` | The audit layer: the source scan, the token audit, the semantics assertions, the state tests, the report |
+| `scripts/design_audit.py` | The scan, the token audit and the JSON report with a baseline diff |
+| `assets/fixtures/` | The three calibration screens: `slop`, `clean`, `borderline` |
 | `references/preview.md` | The motion preview: schema, blocks, commands, limits |
 | `scripts/motion_preview.py` | Builds the page from the JSON. Python 3.9+, standard library only |
 | `assets/preview-template.html` | The page itself: layout, controls, the curve and spring solvers |
@@ -112,6 +132,10 @@ When the council has passed, offer `flutter-hillclimb` as an optional last stage
 * Do not hand-write or hand-edit the preview HTML. The script writes it, which is what keeps the numbers on the page and the numbers in the code identical.
 
 * Do not show the page before it is drawn with the project's tokens. A frame in the script's own colours makes the real preview look like a change of direction.
+
+* A council that votes without the captured matrix is voting on a description. Run the capture stage first, and name any cell that is missing.
+
+* A golden that fails on CI and passes locally is almost always the font: pin it in `flutter_test_config.dart` before the first test runs.
 
 * A hardcoded colour, space or font size in `presentation/` is a council fail, not a style preference. The token goes into `core/theming` first, then the widget uses it.
 

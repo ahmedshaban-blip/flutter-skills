@@ -66,3 +66,13 @@ When the work edits an existing page or its design, two things are at risk: the 
 5. **The skeleton stays in sync.** Any element added, removed or reordered on the page is mirrored in its skeleton in the same change, so the skeleton still has the same blocks in the same places. A skeleton that no longer matches its page is a blocking item for the UX Critic and for the Flutter Auditor, not a follow-up.
 
 The council reviews the edit like any other screen: all five members, with the Design Critic's added question and the escalation rules in [council.md](council.md).
+
+## Gate 5 - Capture, before the council
+
+Not a question with a default this time: a stage. The council does not sit until the matrix is captured, and at this gate you ask the user once, numbered:
+
+1. goldens in CI (the default, no device needed)
+2. a real device through `flutter-hillclimb` (ask for the VM Service URI)
+3. both
+
+A missing cell is an open item. If the device route fails, say what is missing and fall back to the goldens only with his agreement. Detail: [capture.md](capture.md).

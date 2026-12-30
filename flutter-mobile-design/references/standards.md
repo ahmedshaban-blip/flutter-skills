@@ -112,8 +112,9 @@ thousand, no permission, a slow network, and a user who taps twice.
 
 ## 14. Verification
 
-A widget test for the states, a golden or a screenshot at real size, and three
-screenshots delivered with the work: default, an edge case, and the loading
-state.
+A widget test for the states, the captured matrix from [capture.md](capture.md),
+and the audit report from [audit.md](audit.md) with its findings and their
+evidence.
 
-**Pass:** `flutter analyze` clean, tests green, three screenshots attached.
+**Pass:** `flutter analyze` clean, tests green, the capture matrix complete, and
+the report attached.

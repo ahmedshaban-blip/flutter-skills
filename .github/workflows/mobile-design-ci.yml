@@ -44,7 +44,7 @@ jobs:
 
       - name: compile check
         working-directory: flutter-mobile-design
-        run: python -m py_compile scripts/motion_preview.py test/test_motion_preview.py
+        run: python -m py_compile scripts/motion_preview.py scripts/design_audit.py test/test_motion_preview.py test/test_design_audit.py
 
       - name: import check
         working-directory: flutter-mobile-design
@@ -99,6 +99,16 @@ jobs:
           print("self-contained: %d bytes, %d proposals" % (
               len(page.encode("utf-8")), page.count('class="card"')))
           PY
+
+      - name: the audit grades the calibration fixtures as documented
+        working-directory: flutter-mobile-design
+        run: |
+          set -eu
+          python3 scripts/design_audit.py --src assets/fixtures/clean --tokens assets/fixtures/clean/tokens.json --strict
+          if python3 scripts/design_audit.py --src assets/fixtures/slop --tokens assets/fixtures/slop/tokens.json --strict; then
+            echo "the slop fixture passed --strict"; exit 1
+          fi
+          python3 scripts/design_audit.py --src assets/fixtures/borderline | grep -q "raw-font-size"
 
       - name: a wrong spec fails with the field it is about
         working-directory: flutter-mobile-design
