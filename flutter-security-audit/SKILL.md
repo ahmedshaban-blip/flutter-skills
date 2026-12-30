@@ -1,5 +1,5 @@
 ---
-name: SecurityAudit
+name: flutter-security-audit
 description: "Audit a Flutter project for security and report every finding against OWASP MASVS v2.1.0. Use when auditing an app's security, checking a release before shipping, or wiring a security gate into CI: the bundled scanner reads the Dart code, Android manifest and gradle, Info.plist, entitlements, network config, pubspec and CI, and returns evidence with file:line; the agent judges reachability and impact, maps each finding to its MASVS control, MASWE weakness, OWASP Mobile Top 10 2024 tag and MAS profile, and writes a readable report plus JSON. 50 checks across the eight MASVS groups. Modes: audit only, audit then fix with approval, and a CI gate. Never changes app logic."
 ---
 
