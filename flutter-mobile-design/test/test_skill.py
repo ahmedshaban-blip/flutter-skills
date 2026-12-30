@@ -240,6 +240,70 @@ class HillclimbTest(unittest.TestCase):
         self.assertIn("## After the council: the optional hillclimb", skill)
         self.assertIn("hillclimb.md", skill)
 
+class CaptureTest(unittest.TestCase):
+    """Capture is mandatory before the council, and it is the council's input."""
+
+    def test_the_rule_is_stated(self):
+        text = read(SKILL) + read(REF_DIR / "capture.md")
+        self.assertIn("No capture, no council", text)
+        self.assertIn("The council never votes blind", text)
+
+    def test_the_one_question_has_numbered_options_and_a_default(self):
+        page = read(REF_DIR / "capture.md")
+        for needle in ("1. Golden tests in CI", "2. A real device", "3. Both",
+                       "the default", "VM Service URI"):
+            self.assertIn(needle, page, needle)
+
+    def test_the_matrix_and_the_font_rule(self):
+        page = read(REF_DIR / "capture.md")
+        for needle in ("360 x 800", "412 x 915", "768 x 1024", "light, dark", "en, ar",
+                       "Pin the font", "flutter_test_config.dart", "matchesGoldenFile"):
+            self.assertIn(needle, page, needle)
+
+    def test_the_device_route_falls_back_only_with_agreement(self):
+        page = read(REF_DIR / "capture.md")
+        self.assertIn("only with his agreement", page)
+        self.assertIn("adb", page)
+
+    def test_the_council_sits_on_the_capture(self):
+        council = read(REF_DIR / "council.md")
+        self.assertIn("No capture, no council", council)
+        self.assertIn("capture.md", council)
+
+    def test_the_pipeline_captures_before_it_votes(self):
+        skill = read(SKILL)
+        self.assertIn("| 7 | Capture |", skill)
+        self.assertIn("| 8 | Council |", skill)
+
+
+class AuditLayerTest(unittest.TestCase):
+    """The Flutter audit layer: the scan, the token audit, the semantics and state
+    tests, the report, and the fixtures that calibrate it."""
+
+    def test_the_references_and_the_script_exist(self):
+        for name in ("capture.md", "audit.md"):
+            self.assertTrue((REF_DIR / name).exists(), name)
+        self.assertTrue((SKILL_DIR / "scripts" / "design_audit.py").exists())
+        for fixture in ("slop", "clean", "borderline"):
+            base = SKILL_DIR / "assets" / "fixtures" / fixture
+            self.assertTrue((base / "screen.dart").exists(), fixture)
+
+    def test_the_audit_states_its_five_parts(self):
+        page = read(REF_DIR / "audit.md")
+        for n in range(1, 6):
+            self.assertIn("## %d. " % n, page)
+        for needle in ("Semantics", "48 by 48", "heading order", "colour alone",
+                       "widget test per state", "flutter-design-audit/1"):
+            self.assertIn(needle, page, needle)
+
+    def test_the_report_is_named_in_the_skill(self):
+        skill = read(SKILL)
+        self.assertIn("scripts/design_audit.py", skill)
+        self.assertIn(".audit/report.json", skill)
+
+    def test_a_skipped_check_is_never_a_pass(self):
+        self.assertIn("never as passed", read(SKILL) + read(REF_DIR / "audit.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
