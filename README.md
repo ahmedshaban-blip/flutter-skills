@@ -32,7 +32,7 @@ It reads the public repository, finds the folders holding a `SKILL.md`, installs
 npx github:ahmedshaban-blip/flutter-skills
 ```
 
-The first run downloads the repository into npm's cache, about five seconds here on a cold cache and an empty home directory; after that the cache answers. No clone of your own.
+With no argument it installs the repository it came from, and says which one before it starts. The first run downloads the repository into npm's cache, about five seconds here on a cold cache and an empty home directory; after that the cache answers. No clone of your own. To install a different repository with the same tool, name it: `npx github:ahmedshaban-blip/flutter-skills other-owner/other-repo`.
 
 **3. Our installer, from a checkout.** Every flag, from a copy you already have:
 

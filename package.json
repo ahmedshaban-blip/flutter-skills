@@ -4,6 +4,10 @@
   "private": true,
   "description": "Agent skills for Flutter work, and the installer that puts them in the agents on this machine.",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahmedshaban-blip/flutter-skills.git"
+  },
   "bin": {
     "flutter-skills": "tools/install-skills/install-skills.mjs"
   },
