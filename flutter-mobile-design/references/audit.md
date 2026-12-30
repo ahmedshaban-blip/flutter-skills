@@ -43,7 +43,7 @@ loading, empty, error, long text, and the loaded screen. One test each, so the s
 
 ## 5. The capture
 
-Goldens or a device capture, from [capture.md](capture.md). `--goldens test/goldens` counts the images the harness produced and reports the cells that are missing.
+Goldens or a device capture, from [capture.md](capture.md). `--goldens test/goldens --cells 12` counts the images the harness produced against the twelve cells the matrix expects, and raises a finding for any shortfall: a missing cell is an open item, never a pass.
 
 ## The report
 

@@ -43,7 +43,7 @@ Three sizes, two themes, two locales. The same cells every time, so two runs can
 ## What the council receives
 
 - The images from the matrix, and the audit report (`references/audit.md`) with its summary.
-- The cells that are missing, named. A missing cell is an open item, not a pass.
+- The cells that are missing: `design_audit.py --goldens <dir>` counts them against the twelve the matrix expects and raises a finding for the shortfall. A missing cell is an open item, not a pass.
 - Nothing else: the council does not vote on a description of the screen.
 
 ## After the fixes

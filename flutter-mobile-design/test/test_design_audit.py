@@ -105,6 +105,21 @@ class CalibrationTest(unittest.TestCase):
         self.assertEqual(borderline["findings"][0]["rule"], "raw-font-size")
         self.assertEqual([g["grade"] for g in borderline["grades"] if g["dimension"] == "design"], ["B"])
 
+    def test_a_missing_capture_cell_is_a_finding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            goldens = os.path.join(tmp, "goldens")
+            os.makedirs(goldens)
+            for name in ("a.png", "b.png"):
+                open(os.path.join(goldens, name), "w").close()
+            report = audit.run(audit.argparse.Namespace(
+                src=os.path.join(FIXTURES, "clean"), tokens=os.path.join(FIXTURES, "clean", "tokens.json"),
+                goldens=goldens, cells=12, prev=None, commit=None, strict=False))
+            rules = {f["rule"] for f in report["findings"]}
+            self.assertIn("missing-capture", rules)
+            shortfall = [f for f in report["findings"] if f["rule"] == "missing-capture"][0]
+            self.assertEqual(shortfall["evidence"]["value"], 10)
+            self.assertIn("2 of 12 capture cells present", report["checks"][-1]["reason"])
+
     def test_a_skipped_check_is_never_a_pass(self):
         _, clean = self.run_fixture("clean")
         goldens = [check for check in clean["checks"] if check["id"] == "goldens"][0]

@@ -241,7 +241,13 @@ def run(args):
 
     if args.goldens and os.path.isdir(args.goldens):
         shots = [f for f in os.listdir(args.goldens) if f.endswith(".png")]
-        checks.append({"id": "goldens", "status": "measured", "reason": "%d golden(s) present" % len(shots)})
+        expected = args.cells
+        checks.append({"id": "goldens", "status": "measured",
+                       "reason": "%d of %d capture cells present" % (min(len(shots), expected), expected)})
+        if len(shots) < expected:
+            findings.append(_finding("missing-capture", "P1", "ux",
+                                     "%d of the %d capture cells are missing; a missing cell is an open item"
+                                     % (expected - len(shots), expected), "capture", value=expected - len(shots)))
     else:
         checks.append({"id": "goldens", "status": "skipped", "reason": "no golden directory given"})
         skipped.append({"check": "golden capture", "reason": "no golden directory given; the capture stage produces them"})
@@ -259,6 +265,7 @@ def main(argv=None):
     parser.add_argument("--src", default="lib")
     parser.add_argument("--tokens")
     parser.add_argument("--goldens")
+    parser.add_argument("--cells", type=int, default=12, help="capture cells expected in --goldens (3 sizes x 2 themes x 2 locales)")
     parser.add_argument("--out")
     parser.add_argument("--prev")
     parser.add_argument("--commit")
