@@ -31,10 +31,13 @@ step are a bug.
 ## 4. Typography
 
 A type scale with roles (display, title, body, label), real weights, and a line
-height that suits the Arabic and the Latin script in use.
+height that suits the Arabic and the Latin script in use. The family is the one
+the project's theme configures, read from the theme and used everywhere including
+the motion preview; no outside font is ever introduced. If the project configures
+no font, Cairo is the default.
 
 **Pass:** no size, weight or height written inline; all four roles exist in the
-theme.
+theme; the family comes from the theme.
 
 ## 5. Colour
 

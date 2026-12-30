@@ -173,5 +173,73 @@ class RemovedRulesTest(unittest.TestCase):
         self.assertIn("skips this section", skill)
 
 
+class EditPathTest(unittest.TestCase):
+    def test_the_edit_path_runs_roles_on_the_delta(self):
+        team = read(REF_DIR / "team.md")
+        self.assertIn("## On an edit to an existing screen", team)
+        for role in ("Design Lead", "UX / IA", "UI Designer", "Motion Designer",
+                     "Accessibility", "Flutter Lead"):
+            self.assertIn("| %s |" % role, team, role)
+        self.assertIn("when the change touches the visual system", team)
+        self.assertIn("when the change involves motion", team)
+
+    def test_gate_four_names_the_delta_and_the_council(self):
+        gates = read(REF_DIR / "gates.md")
+        self.assertIn("The roles run on the delta", gates)
+        self.assertIn("all five members", gates)
+
+
+class CouncilEditTest(unittest.TestCase):
+    def test_all_five_review_an_edit(self):
+        council = read(REF_DIR / "council.md")
+        self.assertIn("All five members review every edit", council)
+        self.assertIn("did the edit break the concept", council)
+
+    def test_skeleton_sync_blocks_two_members(self):
+        council = read(REF_DIR / "council.md")
+        self.assertIn("blocking item for two members", council)
+        self.assertIn("UX Critic and the Flutter Auditor", council)
+
+
+class RoundsTest(unittest.TestCase):
+    def test_two_rounds_then_escalation(self):
+        council = read(REF_DIR / "council.md")
+        self.assertIn("Two rounds per failing item", council)
+        self.assertIn("escalates to the user", council)
+        self.assertIn("the Design Lead decides", council)
+        self.assertIn("No delivery with an open fail", council)
+        self.assertIn("verdicts are written into", council)
+
+
+class FontTest(unittest.TestCase):
+    def test_the_project_font_is_the_only_font(self):
+        preview = read(REF_DIR / "preview.md")
+        self.assertIn("the project's font", preview)
+        self.assertIn("No other font is ever named", preview)
+        self.assertIn("Cairo", preview)
+        self.assertIn("fallback", preview)
+
+    def test_no_outside_font_in_the_example_spec(self):
+        self.assertNotIn('"family": "Cairo"', read(REF_DIR / "preview.md"))
+
+    def test_the_typography_standard_states_the_rule(self):
+        self.assertIn("Cairo is the default", read(REF_DIR / "standards.md"))
+
+
+class HillclimbTest(unittest.TestCase):
+    def test_the_optional_stage_is_defined(self):
+        page = read(REF_DIR / "hillclimb.md")
+        self.assertIn("flutter-hillclimb", page)
+        self.assertIn("adb", page)
+        self.assertIn("Default 3", page)
+        self.assertIn("proposal, never an execution", page)
+        self.assertIn("council's weakest item", page)
+
+    def test_the_skill_offers_it_after_the_council(self):
+        skill = read(SKILL)
+        self.assertIn("## After the council: the optional hillclimb", skill)
+        self.assertIn("hillclimb.md", skill)
+
+
 if __name__ == "__main__":
     unittest.main()

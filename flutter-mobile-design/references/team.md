@@ -66,3 +66,20 @@ list.
   Design Lead resolves it, rather than silently redesigning.
 - The whole team runs once per screen. A second pass happens only after the
   council rejects something, and then only for the rejected item.
+
+## On an edit to an existing screen
+
+Gate 0's edit path does not run the whole team as if the screen were new. It runs
+the delta, and each role is scoped to what the edit actually touches.
+
+| Role | Runs | Scoped to |
+|---|---|---|
+| Design Lead | always | whether the edit fits the concept, and what it changes about it |
+| UX / IA | always | what is being added, what is removed, and how the page's hierarchy re-orders because of it |
+| UI Designer | when the change touches the visual system or adds a component | the tokens it changes and the component it adds |
+| Motion Designer | when the change involves motion | the motion the change introduces |
+| Accessibility | always | the edit and what sits next to it, not the whole screen again |
+| Flutter Lead | always | the files the edit touches, and the skeleton |
+
+All five council members still review the result, as [council.md](council.md)
+says. A narrow role list is not a smaller review.

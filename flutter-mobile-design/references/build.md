@@ -34,6 +34,7 @@ lib/features/<feature>/presentation/widgets/<name>_skeleton.dart
 | `EdgeInsets.all(16)` | `EdgeInsets.all(context.spacing.md)` |
 | `SizedBox(height: 12)` | the spacing scale's step |
 | `fontSize: 15` | `Theme.of(context).textTheme.bodyMedium` |
+| `fontFamily: 'Cairo'` | the family the theme configures, or `Cairo` only when it configures none |
 | `BorderRadius.circular(12)` | the radius token |
 
 If the token does not exist yet, add it to `lib/core/theming` first (gate 3),

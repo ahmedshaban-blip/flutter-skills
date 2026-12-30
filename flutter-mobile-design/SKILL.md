@@ -13,7 +13,7 @@ You are not one voice writing a screen. You are a team: a Design Lead, a UX desi
 Gate 0, and it is answered by reading the project, not by asking:
 
 * **The screen or feature does not exist yet** - the full pipeline runs, from step 1.
-* **It exists and the work is an edit to its design** - the edit path runs: gate 4 first, then only the roles the edit touches.
+* **It exists and the work is an edit to its design** - the edit path runs: gate 4 first, then the roles the delta needs. Design Lead and UX / IA always, Accessibility and the Flutter Lead always, the UI Designer when the change touches the visual system or adds a component, the Motion Designer when it involves motion ([team.md](references/team.md)).
 * **It exists and the work is logic, data or behaviour** - this skill does not run. Say so and stop.
 
 Read routes and screens before deciding anything: `rg -n "class .*Screen|GoRoute|MaterialPageRoute" lib`, then `ls lib/features/*/presentation`. A screen already in the project is never designed again as if it were new.
@@ -40,7 +40,7 @@ Ask them together, in one message, so the user answers once.
 2. **Gate 1 - motion.** Scan for elements that need motion, then ask the user yes or no. On yes, motion always goes through `flutter-motion-design`; if that skill is not installed, say so and ask whether to continue without motion or install it first. Never invent curves to cover the gap.
 3. **Gate 2 - responsive.** `MediaQuery` or `flutter_screenutil`: the user picks. Check `pubspec.yaml` first, offer `flutter_screenutil` only if it is already a dependency, and never pick for him.
 4. **Gate 3 - theming.** Read `lib/core/theming` first. If it exists, every colour, space and size comes from it. If it does not, propose the structure and get an approval before creating it.
-5. **Gate 4 - editing a design that exists.** Name what would change in the tokens or the design system, let the user approve or keep the current design, and keep the skeleton in sync with the page's elements in the same change.
+5. **Gate 4 - editing a design that exists.** Name what would change in the tokens or the design system, let the user approve or keep the current design, and keep the skeleton in sync with the page's elements in the same change. All five council members review the edit too, and the skeleton sync is a blocking item for the UX Critic and the Flutter Auditor.
 
 Detail, defaults and the commands: [gates.md](references/gates.md).
 
@@ -75,6 +75,16 @@ Hand over the page, not the path: attach the HTML or send the URL. It is a singl
 
 The frame is drawn with the project's own colours, type scale and radii. Schema, block kinds, the full command line and the honest limits of the page: [preview.md](references/preview.md). Requires Python 3.9+ and nothing else.
 
+## Council verdicts, rounds and escalation
+
+Every member gives pass, or fail with one reason only, and every verdict is written into `.agent/design/<screen>.md` and reported with the work. An edit gets all five members as well, and the Design Critic adds one question to it: did the edit break the concept, or drift the screen toward a template.
+
+Two rounds per failing item, maximum. If the same item fails a second time it escalates to the user with the reason and the two options, and he decides. Two members who disagree go to the Design Lead; a disagreement that survives that also escalates. No delivery with an open fail, unless he personally says to ship it that way, and that yes is recorded with the work. Detail: [council.md](references/council.md).
+
+## After the council: the optional hillclimb
+
+When the council has passed, offer `flutter-hillclimb` as an optional last stage: it captures the real running screen through `adb` and a separate session makes blind before and after comparisons. Ask first, because it needs the app running on a device with `adb` on PATH, and ask for the number of rounds, default 3. Its criteria come from the council's weakest item, never a generic list. A revert it prints is a proposal, never an execution: a change the council approved is not reverted without the Design Lead or the user saying so. Skip it, and say why, when the screen is small, the edit was trivial, or there is no device. Detail: [hillclimb.md](references/hillclimb.md).
+
 ## Files in this skill
 
 | Path | What it is |
@@ -85,7 +95,8 @@ The frame is drawn with the project's own colours, type scale and radii. Schema,
 | `references/gates.md` | Gates 0 to 4: the questions, the defaults, the commands, the edit path |
 | `references/build.md` | File layout, one widget per file, 150 lines, tokens, strings, tests |
 | `references/performance.md` | Jank, dropped frames, memory leaks, and how each is reported |
-| `references/council.md` | The five members, what each fails on, and the signature |
+| `references/council.md` | The five members, what each fails on, the signature, the rounds and the escalation |
+| `references/hillclimb.md` | The optional hillclimb after the council: the ask, the criteria, the rounds, the revert rule |
 | `references/preview.md` | The motion preview: schema, blocks, commands, limits |
 | `scripts/motion_preview.py` | Builds the page from the JSON. Python 3.9+, standard library only |
 | `assets/preview-template.html` | The page itself: layout, controls, the curve and spring solvers |

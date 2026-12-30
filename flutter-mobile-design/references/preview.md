@@ -42,7 +42,7 @@ mp build  spec.json -o preview.html --open           # and open it in the defaul
     "tokens": {
       "colors": {"surface": "#FBF8F3", "surfaceAlt": "#F2EDE4", "text": "#1C1A17",
                  "muted": "#6E675E", "accent": "#1F5E4A", "onAccent": "#FFFFFF", "border": "#E2DACD"},
-      "type": {"family": "Cairo",
+      "type": {"family": "<the project's font>",
                "display": {"size": 34, "weight": 600, "height": 1.05, "tracking": -0.8},
                "title": {"size": 19, "weight": 600, "height": 1.25, "tracking": -0.2},
                "body": {"size": 15, "weight": 400, "height": 1.5, "tracking": 0},
@@ -115,6 +115,7 @@ A CSS `cubic-bezier(x1, y1, x2, y2)` and Flutter's `Cubic(x1, y1, x2, y2)` are t
 ## Rules that keep the page honest
 
 * **Never invent a token.** Every colour, size, weight and radius comes from the project. If one is missing, ask (gate 3 in [gates.md](gates.md)) before drawing anything.
+* **The project's font, never an outside one.** `family` is the font the project's theme configures, read before the spec is written. No other font is ever named in a spec or drawn on a page. If the project configures no font, use Cairo and say that it is the fallback, not a choice.
 * **Two or three proposals, one decision.** More cards than that and the page stops being a choice.
 * **Name each card by what it does**, not by its curve: "The rows land in reading order" beats "easeOutCubic 450 ms".
 * **Say what each card costs**: the `why` line is one sentence on what the motion communicates.
@@ -125,6 +126,6 @@ A CSS `cubic-bezier(x1, y1, x2, y2)` and Flutter's `Cubic(x1, y1, x2, y2)` are t
 
 Say this rather than let the user assume otherwise:
 
-* **The project's font only if it is installed.** The page may not fetch a font, so `family` names the font and the page falls back to the system stack when it is not on the machine. Sizes, weights and spacing are exact; the letterforms may differ.
+* **The project's font only if it is installed.** The page may not fetch a font, so `family` names the project's font and the page falls back to the system stack when it is not on the machine. With no font configured, Cairo is the documented fallback. Sizes, weights and spacing are exact; the letterforms may differ.
 * **No blur, shader, Rive, Lottie or haptic.** The page animates position, scale and opacity on DOM elements. A proposal built on a fragment shader or a haptic cannot be shown here; describe that one and say why.
 * **Not a Flutter frame.** 60 fps on a phone with a real widget tree is a different question from 60 fps on a DOM page. The numbers are the same; the frame cost is not, and [performance.md](performance.md) still decides whether the motion ships.
