@@ -24,7 +24,7 @@ Three entry points, the same destination (the skills folder each agent reads). P
 npx skills add ahmedshaban-blip/flutter-skills
 ```
 
-It reads the public repository, finds the folders holding a `SKILL.md`, installs them into `.agents/skills` in the folder you run it from, and symlinks the agents it finds. Two things below were measured on a real run rather than assumed: a re-install **replaces the skill folder, so `lessons.local.md` does not survive it** (use route 2 with `--update` if you keep local lessons), and it names a skill by the `name` in its `SKILL.md` frontmatter rather than by its folder name, so `flutter-security-audit` lands as `securityaudit`.
+It reads the public repository, finds the folders holding a `SKILL.md`, installs them into `.agents/skills` in the folder you run it from, and symlinks the agents it finds. One thing below was measured on a real run rather than assumed: a re-install **replaces the skill folder, so `lessons.local.md` does not survive it** (use route 2 with `--update` if you keep local lessons). A skill installs under its folder name on every route, so `flutter-security-audit` is `flutter-security-audit` whichever command you use.
 
 **2. Our installer, from anywhere.** The same tool with its flags and its care: it finds the agents on this machine, shows the path it will write before writing anything, installs a link or a copy, verifies the result, and `--update` refreshes a copy while keeping its `lessons.local.md`.
 

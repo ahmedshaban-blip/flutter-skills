@@ -40,7 +40,7 @@ def frontmatter(text):
 
 class FrontmatterTest(unittest.TestCase):
     def test_name_is_security_audit(self):
-        self.assertEqual(frontmatter(read(SKILL)).get("name"), "SecurityAudit")
+        self.assertEqual(frontmatter(read(SKILL)).get("name"), SKILL.parent.name)
 
     def test_description_length_and_use_when(self):
         description = frontmatter(read(SKILL))["description"]
