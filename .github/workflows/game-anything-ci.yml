@@ -1,9 +1,8 @@
 name: game-anything
 
 # The skill is guidance plus a verifier, so its tests check the files a reader
-# loads: frontmatter, every reference routed from SKILL.md, the 150-line cap on
-# authored files, the references exemption stated and real, and the verifier's
-# shape. The verifier itself is JavaScript, so its syntax is checked here too.
+# loads: frontmatter, every reference routed from SKILL.md, and the verifier's
+# shape. Skills carry no line cap, so no test here asserts a file length. The verifier itself is JavaScript, so its syntax is checked here too.
 
 on:
   push:

@@ -18,7 +18,6 @@ DASHES = ["\u2014", "\u2013"]
 # His rule, for every project: 150 lines per hand-written file. An adapter is one
 # file per network plus one file per format beside it, so a network with five
 # formats is six small files, not one large one.
-MAX_LINES = 150
 SIZE = re.compile(r"\d+\s*(mb|mib|kb|kib|gb|gib|px|percent)\b|\d+\s*%", re.I)
 COST = re.compile(r"\[([\w.-]+\.md)\]\(references/[\w.-]+\.md\)[^|]*\|[^|]*\|\s*about ([\d.]+)k")
 TOTAL = re.compile(r"All \w+ are about ([\d.]+)k tokens")
@@ -95,12 +94,6 @@ class RoutingTest(unittest.TestCase):
 
 
 class HouseRulesTest(unittest.TestCase):
-    def test_no_file_over_the_limit(self):
-        for page in SKILL_DIR.rglob("*"):
-            if page.is_file() and page.suffix in {".md", ".py", ".yaml", ".yml", ".dart"}:
-                lines = read(page).splitlines()
-                self.assertLessEqual(len(lines), MAX_LINES, "%s is %d lines" % (page.name, len(lines)))
-
     def test_no_size_numbers(self):
         for page in MARKDOWN:
             for line in read(page).splitlines():

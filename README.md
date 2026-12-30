@@ -32,10 +32,10 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/hillclimb-ci.yml` - runs the `flutter-hillclimb` test suite on Python 3.9-3.12, plus a run without Pillow
 - `.github/workflows/uispec-ci.yml` - runs the `flutter-ui-screenshot` measuring pipeline: spec format, diff tolerance, pixel measurer
 - `.github/workflows/flutter-caching-ci.yml` - checks the `flutter-caching` skill's frontmatter, links, reference routing and file sizes on Python 3.9-3.12
-- `.github/workflows/mobile-design-ci.yml` - runs the `flutter-mobile-design` suite on Python 3.9-3.12: the motion solvers, the generated page asking for nothing from the network, the committed demo page staying in step with its spec, the audit grading the three calibration fixtures, and the skill's own structure (the lesson pointer, the routing to every reference, the fourteen standards, the five gates, the five council members, the 150-line cap)
+- `.github/workflows/mobile-design-ci.yml` - runs the `flutter-mobile-design` suite on Python 3.9-3.12: the motion solvers, the generated page asking for nothing from the network, the committed demo page staying in step with its spec, the audit grading the three calibration fixtures, and the skill's own structure (the lesson pointer, the routing to every reference, the fourteen standards, the five gates, the five council members, the capture stage, the audit fixtures)
 - `.github/workflows/flutter-page-doctor-ci.yml` - checks the `flutter-page-doctor` skill's frontmatter, links, routing costs, house rules, and the rules the skill exists for, on Python 3.9-3.12
 - `.github/workflows/flutter-ads-integration-ci.yml` - checks the `flutter-ads-integration` skill's frontmatter, links, routing costs, current package versions, honest scope and the rules the skill exists for, on Python 3.9-3.12
-- `.github/workflows/flutter-security-audit-ci.yml` - runs the `flutter-security-audit` suite on Python 3.9-3.12: frontmatter, links, routing costs, the 150-line house limit, the three rules the skill exists for, every check against a planted fixture and its clean twin, the CLI exit codes, and the diff guard
+- `.github/workflows/flutter-security-audit-ci.yml` - runs the `flutter-security-audit` suite on Python 3.9-3.12: frontmatter, links, routing costs, the three rules the skill exists for, every check against a planted fixture and its clean twin, the CLI exit codes, and the diff guard
 
 ## Where these skills came from
 
@@ -179,7 +179,7 @@ Turns a topic into a playable browser game where the knowledge lives in the rule
 
 - **Invoke:** commands `ga --version`; `npx game-anything --version`; `node scripts/verify.mjs <game-dir>`
 - **Requires:** Node.js 20.10 or newer, npm and git for the local `ga` CLI. The fallback verifier needs Node 20+ and one Playwright Chromium download, about 150 MB, installed only with a yes.
-- **Limits:** This folder is the one exception to the repo's 150-line cap: `references/` holds the upstream skills converted to plain reference files and is exempt, while everything authored here stays under 150 lines. A build nobody ran is **Not verified**, however careful the reading.
+- **Limits:** Skills carry no line cap (see [LESSONS.md](LESSONS.md)); this folder keeps its authored files short by choice, and `references/` holds the upstream skills converted to plain reference files. A build nobody ran is **Not verified**, however careful the reading.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `live-check`

@@ -2,8 +2,8 @@
 
 Run from the skill folder: python3 -m unittest discover -s tests -v
 
-The 150-line cap does not apply to the game-anything folder: references/ holds the upstream skills
-converted to plain reference files and is exempt. Everything we author is still checked here.
+Skills carry no line cap, so nothing in this folder is checked for length: references/ holds the
+upstream skills converted to plain reference files, and everything we author is checked for shape.
 """
 import re
 import unittest
@@ -12,8 +12,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / 'SKILL.md'
 REFERENCES = ROOT / 'references'
-AUTHORED = [SKILL, REFERENCES / 'verify.md', REFERENCES / 'cli.md', *sorted((ROOT / 'scripts').glob('*.mjs')), *sorted((ROOT / 'tests').glob('*.py'))]
-CAP = 150
 
 
 def frontmatter(text):
@@ -53,20 +51,12 @@ class Routing(unittest.TestCase):
         self.assertIn('references/verify.md', SKILL.read_text(encoding='utf-8'))
 
 
-class HouseLimit(unittest.TestCase):
-    def test_authored_files_stay_under_the_cap(self):
-        for path in AUTHORED:
-            with self.subTest(path=str(path.relative_to(ROOT))):
-                self.assertLessEqual(len(path.read_text(encoding='utf-8').splitlines()), CAP)
-
-    def test_the_exception_is_stated_in_skill_md(self):
+class NoLineCap(unittest.TestCase):
+    def test_the_skill_says_skills_carry_no_line_cap(self):
         text = SKILL.read_text(encoding='utf-8')
-        self.assertIn('150-line cap', text)
-        self.assertRegex(text, r'references/[^.]*exempt|exempt[^.]*references/')
+        self.assertIn('Skills carry no line cap', text)
+        self.assertIn('converted to plain reference files', text)
 
-    def test_the_exception_is_real(self):
-        over = [p.name for p in REFERENCES.glob('*.md') if len(p.read_text(encoding='utf-8').splitlines()) > CAP]
-        self.assertTrue(over, 'no reference exceeds the cap, so the exemption line is stale')
 
 
 class Scripts(unittest.TestCase):
