@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 SKIP = {".git", "build", ".dart_tool", "node_modules", ".gradle", "Pods", ".idea",
-        ".audit", ".symlinks", "ephemeral"}
+        ".agent", ".audit", ".symlinks", "ephemeral"}
 
 
 def read(path):

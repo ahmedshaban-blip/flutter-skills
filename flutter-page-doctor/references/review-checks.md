@@ -85,6 +85,7 @@ Read the project's own layering first. Check against what it does; never against
 - State held above the widgets that read it, so one field rebuilds the page.
 - Screen state in a global provider or singleton that outlives the screen.
 - Ephemeral UI state (text field content, tab index, scroll offset) stored in a cubit.
+- The reverse, and the one that costs most: a clock, a ticker, a `Timer`, a `WidgetsBindingObserver`, a selected filter or any other app value owned by a widget's `State` where the project keeps state in a cubit, bloc or controller. The value belongs in the state class, and the widget reads it. A fix that moves one of these into a widget is a new finding, not a fix.
 
 Where the project has no layers, say so in one line in the report and check only the rules that still apply. Proposing a new architecture is not part of a review.
 

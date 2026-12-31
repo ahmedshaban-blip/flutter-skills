@@ -51,7 +51,17 @@ Hardcoded strings and locale problems are not findings in the list. They get one
 - the option to leave the project exactly as it is,
 - a line for his answer, which you record and do not fill in yourself.
 
+When every string on the page already comes from the project's own localization, there is no choice to offer: write `Localization: not an issue here` in the template line and ask nothing. A question whose answer cannot change anything is not asked.
+
 Never fix localization unasked. Localization does not lower the score unless the same problem also breaks a screen for a real locale, and then the finding is a layout or correctness finding that says so in its own line.
+
+## The line count
+
+The number comes from a command, never from reading the file:
+
+```bash
+awk '/Widget build\(BuildContext context\) \{/{start=NR} start && /^  \}$/{print NR-start+1; exit}' <file>
+```
 
 ## The template
 
@@ -61,11 +71,11 @@ Fixed field order for each finding, and impact order across findings. One line p
 # <Page> audit, <measured|static>
 Read: <n> files, entry <file>:<line>.
 Findings: <c> critical, <h> high, <m> medium, <l> low.
-Longest build method: <n> lines (flag at 60).
+Longest build method: <n> lines (flag at 60), counted with the command below.
 1. Symptom: <what it is> | User sees: <plain words, concrete moment and trigger> | Cause: <actual cause> | Location: <file:line or component, hook, query or effect> | Evidence: <measured: tool, interaction, number, device/build | suspected-from-reading: why no number exists> | <severity> | <measured|suspected-from-reading>
 2. Symptom: ... | User sees: ... | Cause: ... | Location: ... | Evidence: ... | <severity> | <measured|suspected-from-reading>
 Score: <x>/10 | performance <a>/3.0, layout <b>/2.5, architecture <c>/2.0, accessibility <d>/1.5, clean <e>/1.0
-Localization: <offered, his answer> or <not an issue here>.
+Localization: <offered, his answer> or <not an issue here, nothing outside the project's own localization>.
 Top three: 1 <file>:<line> <fix>. 2 <file>:<line> <fix>. 3 <file>:<line> <fix>.
 Next: <the first thing to do, or the numbered plan if he chose fix>.
 ```
@@ -76,6 +86,7 @@ Next: <the first thing to do, or the numbered plan if he chose fix>.
 - Nothing is called `measured` in static mode, and every `measured` finding names tool, interaction, number and device.
 - Findings are ordered by impact, heaviest first, regardless of area or checklist order.
 - The score line's areas add up to the stated total.
-- The longest `build()` method is stated, and the flag is 60 lines, the same number as in `review-checks.md`.
+- The longest `build()` method is stated, the number came from the command above, and the flag is 60 lines, the same number as in `review-checks.md`.
+- Every fix was re-read against `review-checks.md`, and no fix moved state out of the project's state class into a widget.
 - Localization appears as a choice with an answer line, or as "not an issue here".
 - The report stays inside the traced subtree, and does not restate code the reader can open.

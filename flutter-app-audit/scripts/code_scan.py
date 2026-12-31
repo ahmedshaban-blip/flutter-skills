@@ -27,7 +27,7 @@ AREAS = {
     "webview": r"webview_flutter|WebViewController|JavaScriptMode|navigationDelegate",
     "logging": r"\bprint\(|debugPrint\(|developer\.log\(",
     "permissions": r"permission_handler|requestPermission|Permission\.",
-    "l10n": r"\bText\(\s*['\"]|\blabelText:\s*['\"]|\bhintText:\s*['\"]",
+    "l10n": r"\bText\(|\blabelText:|\bhintText:|\bTextSpan\(|\bmessage:|\blabel:",
     "data": r"onUpgrade|onCreate\(|schemaVersion|migration|backup|restore",
     "size": r"Image\.asset|FontLoader|rootBundle|assets/",
     "release": r"kDebugMode|kReleaseMode|flavor|buildConfig|dart-define",
@@ -37,7 +37,10 @@ AREAS = {
 
 INTERPOLATION = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*")
 USER_TEXT = re.compile(r"[A-Za-z\u0600-\u06FF]{2,}")
-LITERAL = re.compile(r"(?:Text\(\s*|labelText:\s*|hintText:\s*)['\"]([^'\"]*)['\"]")
+LITERAL = re.compile(
+    r"(?:Text\(\s*|labelText:\s*|hintText:\s*|message:\s*|label:\s*|text:\s*)"
+    r"['\"]([^'\"]*)['\"]")
+STRING_CONST = re.compile(r"const\s+String\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*['\"]([^'\"]*)['\"]")
 
 
 def hardcoded_lines(text):
@@ -46,11 +49,18 @@ def hardcoded_lines(text):
     Only the literal is judged, not the line around it. A literal made only of
     an interpolation (`Text('$count')`) carries a value, not translatable text,
     so it is not a hardcoded-string finding. Real copy that happens to start
-    with an interpolation still counts.
+    with an interpolation still counts. The shapes are `Text('...')`, the three
+    field labels, `Tooltip(message:)`, `Semantics(label:)`, `TextSpan(text:)`,
+    and a `const String` that a `Text` uses.
     """
     total = 0
     for match in LITERAL.finditer(text):
         if USER_TEXT.search(INTERPOLATION.sub(" ", match.group(1))):
+            total += 1
+    for name, value in STRING_CONST.findall(text):
+        if not USER_TEXT.search(INTERPOLATION.sub(" ", value)):
+            continue
+        if re.search(r"Text\(\s*%s\s*[,)]" % re.escape(name), text):
             total += 1
     return total
 

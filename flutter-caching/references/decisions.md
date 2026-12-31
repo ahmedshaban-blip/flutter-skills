@@ -129,6 +129,6 @@ Anything longer is a diff, not a report.
 - The gate verdict and the promise are stated, with reasons, and the numbers came from the user.
 - The sensitive list was shown, corrected if needed, and encrypted.
 - No second cache exists on the screen: the project's own store, interceptor or persistence flag was checked first.
-- The types in the code are exactly the ones he picked, none added and none dropped.
-- The cache sits at one owner of the read and write, the four tests pass, and sign-out clears the user's entries.
+- The types in the code are exactly the ones he picked, none added and none dropped, and a screen that already had a cache was reviewed against "Changing a cache that already exists" rather than rebuilt.
+- The cache sits at one owner of the read and write, the four tests pass, and sign-out clears the user's entries; in an app with no accounts, the store clear is the substitute and the report says so.
 - The report fits the template above.

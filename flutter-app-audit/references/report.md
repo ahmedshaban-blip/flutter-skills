@@ -71,7 +71,7 @@ Five lines, or fewer when fewer findings exist, ranked by severity, then by how 
 | PASS | Every applicable case was audited or passed, no Critical or High finding, and nothing unverified could block a release. |
 | PASS WITH NON-BLOCKING ISSUES | No Critical or High finding, and the rest are Medium, Low or Info with evidence. |
 | BLOCKED | A missing SDK, dependency, device, credential or service stops the conclusion. Name it. |
-| FAIL | A Critical or High finding, a failed required gate, or a broken core flow. |
+| FAIL | A Critical or High finding, a failed blocking gate (`analyze` or `test`), or a broken core flow. A failed `format` gate is a Low finding and never decides the verdict on its own. |
 | RELEASE NOT RECOMMENDED | An unresolved Critical or High security, privacy, data loss, auth, payment or signing problem. |
 
 Never round BLOCKED or FAIL up to PASS because most checks passed.
@@ -104,8 +104,8 @@ Findings: <c> critical, <h> high, <m> medium, <l> low, <i> info
 Top five: 1 <finding n> <file:line> <fix>. 2 ... 3 ... 4 ... 5 ...
 Scores: correctness <a>/10 x2.0, security <b>/10 x2.0, performance <c>/10 x1.5, release <d>/10 x1.5, maintainability <e>/10 x1.0, code quality <f>/10 x1.0, testing <g>/10 x0.5, accessibility <h>/10 x0.5
 Overall: <sum>/10
-Not audited: <areas, and why>
-Gates: format <pass|fail|blocked>, analyze <...>, tests <...>
+Not audited: <areas, and why, with `not applicable` for an area this project does not have yet>
+Gates: format <pass|fail|blocked, housekeeping>, analyze <pass|fail|blocked, blocking>, tests <...>
 Release: <the decision, and the findings that block it>
 ```
 

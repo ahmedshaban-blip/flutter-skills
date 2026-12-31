@@ -145,6 +145,29 @@ class DetectorFalsePositiveTest(unittest.TestCase):
         hardcoded = self.detect()["l10n"]["hardcoded"]
         self.assertIn("lib/features/home/badge.dart", [item["file"] for item in hardcoded])
 
+    def test_every_shape_that_puts_copy_on_screen_is_counted(self):
+        self.write("lib/features/home/probe.dart",
+                   "import 'package:flutter/material.dart';\n"
+                   "const String kFallback = 'Fajr';\n"
+                   "Widget probe() => Column(children: <Widget>[\n"
+                   "  Text('Change city'),\n"
+                   "  Tooltip(message: 'Tap to reload', child: Icon(Icons.refresh)),\n"
+                   "  Semantics(label: 'Next prayer', child: Icon(Icons.timer)),\n"
+                   "  Text(kFallback),\n"
+                   "  TextSpan(text: 'Updated at'),\n"
+                   "]);\n")
+        counts = {item["file"]: item["count"] for item in self.detect()["l10n"]["hardcoded"]}
+        self.assertEqual(counts.get("lib/features/home/probe.dart"), 5)
+
+    def test_a_const_string_nothing_shows_is_not_copy(self):
+        self.write("lib/features/home/keys.dart",
+                   "import 'package:flutter/material.dart';\n"
+                   "const String kRoute = 'settings';\n"
+                   "Widget probe() => Text(kRoute);\n")
+        counts = {item["file"]: item["count"] for item in self.detect()["l10n"]["hardcoded"]}
+        self.assertEqual(counts.get("lib/features/home/keys.dart"), 1,
+                         "the Text(kRoute) use counts once, the declaration does not")
+
     def test_a_shared_import_block_is_not_a_duplicate_block(self):
         imports = "".join("import 'package:flutter/material.dart';\n" for _ in range(9))
         self.write("lib/features/home/one.dart", imports + "class One {}\n")

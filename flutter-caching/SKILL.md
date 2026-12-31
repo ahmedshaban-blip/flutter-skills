@@ -19,7 +19,7 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 
 ## Non-negotiables
 
-1. **Open with the promise question.** Offline, or online for speed? Skip it when the prompt already says which, and state what you read.
+1. **Open with the promise question.** Offline, or online for speed? Skip it when the prompt already says which, and state what you read. The project answers it too: a README that promises the screen works with no network, or a repository that already falls back to a stored copy, is the answer, and the report says what it read.
 2. **Trace, then inventory, before you propose.** No cache code until you can name the file and line where this screen's data enters, the backend behind it, and every item the screen shows with a count and a size.
 3. **Say whether the screen should be cached at all,** with the reason. "Do not cache" is a complete answer.
 4. **Name every source.** A Firestore list and a REST image host on one screen is two sources. Say both.
@@ -27,23 +27,23 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 6. **No Repository requirement.** Use what the project has ([decisions.md](references/decisions.md)).
 7. **No second cache.** Look for one the project already has (a store, an interceptor, a persistence flag) before adding anything, and if the SDK caches (Firestore), enable that instead of mirroring it.
 8. **Every key carries the user id and a schema version,** and sign-out clears that user's entries in a named file. An app with no accounts has no user id: say so in one line, key on the schema version alone, and name what would have to change the day sign-in is added.
-9. **No number of your own.** No default TTL, no default size cap. Measure, then ask. When there is no device to measure on, do not invent a number: say in one line that it cannot be measured here, ship with no expiry and the entry overwritten on every successful load, and record that the TTL is still owed.
+9. **No number of your own.** No default TTL, no default size cap. Measure, then ask. When there is no device to measure on, do not invent a number: say in one line that it cannot be measured here, ship with no expiry and the entry overwritten on every successful load, and record that the TTL is still owed. When the key carries the period the data belongs to, a date or a month or a schema version, freshness is structural: an entry can never answer for another period, so there is no TTL to owe and the report says that instead of recording a debt.
 10. **Sensitive data is encrypted, always,** and you list what you classified as sensitive so the user can correct it. Tokens, one-time codes and expiring signed URLs are not cached at all.
 11. **No package without approval.** Present the exact list, version and reason, and wait before touching `pubspec.yaml`.
 12. **Tests are part of the change:** hit, miss, network failure with a cache, network failure without.
 
 ## Workflow
 
-**0. Ask the promise, once.** One question, before anything else: does this screen have to work with no network, or is the cache only there to remove the wait? Skip it when the prompt already answers it ("make this screen work offline", "cache it so it opens fast"): say in one line what you read and continue. Everything else is your recommendation later, not a menu now. The offline write queue stays out of scope: it is a sync layer and gets scoped on its own.
+**0. Ask the promise, once.** One question, before anything else: does this screen have to work with no network, or is the cache only there to remove the wait? Skip it when the prompt already answers it ("make this screen work offline", "cache it so it opens fast"), or when the project itself answers it in a README, a doc comment or a repository that already falls back to a stored copy: say in one line what you read and continue. When nobody can answer and the project does not say, take offline for a screen whose data is a fixed period and speed only for one that changes within a session, and say that the answer was the skill's own. Everything else is your recommendation later, not a menu now. The offline write queue stays out of scope: it is a sync layer and gets scoped on its own.
 
-**1. Scope and trace.** Name the screen and the request. "Cache the orders screen" and "make it work offline" are different jobs; if the user was vague, state your reading in one line and continue. Then read `pubspec.yaml` for the project facts and find the call sites with `rg` instead of opening files:
+**1. Scope and trace.** Read the project's own rules first when it has them (`AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/architecture.md`, or a rules section in `README`) and keep the ones that touch this work: where state lives, the file cap, the layering, what may not be hardcoded. Name the screen and the request. "Cache the orders screen" and "make it work offline" are different jobs; if the user was vague, state your reading in one line and continue. Then read `pubspec.yaml` for the project facts and find the call sites with `rg` instead of opening files:
 
 ```
 rg -n "class .*Cubit|class .*Repository|class .*Service" lib/features/orders
 rg -n "dio|http\.|supabase|firestore|graphql|Image\.network" lib/features/orders
 ```
 
-Write the project facts block and the screen trace to `.agent/caching/<screen>.md`, in the two shapes [decisions.md](references/decisions.md) gives, and reuse them: a second screen in the same project starts from that file. Signals: `dio`, `http`, `retrofit`, `chopper` are REST; `cloud_firestore`, `firebase_database`, `firebase_storage` are Firebase; `supabase_flutter` is Supabase; `graphql_flutter`, `graphql`, `ferry` are GraphQL. A package is not proof, the call site decides, and one screen can have more than one source. Two rounds of `rg` without a decision means stop and ask the user; digging further costs more than the question.
+Write the project facts block and the screen trace to `.agent/caching/<screen>.md`, in the two shapes [decisions.md](references/decisions.md) gives, and reuse them: a second screen in the same project starts from that file. Add `.agent/` to the project's `.gitignore` before the first write when it is not there. When the trace finds a store, a persistence flag or an interceptor that already holds this screen's data, the job is a review of that cache, not a new one: read "Changing a cache that already exists" in [decisions.md](references/decisions.md), report what exists and what it misses, and only then propose a type. A screen that is already cached is a normal result, not a failed task. Signals: `dio`, `http`, `retrofit`, `chopper` are REST; `cloud_firestore`, `firebase_database`, `firebase_storage` are Firebase; `supabase_flutter` is Supabase; `graphql_flutter`, `graphql`, `ferry` are GraphQL. A package is not proof, the call site decides, and one screen can have more than one source. Two rounds of `rg` without a decision means stop and ask the user; digging further costs more than the question.
 
 **2. Inventory what the screen shows.** Before any caching decision, list what is actually on it: one row per item, read from the widgets and the trace, never from memory.
 
@@ -55,7 +55,9 @@ Write the project facts block and the screen trace to `.agent/caching/<screen>.m
 | File or download | a PDF, a video, an attachment | how many, bytes each |
 | User-specific data | anything keyed to the signed-in user | which fields, and whether sensitive |
 
-Measure from what the project already gives you: a logged response size, the asset's byte count, a devtools network entry. Write "unknown" when it cannot be measured; a guess is not an inventory. Append the table to `.agent/caching/<screen>.md` beside the trace, and answer step 3 from it: a screen with no network bytes and nothing user-specific has nothing to cache.
+Measure from what the project already gives you: a logged response size, the asset's byte count, a devtools network entry, a fixture the tests already carry, or the response shape the endpoint documents. Name which one you used. Write "unknown" when it cannot be measured; a guess is not an inventory. Append the table to `.agent/caching/<screen>.md` beside the trace, and answer step 3 from it: a screen with no network bytes and nothing user-specific has nothing to cache.
+
+When `.agent/app-audit/` or `.agent/page-doctor/` already holds a report on this screen, read it first: one finding per cause, and cite the other report instead of filing the same `file:line` under a second symptom.
 
 **3. Should this screen be cached at all?** Three questions about the data the inventory found:
 
@@ -92,7 +94,7 @@ A normal task is the source row plus `strategies.md`: about 3.0k tokens. All eig
 
 **9. Write the tests.** In the project's own setup, with the transport faked: hit, miss, failure with a cache, failure without ([strategies.md](references/strategies.md)).
 
-**10. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first. Close the self-check in [decisions.md](references/decisions.md): the four tests pass, the offline check ran, no second cache exists, the key carries the user id and a version, sign-out clears it, and the types in the code are exactly the ones he picked. Then the report, exactly the template there: fifteen lines, decisions and `file:line`, no code blocks.
+**10. Verify, then report.** Airplane mode on a cold start for an offline screen; a second open for an online one; switch accounts and confirm the second account sees nothing of the first, or, in an app with no accounts, clear the store and confirm the next cold start fetches again. Close the self-check in [decisions.md](references/decisions.md): the four tests pass, the offline check ran, no second cache exists, the key carries the user id and a version, sign-out clears it, and the types in the code are exactly the ones he picked. Then the report, exactly the template there: fifteen lines, decisions and `file:line`, no code blocks.
 
 ## Cheap by design
 

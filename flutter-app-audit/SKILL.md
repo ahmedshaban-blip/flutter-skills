@@ -16,7 +16,7 @@ Whole app, one pass, read-only. Findings leave as fix prompts; this skill never 
 
 ## Non-negotiables
 
-1. **No mode question.** No fix mode, no "audit then fix", no edit, no new file outside `.audit/`.
+1. **No mode question.** No fix mode, no "audit then fix", no edit, no new file outside `.agent/app-audit/`.
 2. **Read-only.** No `flutter pub get`, `pub upgrade`, `dart pub upgrade`, code generation, migration, `dart format` in write mode, `git clean`, `git reset`, `git checkout`, `git stash`, `git commit`, `git push`, no signing, publishing or deploying, no production service or real credential.
 3. **No number without a tool.** Measurement is opt-in: DevTools and `flutter run --profile` only when he asks, or when reading cannot answer. Everything else is `suspected from reading`, and the finding says what would confirm it.
 4. **No finding without `file:line` and evidence**: a quoted line of code or config, observed command output, or the script's own signal.
@@ -26,19 +26,21 @@ Whole app, one pass, read-only. Findings leave as fix prompts; this skill never 
 
 ## Run order
 
-**0. Detect, once.**
+**0. Lessons.** Read [lessons.md](lessons.md) and `lessons.local.md` if it exists, before anything else, and write every new lesson to `lessons.local.md` in the shape [LESSONS.md](../LESSONS.md) gives. A run that skipped this is incomplete, so it is a step here, not a note above the steps.
+
+**1. Scope, before anything is written.** Read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/architecture.md`, `README` and CI, and apply the rules they state as written: a file cap, a layering, where state lives, what may not be hardcoded. Those rules are checked, not your defaults. Record `git rev-parse --short HEAD` and `git status --short` now, while the tree is still clean; when the project is not a git repository, record the directory name and today's date instead and say so in the report. Add `.agent/` to the project's `.gitignore` here, creating the file if it is missing, so the audit's own working files never reach a commit. Name the platforms, flavors and areas in scope.
+
+**2. Detect, once.**
 
 ```bash
-python3 scripts/detect.py --root . --out .audit/detect.json
+python3 scripts/detect.py --root . --out .agent/app-audit/detect.json
 ```
 
 One deterministic pass, standard library only: project shape, platforms, flavors, entrypoints, packages, test layout, localization with the keys missing per locale, dependencies with the manifest's constraint, assets and fonts, release signals, secret candidates by location only, duplicate blocks, unreferenced files, and per-file signals naming the audit area each file feeds. Read that JSON instead of the tree.
 
-**1. Scope.** Read `AGENTS.md`, `CLAUDE.md`, `README` and CI, record `git rev-parse --short HEAD` and `git status --short`, and name the platforms, flavors and areas in scope.
+**3. Cases.** Open only the references the routing table sends you, one area at a time, appending each confirmed finding to `.agent/app-audit/findings.md` in the shape [report.md](references/report.md) fixes.
 
-**2. Cases.** Open only the references the routing table sends you, one area at a time, appending each confirmed finding to `.audit/findings.md` in the shape [report.md](references/report.md) fixes.
-
-**3. Gates**, when the lockfile already resolves:
+**4. Gates**, when the lockfile already resolves:
 
 ```text
 dart format --output=none --set-exit-if-changed .
@@ -48,7 +50,9 @@ flutter test --no-pub <file>
 
 `--no-pub` failing on missing dependencies is a blocked gate, not a reason to run `pub get`. Builds, profile runs and DevTools wait until he asks.
 
-**4. Score, rank, report.** Every dimension scored 0 to 10 with its deductions, then the weighted total, the top five by priority, then the full list in impact order. [report.md](references/report.md) holds the weights, the arithmetic, the five fields, the fix-prompt shape and the verdict rules: `PASS`, `PASS WITH NON-BLOCKING ISSUES`, `BLOCKED`, `FAIL`, `RELEASE NOT RECOMMENDED`.
+The three gates are not equal. `analyze` and `test` are blocking: a failure there is a FAIL in the verdict. `format` is housekeeping: it is reported in the gates line and becomes a Low finding, and on its own it never decides the verdict.
+
+**5. Score, rank, report.** Every dimension scored 0 to 10 with its deductions, then the weighted total, the top five by priority, then the full list in impact order. An area that does not exist on this project yet, such as a store listing, a data safety form or a platform the app never targets, is scored on what does exist and named under Not audited as not applicable; it is never dropped without a word. [report.md](references/report.md) holds the weights, the arithmetic, the five fields, the fix-prompt shape and the verdict rules: `PASS`, `PASS WITH NON-BLOCKING ISSUES`, `BLOCKED`, `FAIL`, `RELEASE NOT RECOMMENDED`.
 
 ## Parallel audit
 
@@ -62,11 +66,13 @@ One reader is right for a small app. Past a few hundred files, or when he asks, 
 | 4 | release readiness, store | release.md, store.md |
 | 5 | maintainability, code quality, testing, accessibility, localization | quality.md, testing.md, accessibility.md, localization.md |
 
-Five at most. Run the script once, before splitting; give each subagent `.audit/detect.json` and the finding shape, and have each write `.audit/findings-<n>.md`. Only the parent runs the gates, the scores, the top five and the verdict, so the evidence is one run. Merge by concatenating, sorting by severity then reach, collapsing one `file:line` with one cause into one finding, and renumbering. A subagent never edits the project, builds, or runs the gates.
+Five at most. Run the script once, before splitting; give each subagent `.agent/app-audit/detect.json` and the finding shape, and have each write `.agent/app-audit/findings-<n>.md`. Only the parent runs the gates, the scores, the top five and the verdict, so the evidence is one run. Merge by concatenating, sorting by severity then reach, collapsing one `file:line` with one cause into one finding, and renumbering. A subagent never edits the project, builds, or runs the gates.
 
 ## Scratch
 
-`.audit/detect.json` and `.audit/findings.md`, read instead of the project, so each file is opened once.
+`.agent/app-audit/detect.json` and `.agent/app-audit/findings.md`, read instead of the project, so each file is opened once. `.agent/` is gitignored, which is why step 1 adds it before the first write.
+
+When another skill already reported on a file, `.agent/page-doctor/` or `.agent/caching/` holds its report: read it, keep one finding per cause, and cite the other report instead of filing the same `file:line` under a second symptom.
 
 ## Routing
 

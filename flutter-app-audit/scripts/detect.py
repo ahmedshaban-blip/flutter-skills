@@ -7,7 +7,7 @@ with the version the manifest asks for, assets and fonts, release signals,
 secret candidates by location only, per-file audit-area signals, duplicate
 blocks and files nothing references. One read per file, standard library only.
 
-Usage: python3 detect.py [--root .] [--out .audit/detect.json]
+Usage: python3 detect.py [--root .] [--out .agent/app-audit/detect.json]
 """
 
 import argparse
