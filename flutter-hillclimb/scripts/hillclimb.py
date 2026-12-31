@@ -38,6 +38,7 @@ import struct
 import subprocess
 import sys
 import time
+import xml.etree.ElementTree as ElementTree
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -393,6 +394,7 @@ def cmd_plan(args):
     reviewer_mode = getattr(args, "reviewer_mode", None)
     subagent_model = getattr(args, "subagent_model", None)
     motion = getattr(args, "motion", None)
+    storage_state = getattr(args, "storage_state", None)
     return_mode = getattr(args, "return_mode", None)
     reload_method = getattr(args, "reload_method", None)
     vm_service_uri = getattr(args, "vm_service_uri", None)
@@ -416,6 +418,9 @@ def cmd_plan(args):
             changed = True
         if motion:
             cfg["motion"] = motion
+            changed = True
+        if storage_state:
+            cfg["storage_state"] = storage_state
             changed = True
         if return_mode:
             cfg["return_mode"] = return_mode
@@ -450,6 +455,7 @@ def cmd_plan(args):
             "nav_steps": [],
             "settled": [],
             "motion": motion or "off",
+            "storage_state": storage_state or "",
             "reviewer_mode": eff_reviewer,
             "subagent_model": subagent_model or ("pro" if eff_reviewer == "subagent" else ""),
             "return_mode": eff_return,
@@ -491,6 +497,7 @@ def cmd_plan(args):
     ret = cfg.get("return_mode") or "manual"
     print(f"return   : {ret}" + (f" (route: {cfg['route']})" if cfg.get("route") else ""))
     print(f"motion   : {cfg.get('motion') or 'off'}")
+    print(f"storage  : {cfg.get('storage_state') or 'none'}")
     print(f"states   : {len(cfg.get('states') or [])} interactive state(s)")
     if cfg.get("nav_steps"):
         print(f"nav_steps: {len(cfg['nav_steps'])} step(s)")
@@ -2694,6 +2701,174 @@ def cmd_shots(args):
                   "works normally again.")
 
 
+# ---------- app storage state: a saved SharedPreferences snapshot, applied before a capture ----------
+
+STORAGE_STATE_FILE = "storage_state.json"
+PREFS_DIR = "shared_prefs"
+
+
+def _adb_shell_stdin(parts, data, device=None):
+    """`adb shell <parts...>` with stdin, for writing a prefs file back on the device."""
+    cmd = ["adb"] + (["-s", device] if device else []) + ["shell"] + parts
+    return subprocess.run(cmd, input=data.encode("utf-8"), capture_output=True)
+
+
+def _foreground_package(device=None):
+    """The package of the app on screen, so `run-as` has something to open."""
+    out = adb(["shell", "dumpsys", "activity", "activities"], device).stdout.decode("utf-8", errors="ignore")
+    match = re.search(r"mResumedActivity.*?u0 ([A-Za-z0-9_.]+)/", out)
+    if not match:
+        out = adb(["shell", "dumpsys", "window"], device).stdout.decode("utf-8", errors="ignore")
+        match = re.search(r"mCurrentFocus=Window\{[0-9a-f]+ u0 ([A-Za-z0-9_.]+)/", out)
+    return match.group(1) if match else ""
+
+
+def _prefs_names(device, package):
+    """The XML files this app keeps under shared_prefs/ (empty when run-as is refused)."""
+    proc = adb(["shell", "run-as", package, "ls", PREFS_DIR], device)
+    if proc.returncode != 0:
+        return []
+    names = []
+    for line in proc.stdout.decode("utf-8", errors="ignore").split():
+        name = line.strip()
+        if name.endswith(".xml"):
+            names.append(name)
+    return sorted(names)
+
+
+def _parse_prefs_xml(text):
+    """{key: value} from a SharedPreferences XML file, keeping the value's own type."""
+    root = ElementTree.fromstring(text)
+    out = {}
+    for child in root:
+        name = child.get("name")
+        if not name:
+            continue
+        tag = child.tag
+        if tag == "string":
+            out[name] = child.text or ""
+        elif tag == "boolean":
+            out[name] = (child.get("value") or "").lower() == "true"
+        elif tag == "int":
+            out[name] = int(child.get("value") or 0)
+        elif tag == "long":
+            out[name] = int(child.get("value") or 0)
+        elif tag == "float":
+            out[name] = float(child.get("value") or 0.0)
+        elif tag == "set":
+            out[name] = [item.text or "" for item in child if item.tag == "string"]
+    return out
+
+
+def _prefs_xml(prefs):
+    """A SharedPreferences XML file from {key: value}, typing each entry from its JSON value."""
+    def esc(value):
+        return (str(value).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                .replace('"', "&quot;"))
+
+    lines = ['<?xml version=\'1.0\' encoding=\'utf-8\' standalone=\'yes\' ?>', "<map>"]
+    for key, value in prefs.items():
+        name = esc(key)
+        if isinstance(value, bool):
+            lines.append(f'    <boolean name="{name}" value="{str(value).lower()}" />')
+        elif isinstance(value, int):
+            lines.append(f'    <int name="{name}" value="{value}" />')
+        elif isinstance(value, float):
+            lines.append(f'    <float name="{name}" value="{value}" />')
+        elif isinstance(value, (list, tuple)):
+            lines.append(f'    <set name="{name}">')
+            for item in value:
+                lines.append(f"        <string>{esc(item)}</string>")
+            lines.append("    </set>")
+        else:
+            lines.append(f'    <string name="{name}">{esc(value)}</string>')
+    lines.append("</map>")
+    return "\n".join(lines) + "\n"
+
+
+def _storage_state_path(root, given=None):
+    return given or os.path.join(root, STORAGE_STATE_FILE)
+
+
+def _save_storage_state(root, device=None, package=None, to_path=None):
+    """Read the app's shared_prefs off the device into one JSON file."""
+    package = package or _foreground_package(device)
+    if not package:
+        return False, "could not tell which app is on screen; pass --package <com.example.app>", None
+    names = _prefs_names(device, package)
+    if not names:
+        return False, (f"`run-as {package} ls {PREFS_DIR}` failed or found nothing. That needs a debuggable "
+                       "build (flutter run / debug APK); a release build cannot be read."), None
+    prefs = {}
+    for name in names:
+        proc = adb(["shell", "run-as", package, "cat", f"{PREFS_DIR}/{name}"], device)
+        if proc.returncode != 0:
+            continue
+        try:
+            prefs.update(_parse_prefs_xml(proc.stdout.decode("utf-8", errors="ignore")))
+        except ElementTree.ParseError:
+            continue
+    out_path = _storage_state_path(root, to_path)
+    os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
+    dump(out_path, {"package": package, "prefs": prefs})
+    return True, f"{len(prefs)} key(s) from {package} -> {out_path}", out_path
+
+
+def _apply_storage_state(root, device=None, from_path=None, restart=False):
+    """Write a saved snapshot back into the app's shared_prefs, so the run starts in that state."""
+    path = _storage_state_path(root, from_path)
+    state = load(path, {})
+    if not isinstance(state, dict) or "prefs" not in state:
+        return False, f"no usable storage state at {path}"
+    package = state.get("package") or _foreground_package(device)
+    if not package:
+        return False, "the snapshot names no package and the app on screen is unknown"
+    prefs = state.get("prefs") or {}
+    if not prefs:
+        return False, f"the snapshot at {path} has no keys"
+    # Flutter keeps one file; anything else already there is left alone.
+    target = "FlutterSharedPreferences.xml"
+    for name in _prefs_names(device, package):
+        if name == target:
+            break
+    xml = _prefs_xml(prefs)
+    proc = _adb_shell_stdin(["run-as", package, "sh", "-c", f"cat > {PREFS_DIR}/{target}"], xml, device)
+    if proc.returncode != 0:
+        detail = (proc.stderr or b"").decode("utf-8", errors="ignore").strip()
+        return False, (f"could not write {PREFS_DIR}/{target} for {package}: {detail or 'run-as refused'}. "
+                       "That needs a debuggable build.")
+    detail = f"{len(prefs)} key(s) written to {package}/{PREFS_DIR}/{target}"
+    if restart:
+        adb(["shell", "am", "force-stop", package], device)
+        started = adb(["shell", "monkey", "-p", package, "-c", "android.intent.category.LAUNCHER", "1"], device)
+        detail += "; restarted the app" if started.returncode == 0 else "; force-stopped (start it again yourself)"
+    return True, detail
+
+
+def cmd_storage(args):
+    """Save or apply the app's SharedPreferences snapshot."""
+    root = args.run_dir
+    device = _target_device(args)
+    if args.action == "save":
+        ok, detail, path = _save_storage_state(root, device, getattr(args, "package", None), getattr(args, "to", None))
+    else:
+        ok, detail = _apply_storage_state(root, device, getattr(args, "from_path", None),
+                                          bool(getattr(args, "restart", False)))
+    print(f"storage: {detail}")
+    if not ok:
+        sys.exit(1)
+
+
+def _target_device(args):
+    """The one device these flags point at (--emu / --device), or None for the only attached one."""
+    devices = _adb_devices()
+    if getattr(args, "emu", False):
+        return next((d for d in devices if d.startswith("emulator-")), None)
+    if getattr(args, "device", False):
+        return next((d for d in devices if not d.startswith("emulator-")), None)
+    return devices[0] if len(devices) == 1 else None
+
+
 def _capture_all(args, session):
     root, label = args.run_dir, args.label
     if not shutil.which("adb"):
@@ -2764,7 +2939,11 @@ def _capture_all(args, session):
 
     capture_prefixes = []
     motion_mode = getattr(args, "motion", None) or cfg.get("motion") or "off"
+    storage_state = getattr(args, "storage_state", None) or cfg.get("storage_state") or ""
     for dev in targets:
+        if storage_state:
+            ok, detail = _apply_storage_state(root, dev, storage_state)
+            print(f"storage: {detail}" if ok else f"storage: {detail} (capturing anyway)", file=sys.stdout if ok else sys.stderr)
         _capture_motion(root, label, dev, motion_mode, cfg)
         base_prefix = ("emu" if dev.startswith("emulator-") else "device") if len(targets) > 1 else ""
         if len(targets) > 1 and base_prefix == "emu" and sum(1 for d in targets if d.startswith("emulator-")) > 1:
@@ -3494,6 +3673,7 @@ def cmd_start(args):
             reviewer_mode=getattr(args, "reviewer_mode", None),
             subagent_model=getattr(args, "subagent_model", None),
             motion=getattr(args, "motion", None),
+            storage_state=getattr(args, "storage_state", None),
             return_mode=getattr(args, "return_mode", None),
             reload_method=getattr(args, "reload_method", None),
             vm_service_uri=getattr(args, "vm_service_uri", None),
@@ -5863,6 +6043,8 @@ def main():
     s = sub.add_parser("plan"); s.add_argument("run_dir"); s.add_argument("--screen"); s.add_argument("--criteria")
     s.add_argument("--rounds", type=int, default=4); s.add_argument("--themes")
     s.add_argument("--locales", help="optional comma-separated locales to switch via ext.hillclimb.setLocale (e.g. en,ar)")
+    s.add_argument("--storage-state", help="a saved app-state snapshot to load before capturing "
+                                           "(see `hc storage save`)")
     s.add_argument("--motion", choices=list(MOTION_MODES),
                    help="record the screen next to the still captures: off (default), video, filmstrip, gif, apng")
     s.add_argument("--reviewer-mode", choices=["manual", "api", "subagent"],
@@ -5935,6 +6117,15 @@ def main():
     s.add_argument("--src", help="Dart source folder, for --install")
     s.set_defaults(fn=cmd_probe)
 
+    s = sub.add_parser("storage", help="save or apply the app's SharedPreferences snapshot")
+    s.add_argument("run_dir"); s.add_argument("action", choices=["save", "apply"])
+    s.add_argument("--to", help="where to write the snapshot (save; default <run_dir>/storage_state.json)")
+    s.add_argument("--from", dest="from_path", help="the snapshot to load (apply; default <run_dir>/storage_state.json)")
+    s.add_argument("--package", help="the app package, when the app on screen is not the one to read")
+    s.add_argument("--restart", action="store_true", help="force-stop and relaunch the app after applying")
+    s.add_argument("--emu", action="store_true"); s.add_argument("--device", action="store_true")
+    s.set_defaults(fn=cmd_storage)
+
     s = sub.add_parser("size"); s.add_argument("image"); s.add_argument("max_side", nargs="?", type=int, default=1100)
     s.set_defaults(fn=cmd_size)
 
@@ -5985,6 +6176,8 @@ def main():
     s.add_argument("--strict", action="store_true", help="abort before capture while lint finds a suspect")
     s.add_argument("--api", choices=["gemini", "openai", "openrouter"], help="optional automated vision API call")
     s.add_argument("--api-model"); s.add_argument("--api-url")
+    s.add_argument("--storage-state", help="a saved app-state snapshot to load before capturing "
+                                           "(see `hc storage save`)")
     s.add_argument("--motion", choices=list(MOTION_MODES),
                    help="record the screen next to the still captures: off (default), video, filmstrip, gif, apng")
     s.add_argument("--reviewer-mode", choices=["manual", "api", "subagent"],

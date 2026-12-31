@@ -2750,3 +2750,122 @@ class MotionCaptureTest(unittest.TestCase):
         self.assertIn("motion   : off", out)
         with open(os.path.join(self.run, "config.json"), encoding="utf-8") as fh:
             self.assertEqual(json.load(fh).get("motion"), "off")
+
+
+class StorageStateTest(unittest.TestCase):
+    """A SharedPreferences snapshot: read off the device, written back, applied before a capture."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.run = os.path.join(self.tmp, "run")
+        os.makedirs(self.run, exist_ok=True)
+
+    PREFS_XML = """<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="flutter.token">abc123</string>
+    <boolean name="flutter.onboarded" value="true" />
+    <int name="flutter.last_tab" value="2" />
+    <long name="flutter.since" value="1700000000" />
+    <float name="flutter.ratio" value="0.5" />
+    <set name="flutter.tags">
+        <string>alpha</string>
+        <string>beta</string>
+    </set>
+</map>
+"""
+
+    def test_the_xml_keeps_each_value_type(self):
+        prefs = hc._parse_prefs_xml(self.PREFS_XML)
+        self.assertEqual(prefs["flutter.token"], "abc123")
+        self.assertIs(prefs["flutter.onboarded"], True)
+        self.assertEqual(prefs["flutter.last_tab"], 2)
+        self.assertEqual(prefs["flutter.since"], 1700000000)
+        self.assertAlmostEqual(prefs["flutter.ratio"], 0.5)
+        self.assertEqual(prefs["flutter.tags"], ["alpha", "beta"])
+
+    def test_the_round_trip_keeps_every_key(self):
+        prefs = hc._parse_prefs_xml(self.PREFS_XML)
+        again = hc._parse_prefs_xml(hc._prefs_xml(prefs))
+        self.assertEqual(again, prefs)
+
+    def test_special_characters_survive_the_round_trip(self):
+        prefs = {"flutter.note": 'a & b < c > d "e"'}
+        again = hc._parse_prefs_xml(hc._prefs_xml(prefs))
+        self.assertEqual(again["flutter.note"], prefs["flutter.note"])
+
+    def test_save_reads_the_app_prefs_into_one_file(self):
+        calls = []
+
+        def fake_adb(args_list, device=None):
+            calls.append(args_list)
+            if args_list[:3] == ["shell", "run-as", "com.demo"] and args_list[3] == "ls":
+                return subprocess.CompletedProcess(args_list, 0, b"FlutterSharedPreferences.xml\n", b"")
+            if args_list[3:5] == ["cat", "shared_prefs/FlutterSharedPreferences.xml"]:
+                return subprocess.CompletedProcess(args_list, 0, self.PREFS_XML.encode(), b"")
+            return subprocess.CompletedProcess(args_list, 0, b"", b"")
+
+        with mock.patch.object(hc, "adb", side_effect=fake_adb):
+            ok, detail, path = hc._save_storage_state(self.run, "emulator-5554", "com.demo")
+        self.assertTrue(ok, detail)
+        state = json.load(open(path, encoding="utf-8"))
+        self.assertEqual(state["package"], "com.demo")
+        self.assertEqual(state["prefs"]["flutter.last_tab"], 2)
+        self.assertEqual(len(state["prefs"]), 6)
+
+    def test_save_explains_a_release_build_instead_of_writing_nothing(self):
+        def fake_adb(args_list, device=None):
+            return subprocess.CompletedProcess(args_list, 1, b"", b"run-as: package not debuggable")
+
+        with mock.patch.object(hc, "adb", side_effect=fake_adb):
+            ok, detail, path = hc._save_storage_state(self.run, None, "com.demo")
+        self.assertFalse(ok)
+        self.assertIn("debuggable", detail)
+        self.assertFalse(os.path.exists(hc._storage_state_path(self.run)))
+
+    def test_apply_writes_the_snapshot_back_onto_the_device(self):
+        path = os.path.join(self.run, "state.json")
+        hc.dump(path, {"package": "com.demo", "prefs": {"flutter.token": "abc", "flutter.onboarded": True}})
+        seen = {}
+
+        def fake_stdin(parts, data, device=None):
+            seen["parts"] = parts
+            seen["data"] = data
+            return subprocess.CompletedProcess(parts, 0, b"", b"")
+
+        with mock.patch.object(hc, "_adb_shell_stdin", side_effect=fake_stdin), \
+                mock.patch.object(hc, "adb", return_value=subprocess.CompletedProcess([], 0, b"", b"")):
+            ok, detail = hc._apply_storage_state(self.run, "emulator-5554", path)
+        self.assertTrue(ok, detail)
+        self.assertEqual(seen["parts"][:3], ["run-as", "com.demo", "sh"])
+        self.assertIn("FlutterSharedPreferences.xml", seen["parts"][-1])
+        self.assertIn("flutter.token", seen["data"])
+        self.assertIn("<boolean name=\"flutter.onboarded\" value=\"true\" />", seen["data"])
+
+    def test_apply_says_so_when_the_write_is_refused(self):
+        path = os.path.join(self.run, "state.json")
+        hc.dump(path, {"package": "com.demo", "prefs": {"flutter.token": "abc"}})
+        refused = subprocess.CompletedProcess([], 1, b"", b"run-as: package not debuggable")
+        with mock.patch.object(hc, "_adb_shell_stdin", return_value=refused), \
+                mock.patch.object(hc, "adb", return_value=subprocess.CompletedProcess([], 0, b"", b"")):
+            ok, detail = hc._apply_storage_state(self.run, None, path)
+        self.assertFalse(ok)
+        self.assertIn("debuggable", detail)
+
+    def test_apply_without_a_snapshot_says_what_to_run(self):
+        ok, detail = hc._apply_storage_state(self.run, None, None)
+        self.assertFalse(ok)
+        self.assertIn("no usable storage state", detail)
+
+    def test_plan_prints_and_stores_the_snapshot_path(self):
+        code, out = run_cli("plan", self.run, "--screen", "Home", "--criteria", "a,b",
+                            "--storage-state", "/tmp/session.json")
+        self.assertEqual(code, 0, out)
+        self.assertIn("storage  : /tmp/session.json", out)
+        self.assertEqual(json.load(open(os.path.join(self.run, "config.json"), encoding="utf-8"))["storage_state"],
+                         "/tmp/session.json")
+
+    def test_plan_defaults_to_no_snapshot(self):
+        code, out = run_cli("plan", self.run, "--screen", "Home", "--criteria", "a,b")
+        self.assertEqual(code, 0, out)
+        self.assertIn("storage  : none", out)

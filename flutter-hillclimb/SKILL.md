@@ -236,6 +236,8 @@ hc start --strict-delta | --all-states     # override default delta filter (chan
 hc start --api gemini                      # optional automated vision API (user-chosen; uses GEMINI_API_KEY)
 hc start --reviewer-mode api               # same, but the provider is inferred from the key that is set
 hc start --motion gif                      # also record motion: off | video | filmstrip | gif | apng (8 live frames, Pillow only)
+hc storage save|apply                      # snapshot the app's SharedPreferences, or write one back before a capture
+hc start --storage-state session.json      # start the app in a saved state (a screen behind onboarding or a login)
 hc start --golden-from test/goldens        # stage golden/widget-test images into shots/<label>/<theme>/ and judge them
 hc start --golden                          # judge images you already staged in shots/<label>/<theme>/
 hc start --label final                     # optional final score, reusing the last kept captures

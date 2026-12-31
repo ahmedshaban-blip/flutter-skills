@@ -207,3 +207,24 @@ prints why and the stills carry on.
 
 Motion is recorded once per device, before the still capture, while the app is on the target screen. It is a review
 aid, never an input to the blind comparison: the reviewer still sees the two still folders and nothing else.
+
+## A screen behind onboarding or a login (`--storage-state`)
+
+Some screens are only reachable after onboarding, a login or a seeded list. `hc storage` snapshots the app's
+SharedPreferences and writes one back, so a capture can start there instead of tapping through it every round:
+
+```sh
+hc storage save .hillclimb/home --to session.json   # read the running app's shared_prefs into one JSON file
+hc storage apply .hillclimb/home --from session.json --restart
+hc start --storage-state session.json               # or let every capture apply it first
+```
+
+The file is `{"package": "com.example.app", "prefs": {"flutter.token": "abc", "flutter.onboarded": true}}`, one
+entry per key, and each value keeps its own type (string, boolean, int, long, float, string set). `hc plan` stores
+the path in `config.json` and prints `storage  : session.json`; with a path set, each capture applies it before the
+first still and says so, and a snapshot that cannot be applied is reported and the capture continues.
+
+Both directions go through `adb shell run-as <package>`, so the app must be a debuggable build (`flutter run` or a
+debug APK). A release build refuses, and the message says that rather than failing silently. On Flutter the keys
+land in `FlutterSharedPreferences.xml`; the app reads them at startup, which is why `apply --restart` force-stops
+and relaunches it. Nothing here touches the images, the manifest or the review.
