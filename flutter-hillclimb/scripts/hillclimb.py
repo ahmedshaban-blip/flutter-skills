@@ -392,6 +392,7 @@ def cmd_plan(args):
     locales = parse_locales(getattr(args, "locales", None))
     reviewer_mode = getattr(args, "reviewer_mode", None)
     subagent_model = getattr(args, "subagent_model", None)
+    motion = getattr(args, "motion", None)
     return_mode = getattr(args, "return_mode", None)
     reload_method = getattr(args, "reload_method", None)
     vm_service_uri = getattr(args, "vm_service_uri", None)
@@ -412,6 +413,9 @@ def cmd_plan(args):
             changed = True
         if subagent_model is not None:
             cfg["subagent_model"] = subagent_model
+            changed = True
+        if motion:
+            cfg["motion"] = motion
             changed = True
         if return_mode:
             cfg["return_mode"] = return_mode
@@ -445,6 +449,7 @@ def cmd_plan(args):
             "states": [],
             "nav_steps": [],
             "settled": [],
+            "motion": motion or "off",
             "reviewer_mode": eff_reviewer,
             "subagent_model": subagent_model or ("pro" if eff_reviewer == "subagent" else ""),
             "return_mode": eff_return,
@@ -485,6 +490,7 @@ def cmd_plan(args):
     print(f"reload   : {rel}" + (f" ({uri})" if rel == "dds" and uri else ""))
     ret = cfg.get("return_mode") or "manual"
     print(f"return   : {ret}" + (f" (route: {cfg['route']})" if cfg.get("route") else ""))
+    print(f"motion   : {cfg.get('motion') or 'off'}")
     print(f"states   : {len(cfg.get('states') or [])} interactive state(s)")
     if cfg.get("nav_steps"):
         print(f"nav_steps: {len(cfg['nav_steps'])} step(s)")
@@ -2152,6 +2158,116 @@ def cmd_reload(args):
         ))
 
 
+# ---------- optional motion recording (off / video / filmstrip / gif / apng) ----------
+
+MOTION_MODES = ("off", "video", "filmstrip", "gif", "apng")
+MOTION_FRAMES = 8
+MOTION_INTERVAL_MS = 250
+MOTION_GIF_MS = 120
+MOTION_VIDEO_SECONDS = 5
+
+
+def _motion_dir(root, label):
+    return os.path.join(rd(root, label), "motion")
+
+
+def _capture_motion_frames(target, count, interval_ms):
+    """Grab `count` frames from the device, `interval_ms` apart. Pillow reads them, so nothing is decoded."""
+    frames = []
+    for index in range(count):
+        if index:
+            time.sleep(max(0.0, interval_ms / 1000.0))
+        frames.append(_adb_screencap(target))
+    return frames
+
+
+def _compose_filmstrip(paths, out_path, gap=2, background=(16, 17, 21)):
+    """One image: the frames side by side, each scaled to the same height."""
+    from PIL import Image
+    images = [Image.open(path).convert("RGB") for path in paths]
+    height = min(image.height for image in images)
+    scaled = [image.resize((max(1, round(image.width * height / image.height)), height), Image.LANCZOS)
+              for image in images]
+    width = sum(image.width for image in scaled) + gap * (len(scaled) - 1)
+    strip = Image.new("RGB", (width, height), background)
+    x = 0
+    for image in scaled:
+        strip.paste(image, (x, 0))
+        x += image.width + gap
+    strip.save(out_path, optimize=True)
+    return out_path
+
+
+def _compose_animation(paths, out_path, duration_ms=MOTION_GIF_MS, animated_png=False):
+    """An animated GIF or APNG from the frames, both through Pillow."""
+    from PIL import Image
+    images = [Image.open(path).convert("RGB") for path in paths]
+    if animated_png:
+        images[0].save(out_path, format="PNG", save_all=True, append_images=images[1:],
+                       duration=duration_ms, loop=0)
+    else:
+        images[0].save(out_path, format="GIF", save_all=True, append_images=images[1:],
+                       duration=duration_ms, loop=0)
+    return out_path
+
+
+def _record_video(target, out_path, seconds=MOTION_VIDEO_SECONDS):
+    """adb screenrecord on the device, then pull the mp4 into the round folder."""
+    remote = "/sdcard/hillclimb-motion.mp4"
+    proc = adb(["shell", "screenrecord", "--time-limit", str(int(seconds)), remote], target)
+    if proc.returncode != 0:
+        detail = (proc.stderr or b"").decode("utf-8", errors="ignore").strip()
+        return False, detail or "adb shell screenrecord failed"
+    pulled = adb(["pull", remote, out_path], target)
+    adb(["shell", "rm", "-f", remote], target)
+    if pulled.returncode != 0:
+        detail = (pulled.stderr or b"").decode("utf-8", errors="ignore").strip()
+        return False, detail or "adb pull failed"
+    return True, out_path
+
+
+def _capture_motion(root, label, target, mode, cfg=None, frames=MOTION_FRAMES, interval_ms=MOTION_INTERVAL_MS):
+    """Record the screen next to the still captures. Never replaces them, never touches the review images."""
+    mode = (mode or "off").strip().lower()
+    if mode == "off":
+        return None
+    if mode not in MOTION_MODES:
+        print(f"motion : unknown mode '{mode}'; use {', '.join(MOTION_MODES)}", file=sys.stderr)
+        return None
+    out_dir = _motion_dir(root, label)
+    os.makedirs(out_dir, exist_ok=True)
+    if mode == "video":
+        out_path = os.path.join(out_dir, "screen.mp4")
+        ok, detail = _record_video(target, out_path)
+        if not ok:
+            print(f"motion : video was not recorded ({detail}); the still captures are unaffected",
+                  file=sys.stderr)
+            return None
+        print(f"motion : {os.path.relpath(out_path, root)} ({MOTION_VIDEO_SECONDS}s, adb screenrecord)")
+        return out_path
+    if not _has_pillow():
+        print("motion : Pillow is required for filmstrip/gif/apng; install it with `pip install Pillow`. "
+              "The still captures are unaffected.", file=sys.stderr)
+        return None
+    raw = _capture_motion_frames(target, frames, interval_ms)
+    frame_paths = []
+    for index, data in enumerate(raw, 1):
+        path = os.path.join(out_dir, f"frame-{index:02d}.png")
+        with open(path, "wb") as fh:
+            fh.write(data)
+        frame_paths.append(path)
+    if mode == "filmstrip":
+        out_path = _compose_filmstrip(frame_paths, os.path.join(out_dir, "filmstrip.png"))
+    elif mode == "gif":
+        out_path = _compose_animation(frame_paths, os.path.join(out_dir, "motion.gif"))
+    elif mode == "apng":
+        out_path = _compose_animation(frame_paths, os.path.join(out_dir, "motion.png"), animated_png=True)
+    else:  # pragma: no cover - guarded above
+        return None
+    print(f"motion : {os.path.relpath(out_path, root)} ({len(frame_paths)} frames, {interval_ms}ms apart)")
+    return out_path
+
+
 def _capture_for_device(root, label, target, dev_prefix, themes, scroll_mode, scroll_steps, resume, want_stitch,
                         use_exact, out_dir, scroll_state, state_path, taken, stitched_files, states=None,
                         current_locale=None, src=None, hold_check=True, allow_transient=False,
@@ -2647,7 +2763,9 @@ def _capture_all(args, session):
         _probe_before_capture(root, label, cfg)
 
     capture_prefixes = []
+    motion_mode = getattr(args, "motion", None) or cfg.get("motion") or "off"
     for dev in targets:
+        _capture_motion(root, label, dev, motion_mode, cfg)
         base_prefix = ("emu" if dev.startswith("emulator-") else "device") if len(targets) > 1 else ""
         if len(targets) > 1 and base_prefix == "emu" and sum(1 for d in targets if d.startswith("emulator-")) > 1:
             base_prefix = dev.replace(":", "_")
@@ -3375,6 +3493,7 @@ def cmd_start(args):
             rounds=args.rounds, themes=args.themes, locales=getattr(args, "locales", None),
             reviewer_mode=getattr(args, "reviewer_mode", None),
             subagent_model=getattr(args, "subagent_model", None),
+            motion=getattr(args, "motion", None),
             return_mode=getattr(args, "return_mode", None),
             reload_method=getattr(args, "reload_method", None),
             vm_service_uri=getattr(args, "vm_service_uri", None),
@@ -5744,6 +5863,8 @@ def main():
     s = sub.add_parser("plan"); s.add_argument("run_dir"); s.add_argument("--screen"); s.add_argument("--criteria")
     s.add_argument("--rounds", type=int, default=4); s.add_argument("--themes")
     s.add_argument("--locales", help="optional comma-separated locales to switch via ext.hillclimb.setLocale (e.g. en,ar)")
+    s.add_argument("--motion", choices=list(MOTION_MODES),
+                   help="record the screen next to the still captures: off (default), video, filmstrip, gif, apng")
     s.add_argument("--reviewer-mode", choices=["manual", "api", "subagent"],
                    help="reviewer dispatch mode: manual (default), api (vision API; provider inferred from "
                         "GEMINI_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY, or pass --api), or isolated subagent")
@@ -5864,6 +5985,8 @@ def main():
     s.add_argument("--strict", action="store_true", help="abort before capture while lint finds a suspect")
     s.add_argument("--api", choices=["gemini", "openai", "openrouter"], help="optional automated vision API call")
     s.add_argument("--api-model"); s.add_argument("--api-url")
+    s.add_argument("--motion", choices=list(MOTION_MODES),
+                   help="record the screen next to the still captures: off (default), video, filmstrip, gif, apng")
     s.add_argument("--reviewer-mode", choices=["manual", "api", "subagent"],
                    help="override configured reviewer mode for this run (api infers the provider from "
                         "GEMINI_API_KEY / OPENAI_API_KEY / OPENROUTER_API_KEY unless --api names one)")

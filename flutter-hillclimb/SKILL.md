@@ -19,7 +19,7 @@ You do the building. You never produce a score.
 
 - **Python 3.9+**, standard library only (the script compiles and runs on 3.9, 3.10, 3.11 and 3.12).
 - **`adb` on PATH** to capture from Android. Not needed when the images come from golden/widget tests.
-- **Pillow for exact scroll capture.** It is what produces the seamless 0px-overlap pages and the stitched preview. Without it the climb still runs, but scroll capture is **approximate**: pages are sliced at fixed offsets, so they may overlap or leave a gap, and the script prints `APPROXIMATE_SCROLL` at capture time. Install with `python3 -m pip install Pillow`. Pillow also powers the upload downscale (`hc size`), the diff heatmap and the light/dark duplicate check; without it those degrade instead of failing.
+- **Pillow for exact scroll capture.** It is what produces the seamless 0px-overlap pages and the stitched preview. Without it the climb still runs, but scroll capture is **approximate**: pages are sliced at fixed offsets, so they may overlap or leave a gap, and the script prints `APPROXIMATE_SCROLL` at capture time. Install with `python3 -m pip install Pillow`. Pillow also powers the upload downscale (`hc size`), the diff heatmap, the light/dark duplicate check and the motion filmstrip/GIF/APNG; without it those degrade instead of failing. `--motion video` needs no Pillow and no ffmpeg — `adb screenrecord` writes the mp4 on the device.
 
 ## Setup (ask once, then work)
 
@@ -66,9 +66,16 @@ Setup — answer these together, and nothing is captured or edited until they ar
        Need from you: one Hot Restart (or full run) if the app was already running when the extensions were added.
    8.3 `nav-steps` — zero-code deterministic `adb` tap/back/scroll macro stored in `config.json` via `hc nav add` (works on **any** Flutter app without editing Dart code).
    8.4 `auto` — tries `hook` first if registered, falls back to `nav-steps` if configured, otherwise pauses for the user.
-9. **Criteria**: propose 3–5 for this screen, each with a one-line meaning of success. Get agreement. Frozen for the whole climb.
+9. Motion recording (optional, off by default) — choose one:
+   9.1 `off` (default) — still screenshots only.
+   9.2 `video` — records the screen with `adb screenrecord` (a 5s mp4) beside the stills.
+   9.3 `filmstrip` — 8 live frames side by side in one image.
+   9.4 `gif` — 8 live frames as an animated GIF.
+   9.5 `apng` — 8 live frames as an animated PNG.
+   Need from you: which motion record you want, or confirmation of `off`.
+10. **Criteria**: propose 3–5 for this screen, each with a one-line meaning of success. Get agreement. Frozen for the whole climb.
    Need from you: agreement on the criteria.
-10. **Budget**: 4 rounds by default.
+11. **Budget**: 4 rounds by default.
 ```
 
 ### Rules for the gate
@@ -76,7 +83,7 @@ Setup — answer these together, and nothing is captured or edited until they ar
 - Never merge two options into one line, never reword an option, never change the order,
   never drop the numbering, and never add an option that is not in the template.
 - Keep the option names exactly as written: `manual`, `api`, `subagent`, `flutter-run`,
-  `dds`, `hook`, `nav-steps`, `auto`.
+  `dds`, `hook`, `nav-steps`, `auto`, `off`, `video`, `filmstrip`, `gif`, `apng`.
 - A `Need from you:` line appears only where the answer is the user's. Anything the agent
   does itself (capturing, linting, wiring hooks, running `hc`, writing the run directory) is
   never put on the user.
@@ -228,6 +235,7 @@ hc start --resume --scroll [N]             # continue scrolling from last saved 
 hc start --strict-delta | --all-states     # override default delta filter (changed states + base screen context)
 hc start --api gemini                      # optional automated vision API (user-chosen; uses GEMINI_API_KEY)
 hc start --reviewer-mode api               # same, but the provider is inferred from the key that is set
+hc start --motion gif                      # also record motion: off | video | filmstrip | gif | apng (8 live frames, Pillow only)
 hc start --golden-from test/goldens        # stage golden/widget-test images into shots/<label>/<theme>/ and judge them
 hc start --golden                          # judge images you already staged in shots/<label>/<theme>/
 hc start --label final                     # optional final score, reusing the last kept captures

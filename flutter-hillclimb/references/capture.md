@@ -188,3 +188,22 @@ whether the edit reached the screen is the reviewer's question, and the probe ma
 It is registered under `kDebugMode` only and needs nothing but the VM Service URI, so it behaves the same with
 `flutter-run`, `dds` and `manual`. `hc start --probe` runs it before the capture; without the extension the
 capture is unchanged.
+
+## Motion, next to the stills (`--motion`)
+
+A still cannot show a transition, a shimmer or a stuck animation. `--motion` records the screen beside the normal
+capture, into `rounds/<label>/motion/`, and changes nothing about the stills:
+
+```sh
+hc start --motion gif            # off (default) | video | filmstrip | gif | apng
+```
+
+`filmstrip`, `gif` and `apng` grab **8 live frames** with `adb exec-out screencap`, 250ms apart, and compose them
+with Pillow only: `filmstrip.png` (frames side by side, each scaled to the same height), `motion.gif`
+(`duration=120ms`, looped) or `motion.png` (APNG, same timing). The raw frames stay beside the composite as
+`frame-01.png` … `frame-08.png`. `video` runs `adb screenrecord --time-limit 5` on the device and pulls
+`screen.mp4`; it needs no Pillow and no ffmpeg. If `screenrecord` is missing or refuses (some emulators), the run
+prints why and the stills carry on.
+
+Motion is recorded once per device, before the still capture, while the app is on the target screen. It is a review
+aid, never an input to the blind comparison: the reviewer still sees the two still folders and nothing else.

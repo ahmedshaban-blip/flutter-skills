@@ -38,6 +38,11 @@ A contested round - the pick was `same`, or the pick was the new capture with ex
 - the single regression was retracted -> **keep**; the pick for the new capture stands.
 - the single regression was confirmed -> **revert**.
 
+## Motion
+
+When `--motion` is on, mention the file that was recorded (`rounds/<label>/motion/…`) and that it is extra
+evidence, not the thing being judged: the blind comparison stays on the still folders.
+
 ## Never
 
 - invent, average, infer or repair a score;
