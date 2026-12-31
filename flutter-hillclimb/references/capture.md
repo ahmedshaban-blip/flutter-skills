@@ -169,3 +169,25 @@ different. The script refuses a phantom round (`PHANTOM`) instead of spending a 
 - No private data, no version numbers, no clock that gives away which is newer, no toasts or snackbars that will be gone by the next capture.
 - Inspect every image. A blank or half-rendered frame costs a reviewer pass and tells you nothing.
 - Shrink before uploading: `python3 scripts/hillclimb.py size <img> 1100`. Keep the originals in `shots/<label>/` untouched.
+
+## Probes: did the edit actually reach the screen?
+
+A screenshot can look stale for two reasons: the app had not settled, or the edit never reached it. Two debug-only
+VM Service extensions answer both, and `hc probe` calls them:
+
+```sh
+hc probe --install --src lib     # once: writes lib/app/hillclimb_debug_probe.dart and wires it before runApp(
+hc reload --restart              # so the extensions register
+hc probe --label 0               # settle + hash for round 0
+```
+
+`ext.hillclimb.framesSettled` pumps frames until nothing is scheduled, no animation or ticker is pending and the
+frame timestamp stops moving for 500ms (`--quiet-ms`), up to `--timeout-ms` (20s). `ext.hillclimb.treeHash` hashes
+each widget's runtime type plus its text. The hash is stored in `rounds/<label>/widget_tree.json` and compared with
+the nearest earlier round; an identical hash prints `WIDGET TREE UNCHANGED` and means the screenshots in front of
+the reviewer may not contain the edit at all. A colour-only change leaves the hash identical, so it is a warning,
+not a block.
+
+Both are registered under `kDebugMode` only and need nothing but the VM Service URI, so they behave the same with
+`flutter-run`, `dds` and `manual`. `hc start --probe` runs the pair before the capture; without the extensions the
+capture is unchanged.

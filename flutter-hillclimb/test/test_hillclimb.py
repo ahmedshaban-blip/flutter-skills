@@ -54,6 +54,23 @@ def png_bytes(rgb=(255, 0, 0), w=8, h=8):
             + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
 
 
+def run_cli_both(*args):
+    """Run the CLI in-process and keep stderr too, because die() writes there."""
+    argv = ["hillclimb"] + [str(a) for a in args]
+    saved = sys.argv
+    sys.argv = argv
+    out, err = io.StringIO(), io.StringIO()
+    code = 0
+    try:
+        with redirect_stdout(out), redirect_stderr(err):
+            hc.main()
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else (0 if exc.code is None else 1)
+    finally:
+        sys.argv = saved
+    return code, out.getvalue(), err.getvalue()
+
+
 def make_run(tmp, screen="Checkout", criteria="clarity,layout", themes="light,dark"):
     run = os.path.join(tmp, "run")
     os.makedirs(run, exist_ok=True)
@@ -2468,3 +2485,193 @@ class IsolatePause(Fixture):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ---------- widget-tree hash and frame-settle probes ----------
+
+class FakeVmService:
+    """A tiny stand-in for the Dart VM Service: getVM plus the two probe extensions."""
+
+    def __init__(self, settled=True, waited=420, tree_hash="aaaa1111", nodes=128, register=True):
+        import http.server
+        import socketserver
+        import threading
+
+        state = {"settled": settled, "waited": waited, "hash": tree_hash, "nodes": nodes, "register": register}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                path = self.path.split("?")[0]
+                if path.endswith("/getVM"):
+                    body = {"result": {"isolates": [{"id": "isolates/1"}]}}
+                elif "framesSettled" in path or "treeHash" in path:
+                    if not state["register"]:
+                        body = {"error": {"code": 113, "message": "method not found"}}
+                    elif "framesSettled" in path:
+                        data = {"settled": state["settled"], "waited_ms": state["waited"], "frames": 3}
+                        body = {"result": {"type": "ExtensionData", "data": json.dumps(data)}}
+                    else:
+                        data = {"hash": state["hash"], "nodes": state["nodes"]}
+                        body = {"result": {"type": "ExtensionData", "data": json.dumps(data)}}
+                else:
+                    body = {"error": {"code": 1}}
+                raw = json.dumps(body).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *args):
+                pass
+
+        self.state = state
+        self.server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}/"
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+class WidgetProbe(Fixture):
+    def vm(self, **kwargs):
+        service = FakeVmService(**kwargs)
+        self.addCleanup(service.close)
+        hc.dump(os.path.join(self.run, "config.json"), dict(self.cfg(), vm_service_uri=service.base))
+        return service
+
+    def cfg(self):
+        return hc.load(os.path.join(self.run, "config.json")) or {}
+
+    def test_the_extension_payload_is_decoded(self):
+        service = self.vm(tree_hash="cafe1234", nodes=77)
+        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.treeHash")
+        self.assertTrue(ok)
+        self.assertEqual(payload["hash"], "cafe1234")
+        self.assertEqual(payload["nodes"], 77)
+
+    def test_a_missing_extension_is_not_an_error_crash(self):
+        service = self.vm(register=False)
+        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.treeHash")
+        self.assertFalse(ok)
+        self.assertEqual(payload, {})
+
+    def test_probe_records_the_hash_and_the_settle_time(self):
+        self.vm(tree_hash="aaaa1111")
+        code, out = run_cli("probe", self.run, "--label", "0")
+        self.assertEqual(code, 0, out)
+        self.assertIn("frames : settled in 0.4s", out)
+        self.assertIn("tree   : aaaa1111 (128 node(s)), first round with a hash", out)
+        record = self.load("rounds", "0", "widget_tree.json")
+        self.assertEqual(record["hash"], "aaaa1111")
+        self.assertEqual(record["nodes"], 128)
+        self.assertIsNone(record["compared_with"])
+
+    def test_an_unchanged_tree_is_called_out(self):
+        service = self.vm(tree_hash="aaaa1111")
+        run_cli("probe", self.run, "--label", "0")
+        code, out = run_cli("probe", self.run, "--label", "1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("WIDGET TREE UNCHANGED", out)
+        self.assertIn("did not reach the app", out)
+        record = self.load("rounds", "1", "widget_tree.json")
+        self.assertTrue(record["same_as_previous"])
+        self.assertEqual(record["compared_with"], "0")
+        self.assertEqual(service.state["hash"], "aaaa1111")
+
+    def test_a_changed_tree_is_reported(self):
+        service = self.vm(tree_hash="aaaa1111")
+        run_cli("probe", self.run, "--label", "0")
+        service.state["hash"] = "bbbb2222"
+        code, out = run_cli("probe", self.run, "--label", "1")
+        self.assertEqual(code, 0, out)
+        self.assertIn("hash differs from round 0", out)
+        self.assertFalse(self.load("rounds", "1", "widget_tree.json")["same_as_previous"])
+
+    def test_frames_that_never_settle_exit_non_zero(self):
+        self.vm(settled=False, waited=20000)
+        code, out, err = run_cli_both("probe", self.run, "--label", "0")
+        self.assertEqual(code, 1)
+        self.assertIn("still busy after 20.0s", err)
+
+    def test_probe_without_the_extensions_says_how_to_add_them(self):
+        self.vm(register=False)
+        code, out, err = run_cli_both("probe", self.run, "--label", "0")
+        self.assertNotEqual(code, 0)
+        self.assertIn("does not register ext.hillclimb.framesSettled", err)
+        self.assertIn("hc probe --install --src", err)
+        self.assertIn("Nothing was captured or recorded", err)
+
+    def test_the_previous_round_is_the_nearest_numeric_one(self):
+        service = self.vm()
+        run_cli("probe", self.run, "--label", "0")
+        run_cli("probe", self.run, "--label", "2")
+        self.assertEqual(hc._previous_tree_label(self.run, "3"), "2")
+        self.assertEqual(hc._previous_tree_label(self.run, "1"), "0")
+        self.assertIsNone(hc._previous_tree_label(self.run, "final"))
+        self.assertEqual(service.state["hash"], "aaaa1111")
+
+    def test_the_probe_is_silent_when_the_app_has_no_extensions(self):
+        # The capture path must be untouched for an app without the probes.
+        self.vm(register=False)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            result = hc._probe_before_capture(self.run, "0")
+        self.assertIsNone(result)
+        self.assertEqual(out.getvalue().strip(), "")
+
+
+class ProbeWiring(Fixture):
+    def project(self, extra_main=""):
+        root = os.path.join(self.tmp, "app")
+        os.makedirs(os.path.join(root, "lib"), exist_ok=True)
+        with open(os.path.join(root, "pubspec.yaml"), "w", encoding="utf-8") as fh:
+            fh.write("name: demo_app\n")
+        main = os.path.join(root, "lib", "main.dart")
+        with open(main, "w", encoding="utf-8") as fh:
+            fh.write('import "package:flutter/material.dart";\n\nvoid main() {\n'
+                     + extra_main + '  runApp(const A());\n}\n')
+        return root, main
+
+    def test_it_creates_the_file_and_wires_it(self):
+        root, main = self.project()
+        ok, detail = hc._wire_probe_hook(self.run, os.path.join(root, "lib"))
+        self.assertTrue(ok, detail)
+        helper = os.path.join(root, "lib", "app", "hillclimb_debug_probe.dart")
+        self.assertTrue(os.path.exists(helper))
+        source = open(helper, encoding="utf-8").read()
+        self.assertIn("ext.hillclimb.treeHash", source)
+        self.assertIn("ext.hillclimb.framesSettled", source)
+        self.assertIn("if (!kDebugMode || _hillclimbProbeRegistered) return;", source)
+        wired = open(main, encoding="utf-8").read()
+        self.assertIn("import 'package:demo_app/app/hillclimb_debug_probe.dart';", wired)
+        self.assertIn("registerHillclimbDebugProbe();", wired)
+        self.assertLess(wired.index("registerHillclimbDebugProbe();"), wired.index("runApp("))
+
+    def test_it_is_idempotent(self):
+        root, main = self.project()
+        hc._wire_probe_hook(self.run, os.path.join(root, "lib"))
+        before = open(main, encoding="utf-8").read()
+        ok, detail = hc._wire_probe_hook(self.run, os.path.join(root, "lib"))
+        self.assertTrue(ok, detail)
+        self.assertIn("already registered", detail)
+        self.assertEqual(open(main, encoding="utf-8").read(), before)
+
+    def test_it_leaves_an_existing_navigate_hook_alone(self):
+        root, main = self.project()
+        hook = os.path.join(root, "lib", "app", "hillclimb_debug_extensions.dart")
+        os.makedirs(os.path.dirname(hook), exist_ok=True)
+        with open(hook, "w", encoding="utf-8") as fh:
+            fh.write("// existing navigate hook\n")
+        ok, detail = hc._wire_probe_hook(self.run, os.path.join(root, "lib"))
+        self.assertTrue(ok, detail)
+        self.assertEqual(open(hook, encoding="utf-8").read(), "// existing navigate hook\n")
+
+    def test_install_reports_that_a_reload_is_needed(self):
+        root, main = self.project()
+        code, out = run_cli("probe", self.run, "--install", "--src", os.path.join(root, "lib"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("wired ext.hillclimb.treeHash", out)
+        self.assertIn("hc reload --restart", out)
