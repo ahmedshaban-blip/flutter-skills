@@ -252,6 +252,14 @@ class GitExtension(unittest.TestCase):
         self.project = self.tmp / "project"
         self.project.mkdir()
         bootstrap(self.project)
+        # A CI runner has no global git identity; give this scratch repo its own,
+        # and one commit so HEAD is not unborn when a branch is created.
+        run(["git", "init", "-q", "."], self.project)
+        run(["git", "config", "user.email", "tests@example.com"], self.project)
+        run(["git", "config", "user.name", "SpecPilot tests"], self.project)
+        (self.project / "README.md").write_text("scratch\n", encoding="utf-8")
+        run(["git", "add", "README.md"], self.project)
+        run(["git", "commit", "-qm", "scratch"], self.project)
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
