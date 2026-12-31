@@ -23,24 +23,75 @@ You do the building. You never produce a score.
 
 ## Setup (ask once, then work)
 
-Ask for these together and wait for the answers before capturing or editing:
+Ask for these together and wait for the answers before capturing or editing.
 
-- The screen and the route that opens it. Exclusions. The complaint in the user's own words. Languages and target sizes. Which states matter (empty, loading, error, long text, RTL if the app ships Arabic, plus any BottomSheets, Dialogs, or expandable widgets inside the screen).
-- **Reviewer Mode**: let the user choose one of three modes:
-  1. `manual` (default) — user pastes into a fresh external chat window (strongest independence).
-  2. `api` — automated vision API call. The provider is inferred from whichever key is in the environment (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`); `--api gemini|openai|openrouter` names one explicitly. With no key and no `--api`, the run stops with an actionable message instead of waiting for a manual paste.
-  3. `subagent` — orchestrator spawns a **fresh, isolated read-only subagent per pass** (no code, no diff, no git, no round number, images + prompt file only) and lets the user choose a distinct `--subagent-model` (e.g. `pro` vs `flash` to separate judge and builder tiers).
-- **Reload Method** (how code edits are recompiled & reloaded between rounds — let the user choose):
-  1. `flutter-run` (recommended on Windows, 100% automatic) — user stops external IDE Run & Debug; orchestrator runs `flutter run -d <device>` as a background daemon and sends `r` (Hot Reload) / `R` (Hot Restart) to its stdin after every edit (full host recompile in <1s, zero manual clicks).
-  2. `dds` (works with VS Code / Antigravity Run & Debug) — user pastes the session's VM Service URI from Debug Console (`--vm-service-uri <URI>`); `hc reload` calls Flutter Tooling's `s0.reloadSources` / `hotReload` on DDS to trigger real host-side recompilation without stopping Run & Debug. **Self-healing (0 tokens):** whenever `hc reload` fails, it automatically runs `dart analyze --no-fatal-infos` only on `git diff` modified `.dart` files and prints `ANALYZER_PROBLEMS` — fix those exact errors and retry `hc reload` once automatically before asking the user for a new URI or manual reload.
-  3. `manual` (default) — user presses Hot Reload (`r` / ⚡) in their IDE/terminal after each edit.
-- **Return-to-Screen Mode** (optional, 0 tokens between rounds): let the user choose how to return to the exact screen/tab after reload/restart:
-  - `manual` (default) — user returns to the screen manually.
-  - `hook` — invokes generic Dart VM Service extensions `ext.hillclimb.navigate` (after Hot Restart) / `ext.hillclimb.resetView` (after Hot Reload) in <50ms at 0 tokens.
-  - `nav-steps` — zero-code deterministic `adb` tap/back/scroll macro stored in `config.json` via `hc nav add` (works on **any** Flutter app without editing Dart code).
-  - `auto` — tries `hook` first if registered, falls back to `nav-steps` if configured, otherwise pauses for the user.
-- **Criteria**: propose 3–5 for this screen, each with a one-line meaning of success. Get agreement. Frozen for the whole climb.
-- **Budget**: 4 rounds by default.
+### Send the gate exactly as written
+
+The block below is the gate. Paste it as it is: every option on its own line, every option
+carrying its number, nothing merged, nothing reworded, nothing reordered. Fill nothing in
+and paraphrase nothing; a `Need from you:` line appears only where the thing is the user's
+to supply.
+
+```text
+Setup — answer these together, and nothing is captured or edited until they are answered
+
+1. The screen and the route that opens it.
+   Need from you: the screen and its route.
+2. Exclusions.
+   Need from you: what must not change.
+3. The complaint in your own words.
+   Need from you: the complaint, in your words.
+4. Languages and target sizes.
+   Need from you: the languages and the target sizes.
+5. Which states matter (empty, loading, error, long text, RTL if the app ships Arabic, plus any BottomSheets, Dialogs, or expandable widgets inside the screen).
+   Need from you: which of those states matter.
+6. Reviewer Mode — choose one of three:
+   6.1 `manual` (default) — user pastes into a fresh external chat window (strongest independence).
+       Need from you: paste each brief into a fresh external chat and send the reply back.
+   6.2 `api` — automated vision API call. The provider is inferred from whichever key is in the environment (`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`); `--api gemini|openai|openrouter` names one explicitly. With no key and no `--api`, the run stops with an actionable message instead of waiting for a manual paste.
+       Need from you: only when no key is set in the environment.
+   6.3 `subagent` — orchestrator spawns a **fresh, isolated read-only subagent per pass** (no code, no diff, no git, no round number, images + prompt file only) and lets the user choose a distinct `--subagent-model` (e.g. `pro` vs `flash` to separate judge and builder tiers).
+       Need from you: the subagent model, if you want one other than the default.
+7. Reload Method (how code edits are recompiled & reloaded between rounds) — choose one:
+   7.1 `flutter-run` (recommended on Windows, 100% automatic) — user stops external IDE Run & Debug; orchestrator runs `flutter run -d <device>` as a background daemon and sends `r` (Hot Reload) / `R` (Hot Restart) to its stdin after every edit (full host recompile in <1s, zero manual clicks).
+       Need from you: stop the external IDE Run & Debug.
+   7.2 `dds` (works with VS Code / Antigravity Run & Debug) — user pastes the session's VM Service URI from Debug Console (`--vm-service-uri <URI>`); `hc reload` calls Flutter Tooling's `s0.reloadSources` / `hotReload` on DDS to trigger real host-side recompilation without stopping Run & Debug. **Self-healing (0 tokens):** whenever `hc reload` fails, it automatically runs `dart analyze --no-fatal-infos` only on `git diff` modified `.dart` files and prints `ANALYZER_PROBLEMS` — fix those exact errors and retry `hc reload` once automatically before asking the user for a new URI or manual reload.
+       Need from you: the session's VM Service URI from the Debug Console.
+   7.3 `manual` (default) — user presses Hot Reload (`r` / ⚡) in their IDE/terminal after each edit.
+       Need from you: press Hot Reload after each edit.
+8. Return-to-Screen Mode (optional, 0 tokens between rounds) — choose one:
+   8.1 `manual` (default) — user returns to the screen manually.
+       Need from you: return to the screen after each reload.
+   8.2 `hook` — invokes generic Dart VM Service extensions `ext.hillclimb.navigate` (after Hot Restart) / `ext.hillclimb.resetView` (after Hot Reload) in <50ms at 0 tokens.
+       Need from you: one Hot Restart (or full run) if the app was already running when the extensions were added.
+   8.3 `nav-steps` — zero-code deterministic `adb` tap/back/scroll macro stored in `config.json` via `hc nav add` (works on **any** Flutter app without editing Dart code).
+   8.4 `auto` — tries `hook` first if registered, falls back to `nav-steps` if configured, otherwise pauses for the user.
+9. **Criteria**: propose 3–5 for this screen, each with a one-line meaning of success. Get agreement. Frozen for the whole climb.
+   Need from you: agreement on the criteria.
+10. **Budget**: 4 rounds by default.
+```
+
+### Rules for the gate
+
+- Never merge two options into one line, never reword an option, never change the order,
+  never drop the numbering, and never add an option that is not in the template.
+- Keep the option names exactly as written: `manual`, `api`, `subagent`, `flutter-run`,
+  `dds`, `hook`, `nav-steps`, `auto`.
+- A `Need from you:` line appears only where the answer is the user's. Anything the agent
+  does itself (capturing, linting, wiring hooks, running `hc`, writing the run directory) is
+  never put on the user.
+- If the user answers some items and not others, ask again only for the missing ones, under
+  their original numbers.
+
+### Self-check before sending
+
+All five must hold. If one fails, do not patch the text by hand: paste the template again.
+
+1. Every option sits on its own line.
+2. Every option carries its number from the template.
+3. No two options share a line.
+4. No `Need from you:` line asks for something the agent does itself.
+5. The option names match the template exactly.
 
 Then:
 
