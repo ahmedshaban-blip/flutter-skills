@@ -35,6 +35,26 @@ AREAS = {
 }
 
 
+INTERPOLATION = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*")
+USER_TEXT = re.compile(r"[A-Za-z\u0600-\u06FF]{2,}")
+LITERAL = re.compile(r"(?:Text\(\s*|labelText:\s*|hintText:\s*)['\"]([^'\"]*)['\"]")
+
+
+def hardcoded_lines(text):
+    """Literals that put real copy on screen.
+
+    Only the literal is judged, not the line around it. A literal made only of
+    an interpolation (`Text('$count')`) carries a value, not translatable text,
+    so it is not a hardcoded-string finding. Real copy that happens to start
+    with an interpolation still counts.
+    """
+    total = 0
+    for match in LITERAL.finditer(text):
+        if USER_TEXT.search(INTERPOLATION.sub(" ", match.group(1))):
+            total += 1
+    return total
+
+
 def dart_files(root):
     return [path for path in files(root, {".dart"}) if "lib" in path.parts and "test" not in path.parts]
 
@@ -66,7 +86,9 @@ def duplicates(root, darts, window=8):
     blocks = {}
     for path in darts:
         lines = [re.sub(r"\s+", " ", line).strip() for line in read(path).splitlines()]
-        lines = [line for line in lines if len(line) > 24 and not line.startswith("//")]
+        lines = [line for line in lines
+                 if len(line) > 24
+                 and not line.startswith(("//", "import ", "export ", "part "))]
         for index in range(len(lines) - window + 1):
             digest = hashlib.sha1("\n".join(lines[index:index + window]).encode()).hexdigest()
             entry = blocks.setdefault(digest, {"files": set(), "sample": lines[index]})

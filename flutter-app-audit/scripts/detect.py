@@ -29,9 +29,10 @@ def build(root):
         if (root / "lib").is_dir() else []
     found = code_scan.signals(root, darts)
     l10n = flutter_project.l10n(root)
-    l10n["hardcoded"] = [{"file": item["file"], "count": len(code_scan.re.findall(code_scan.AREAS["l10n"],
-                                                              flutter_project.read(root / item["file"])))}
-                         for item in found["files"] if "l10n" in item["areas"]][:20]
+    l10n["hardcoded"] = [{"file": item["file"], "count": code_scan.hardcoded_lines(
+                                 flutter_project.read(root / item["file"]))}
+                         for item in found["files"] if "l10n" in item["areas"]]
+    l10n["hardcoded"] = [item for item in l10n["hardcoded"] if item["count"]][:20]
     return {
         "root": str(root),
         "project": {"name": spec["name"], "environment": spec["environment"],

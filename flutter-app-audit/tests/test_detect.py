@@ -108,3 +108,56 @@ class DetectTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DetectorFalsePositiveTest(unittest.TestCase):
+    """Three shapes the detector used to report as defects and should not."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        build_project(self.root)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def detect(self):
+        done = run(self.root)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        return json.loads(done.stdout)
+
+    def write(self, relative, text):
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def test_a_literal_that_is_only_an_interpolation_is_not_hardcoded(self):
+        self.write("lib/features/home/badge.dart",
+                   "import 'package:flutter/material.dart';\n"
+                   "Widget badge(int count) => Text('$count');\n")
+        hardcoded = self.detect()["l10n"]["hardcoded"]
+        self.assertNotIn("lib/features/home/badge.dart", [item["file"] for item in hardcoded])
+
+    def test_real_copy_in_the_same_place_is_still_hardcoded(self):
+        self.write("lib/features/home/badge.dart",
+                   "import 'package:flutter/material.dart';\n"
+                   "Widget badge(int count) => Text('$count items in your cart');\n")
+        hardcoded = self.detect()["l10n"]["hardcoded"]
+        self.assertIn("lib/features/home/badge.dart", [item["file"] for item in hardcoded])
+
+    def test_a_shared_import_block_is_not_a_duplicate_block(self):
+        imports = "".join("import 'package:flutter/material.dart';\n" for _ in range(9))
+        self.write("lib/features/home/one.dart", imports + "class One {}\n")
+        self.write("lib/features/home/two.dart", imports + "class Two {}\n")
+        duplicates = self.detect()["duplicates"]
+        pairs = [tuple(item["files"]) for item in duplicates]
+        self.assertNotIn(("lib/features/home/one.dart", "lib/features/home/two.dart"), pairs)
+        self.assertIn(("lib/core/dup_a.dart", "lib/core/dup_b.dart"), pairs)
+
+    def test_arb_metadata_in_the_template_is_not_a_missing_translation(self):
+        self.write("l10n/app_en.arb",
+                   '{"hello": "Hello", "@hello": {"description": "greeting"}}')
+        self.write("l10n/app_ar.arb", '{"hello": "marhaba"}')
+        data = self.detect()["l10n"]
+        self.assertEqual(data["missing"], {})
+        self.assertEqual(data["missing_total"], {})

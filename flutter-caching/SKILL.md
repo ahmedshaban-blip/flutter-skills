@@ -26,8 +26,8 @@ Not for choosing a state library, designing a backend schema, or making a slow A
 5. **Implement exactly the picks.** Never a type he did not pick, and never silently drop one he did.
 6. **No Repository requirement.** Use what the project has ([decisions.md](references/decisions.md)).
 7. **No second cache.** Look for one the project already has (a store, an interceptor, a persistence flag) before adding anything, and if the SDK caches (Firestore), enable that instead of mirroring it.
-8. **Every key carries the user id and a schema version,** and sign-out clears that user's entries in a named file.
-9. **No number of your own.** No default TTL, no default size cap. Measure, then ask.
+8. **Every key carries the user id and a schema version,** and sign-out clears that user's entries in a named file. An app with no accounts has no user id: say so in one line, key on the schema version alone, and name what would have to change the day sign-in is added.
+9. **No number of your own.** No default TTL, no default size cap. Measure, then ask. When there is no device to measure on, do not invent a number: say in one line that it cannot be measured here, ship with no expiry and the entry overwritten on every successful load, and record that the TTL is still owed.
 10. **Sensitive data is encrypted, always,** and you list what you classified as sensitive so the user can correct it. Tokens, one-time codes and expiring signed URLs are not cached at all.
 11. **No package without approval.** Present the exact list, version and reason, and wait before touching `pubspec.yaml`.
 12. **Tests are part of the change:** hit, miss, network failure with a cache, network failure without.

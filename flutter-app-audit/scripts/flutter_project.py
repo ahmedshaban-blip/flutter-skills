@@ -123,13 +123,18 @@ def l10n(root):
     info["template"] = base
     info["enabled"] = True
     info["arb"] = [{"file": path, "keys": len(keys)} for path, keys in sorted(arb.items())]
+    # `@key` entries are placeholder metadata for the template, not strings the
+    # user sees, so a translation file that omits them is complete.
+    def user_keys(values):
+        return {value for value in values if not value.startswith("@")}
+
     for path, keys in sorted(arb.items()):
         if path == base:
             continue
-        missing = sorted(set(arb[base]) - set(keys))
+        missing = sorted(user_keys(arb[base]) - user_keys(keys))
         if missing:
             info["missing"][path] = missing[:20]
             info["missing_total"][path] = len(missing)
-        if set(keys) - set(arb[base]):
-            info["extra"][path] = sorted(set(keys) - set(arb[base]))[:20]
+        if user_keys(keys) - user_keys(arb[base]):
+            info["extra"][path] = sorted(user_keys(keys) - user_keys(arb[base]))[:20]
     return info
