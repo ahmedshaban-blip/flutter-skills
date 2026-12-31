@@ -4373,7 +4373,7 @@ PROBE_TIMEOUT_S = (PROBE_TIMEOUT_MS / 1000) + 5
 
 PROBE_HELPER_SOURCE = """\
 // hillclimb: debug-only VM Service probes, added by the flutter-hillclimb skill.
-// Registers ext.hillclimb.treeHash and ext.hillclimb.framesSettled in debug builds only.
+// Registers ext.hillclimb.framesSettled in debug builds only.
 // Additive by design: nothing here runs in a release build.
 import 'dart:convert';
 import 'dart:developer' as developer;
@@ -4387,50 +4387,12 @@ void registerHillclimbDebugProbe() {
   if (!kDebugMode || _hillclimbProbeRegistered) return;
   _hillclimbProbeRegistered = true;
 
-  developer.registerExtension('ext.hillclimb.treeHash', (_, params) async {
-    final payload = <String, Object?>{};
-    final root = WidgetsBinding.instance.rootElement;
-    if (root == null) {
-      payload['hash'] = '';
-      payload['nodes'] = 0;
-      payload['error'] = 'no root element yet';
-      return developer.ServiceExtensionResponse.result(jsonEncode(payload));
-    }
-    final buffer = StringBuffer();
-    var nodes = 0;
-    void visit(Element element) {
-      nodes += 1;
-      final widget = element.widget;
-      buffer.write(widget.runtimeType.toString());
-      buffer.write('|');
-      if (widget is Text && widget.data != null) buffer.write(widget.data);
-      if (widget is RichText) buffer.write(widget.text.toPlainText());
-      if (widget is EditableText) buffer.write(widget.controller.text);
-      buffer.write('\\n');
-      element.visitChildren(visit);
-    }
-
-    visit(root);
-    payload['hash'] = _hillclimbHash(buffer.toString());
-    payload['nodes'] = nodes;
-    return developer.ServiceExtensionResponse.result(jsonEncode(payload));
-  });
-
   developer.registerExtension('ext.hillclimb.framesSettled', (_, params) async {
     final quietMs = int.tryParse(params['quiet_ms'] ?? '') ?? 500;
     final timeoutMs = int.tryParse(params['timeout_ms'] ?? '') ?? 20000;
     final payload = await _hillclimbWaitForFrames(quietMs, timeoutMs);
     return developer.ServiceExtensionResponse.result(jsonEncode(payload));
   });
-}
-
-String _hillclimbHash(String text) {
-  var hash = 0x811c9dc5;
-  for (final unit in text.codeUnits) {
-    hash ^= unit;
-    hash = (hash * 0x01000193) & 0xFFFFFFFF;
-  }
-  return hash.toRadixString(16).padLeft(8, '0');
 }
 
 Future<Map<String, Object?>> _hillclimbWaitForFrames(int quietMs, int timeoutMs) async {
@@ -4477,8 +4439,16 @@ def _wire_probe_hook(root, src, session=None):
     for path in files:
         with open(path, encoding="utf-8", errors="ignore") as fh:
             text = fh.read()
-        if "ext.hillclimb.treeHash" in text and "registerExtension" in text:
-            return True, f"ext.hillclimb.treeHash is already registered in {os.path.basename(path)}"
+        if "ext.hillclimb.framesSettled" in text and "registerExtension" in text:
+            helper = os.path.join(_project_root(src), PROBE_HELPER_REL)
+            if os.path.isfile(helper):
+                with open(helper, encoding="utf-8", errors="ignore") as fh:
+                    if "ext.hillclimb.treeHash" in fh.read():
+                        with open(helper, "w", encoding="utf-8") as out:
+                            out.write(PROBE_HELPER_SOURCE)
+                        return True, (f"updated {os.path.basename(helper)}: dropped the tree-hash extension, "
+                                      "keeping the frame-settle one. Reload once (`hc reload --restart`).")
+            return True, f"ext.hillclimb.framesSettled is already registered in {os.path.basename(path)}"
     project_root = _project_root(src)
     main_file = None
     for path in files:
@@ -4509,7 +4479,7 @@ def _wire_probe_hook(root, src, session=None):
             fh.write("".join(lines))
         _record_edit(root, main_file, call, "probe-line", session, "registered the probe extensions")
     made = f"created {os.path.relpath(helper, project_root)}" if created else "probe file already present"
-    return True, f"wired ext.hillclimb.treeHash and ext.hillclimb.framesSettled ({made}; edited {os.path.basename(main_file)})"
+    return True, f"wired ext.hillclimb.framesSettled ({made}; edited {os.path.basename(main_file)})"
 
 
 def _vm_service_call_extension_json(http_base, ext_name, params=None, timeout=30.0):
@@ -4555,43 +4525,8 @@ def _probe_base_url(root, cfg=None):
     return base, port
 
 
-def _widget_tree_file(root, label):
-    return os.path.join(rd(root, label), "widget_tree.json")
-
-
-def _previous_tree_label(root, label):
-    rounds_dir = os.path.join(root, "rounds")
-    if not str(label).isdigit() or not os.path.isdir(rounds_dir):
-        return None
-    earlier = [int(name) for name in os.listdir(rounds_dir)
-               if name.isdigit() and int(name) < int(label) and os.path.isfile(_widget_tree_file(root, name))]
-    return str(max(earlier)) if earlier else None
-
-
-def _compare_widget_tree(root, label, payload):
-    """Store this round's tree hash and say plainly when the widget tree did not change since the last one."""
-    previous = _previous_tree_label(root, label)
-    record = {"label": label, "when": now(), "hash": payload.get("hash", ""),
-              "nodes": payload.get("nodes", 0), "compared_with": previous}
-    previous_hash = ""
-    if previous:
-        previous_hash = (load(_widget_tree_file(root, previous)) or {}).get("hash") or ""
-    record["same_as_previous"] = bool(previous_hash) and previous_hash == record["hash"]
-    os.makedirs(rd(root, label), exist_ok=True)
-    dump(_widget_tree_file(root, label), record)
-    if not previous or not previous_hash:
-        return previous, ""
-    if record["same_as_previous"]:
-        return previous, (
-            f"WIDGET TREE UNCHANGED: {record['nodes']} node(s) hash the same as round {previous}. "
-            "If you changed the UI, the edit did not reach the app: reload, then probe again before "
-            "judging these screenshots. A theme or colour change alone looks exactly like this."
-        )
-    return previous, f"widget tree: {record['nodes']} node(s), hash differs from round {previous}"
-
-
 def cmd_probe(args):
-    """Settle the frames and record the widget-tree hash for a round, without taking a screenshot."""
+    """Settle the frame loop for a round, without taking a screenshot."""
     root = args.run_dir
     label = str(args.label or "0")
     cfg = config_for(root) if os.path.exists(os.path.join(root, "config.json")) else {}
@@ -4624,16 +4559,6 @@ def cmd_probe(args):
             print(f"frames : settled in {waited / 1000:.1f}s ({settle.get('frames', 0)} frame(s))")
         else:
             print(f"frames : still busy after {waited / 1000:.1f}s", file=sys.stderr)
-        ok, tree = _vm_service_call_extension_json(base, "ext.hillclimb.treeHash", {}, timeout=10.0)
-        if not ok:
-            die("the app does not register ext.hillclimb.treeHash, so there is no widget-tree hash to compare.")
-        if tree.get("error"):
-            print(f"tree   : {tree.get('error')}", file=sys.stderr)
-        previous, message = _compare_widget_tree(root, label, tree)
-        print(f"tree   : {tree.get('hash')} ({tree.get('nodes', 0)} node(s))"
-              + (f", compared with round {previous}" if previous else ", first round with a hash"))
-        if message:
-            print(message)
         if not settle.get("settled"):
             sys.exit(1)
     finally:
@@ -4641,7 +4566,7 @@ def cmd_probe(args):
 
 
 def _probe_before_capture(root, label, cfg=None):
-    """Settle the frames and record the widget-tree hash, when the app registers the probes.
+    """Settle the frame loop when the app registers the probe.
 
     Silent and harmless when it cannot: an app without the extensions, or no VM Service, captures as before.
     """
@@ -4659,12 +4584,6 @@ def _probe_before_capture(root, label, cfg=None):
             print(f"frames : settled in {waited / 1000:.1f}s ({settle.get('frames', 0)} frame(s))")
         else:
             print(f"frames : still busy after {waited / 1000:.1f}s - capturing anyway", file=sys.stderr)
-        ok, tree = _vm_service_call_extension_json(base, "ext.hillclimb.treeHash", {}, timeout=10.0)
-        if not ok:
-            return settle
-        previous, message = _compare_widget_tree(root, label, tree)
-        if previous:
-            print(message)
         return settle
     finally:
         _cleanup_vm_forward(port)
@@ -5875,7 +5794,7 @@ def main():
     s.add_argument("--src", help="Dart source path (lib, or the screen's own folder) so a screen that "
                                  "navigates on its own can be located and held before the capture")
     s.add_argument("--probe", action="store_true",
-                   help="settle the frames and record the widget-tree hash before capturing "
+                   help="settle the frame loop before capturing "
                         "(needs the probe extensions: hc probe --install --src lib)")
     s.add_argument("--no-hold-check", action="store_true",
                    help="skip the second frame taken after the baseline (turns the transient check off)")
@@ -5932,7 +5851,7 @@ def main():
     s.add_argument("--src", help="Dart source path (lib, or the screen's own folder) so a screen that "
                                  "navigates on its own can be located and held before the capture")
     s.add_argument("--probe", action="store_true",
-                   help="settle the frames and record the widget-tree hash before capturing "
+                   help="settle the frame loop before capturing "
                         "(needs the probe extensions: hc probe --install --src lib)")
     s.add_argument("--no-hold-check", action="store_true",
                    help="skip the second frame taken after the baseline (turns the transient check off)")

@@ -2487,31 +2487,28 @@ if __name__ == "__main__":
     unittest.main(verbosity=2)
 
 
-# ---------- widget-tree hash and frame-settle probes ----------
+# ---------- frame-settle probe ----------
 
 class FakeVmService:
     """A tiny stand-in for the Dart VM Service: getVM plus the two probe extensions."""
 
-    def __init__(self, settled=True, waited=420, tree_hash="aaaa1111", nodes=128, register=True):
+    def __init__(self, settled=True, waited=420, register=True):
         import http.server
         import socketserver
         import threading
 
-        state = {"settled": settled, "waited": waited, "hash": tree_hash, "nodes": nodes, "register": register}
+        state = {"settled": settled, "waited": waited, "register": register}
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 path = self.path.split("?")[0]
                 if path.endswith("/getVM"):
                     body = {"result": {"isolates": [{"id": "isolates/1"}]}}
-                elif "framesSettled" in path or "treeHash" in path:
+                elif "framesSettled" in path:
                     if not state["register"]:
                         body = {"error": {"code": 113, "message": "method not found"}}
-                    elif "framesSettled" in path:
-                        data = {"settled": state["settled"], "waited_ms": state["waited"], "frames": 3}
-                        body = {"result": {"type": "ExtensionData", "data": json.dumps(data)}}
                     else:
-                        data = {"hash": state["hash"], "nodes": state["nodes"]}
+                        data = {"settled": state["settled"], "waited_ms": state["waited"], "frames": 3}
                         body = {"result": {"type": "ExtensionData", "data": json.dumps(data)}}
                 else:
                     body = {"error": {"code": 1}}
@@ -2546,49 +2543,25 @@ class WidgetProbe(Fixture):
         return hc.load(os.path.join(self.run, "config.json")) or {}
 
     def test_the_extension_payload_is_decoded(self):
-        service = self.vm(tree_hash="cafe1234", nodes=77)
-        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.treeHash")
+        service = self.vm(waited=900)
+        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.framesSettled")
         self.assertTrue(ok)
-        self.assertEqual(payload["hash"], "cafe1234")
-        self.assertEqual(payload["nodes"], 77)
+        self.assertEqual(payload["waited_ms"], 900)
+        self.assertEqual(payload["frames"], 3)
 
     def test_a_missing_extension_is_not_an_error_crash(self):
         service = self.vm(register=False)
-        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.treeHash")
+        ok, payload = hc._vm_service_call_extension_json(service.base, "ext.hillclimb.framesSettled")
         self.assertFalse(ok)
         self.assertEqual(payload, {})
 
-    def test_probe_records_the_hash_and_the_settle_time(self):
-        self.vm(tree_hash="aaaa1111")
+    def test_probe_reports_the_settle_time_and_nothing_else(self):
+        self.vm(waited=420)
         code, out = run_cli("probe", self.run, "--label", "0")
         self.assertEqual(code, 0, out)
         self.assertIn("frames : settled in 0.4s", out)
-        self.assertIn("tree   : aaaa1111 (128 node(s)), first round with a hash", out)
-        record = self.load("rounds", "0", "widget_tree.json")
-        self.assertEqual(record["hash"], "aaaa1111")
-        self.assertEqual(record["nodes"], 128)
-        self.assertIsNone(record["compared_with"])
-
-    def test_an_unchanged_tree_is_called_out(self):
-        service = self.vm(tree_hash="aaaa1111")
-        run_cli("probe", self.run, "--label", "0")
-        code, out = run_cli("probe", self.run, "--label", "1")
-        self.assertEqual(code, 0, out)
-        self.assertIn("WIDGET TREE UNCHANGED", out)
-        self.assertIn("did not reach the app", out)
-        record = self.load("rounds", "1", "widget_tree.json")
-        self.assertTrue(record["same_as_previous"])
-        self.assertEqual(record["compared_with"], "0")
-        self.assertEqual(service.state["hash"], "aaaa1111")
-
-    def test_a_changed_tree_is_reported(self):
-        service = self.vm(tree_hash="aaaa1111")
-        run_cli("probe", self.run, "--label", "0")
-        service.state["hash"] = "bbbb2222"
-        code, out = run_cli("probe", self.run, "--label", "1")
-        self.assertEqual(code, 0, out)
-        self.assertIn("hash differs from round 0", out)
-        self.assertFalse(self.load("rounds", "1", "widget_tree.json")["same_as_previous"])
+        self.assertNotIn("tree", out.lower().replace("trees", ""))
+        self.assertFalse(os.path.exists(os.path.join(self.run, "rounds", "0", "widget_tree.json")))
 
     def test_frames_that_never_settle_exit_non_zero(self):
         self.vm(settled=False, waited=20000)
@@ -2603,15 +2576,6 @@ class WidgetProbe(Fixture):
         self.assertIn("does not register ext.hillclimb.framesSettled", err)
         self.assertIn("hc probe --install --src", err)
         self.assertIn("Nothing was captured or recorded", err)
-
-    def test_the_previous_round_is_the_nearest_numeric_one(self):
-        service = self.vm()
-        run_cli("probe", self.run, "--label", "0")
-        run_cli("probe", self.run, "--label", "2")
-        self.assertEqual(hc._previous_tree_label(self.run, "3"), "2")
-        self.assertEqual(hc._previous_tree_label(self.run, "1"), "0")
-        self.assertIsNone(hc._previous_tree_label(self.run, "final"))
-        self.assertEqual(service.state["hash"], "aaaa1111")
 
     def test_the_probe_is_silent_when_the_app_has_no_extensions(self):
         # The capture path must be untouched for an app without the probes.
@@ -2642,8 +2606,8 @@ class ProbeWiring(Fixture):
         helper = os.path.join(root, "lib", "app", "hillclimb_debug_probe.dart")
         self.assertTrue(os.path.exists(helper))
         source = open(helper, encoding="utf-8").read()
-        self.assertIn("ext.hillclimb.treeHash", source)
         self.assertIn("ext.hillclimb.framesSettled", source)
+        self.assertNotIn("ext.hillclimb.treeHash", source)
         self.assertIn("if (!kDebugMode || _hillclimbProbeRegistered) return;", source)
         wired = open(main, encoding="utf-8").read()
         self.assertIn("import 'package:demo_app/app/hillclimb_debug_probe.dart';", wired)
@@ -2673,5 +2637,20 @@ class ProbeWiring(Fixture):
         root, main = self.project()
         code, out = run_cli("probe", self.run, "--install", "--src", os.path.join(root, "lib"))
         self.assertEqual(code, 0, out)
-        self.assertIn("wired ext.hillclimb.treeHash", out)
+        self.assertIn("wired ext.hillclimb.framesSettled", out)
         self.assertIn("hc reload --restart", out)
+
+    def test_an_old_probe_file_loses_the_tree_hash_on_the_next_install(self):
+        root, main = self.project()
+        helper = os.path.join(root, "lib", "app", "hillclimb_debug_probe.dart")
+        os.makedirs(os.path.dirname(helper), exist_ok=True)
+        with open(helper, "w", encoding="utf-8") as fh:
+            fh.write("// old probe\nvoid registerHillclimbDebugProbe() {}\n"
+                     "// ext.hillclimb.treeHash and ext.hillclimb.framesSettled\n"
+                     "// developer.registerExtension('ext.hillclimb.framesSettled', ...)\n")
+        ok, detail = hc._wire_probe_hook(self.run, os.path.join(root, "lib"))
+        self.assertTrue(ok, detail)
+        self.assertIn("dropped the tree-hash extension", detail)
+        rewritten = open(helper, encoding="utf-8").read()
+        self.assertNotIn("treeHash", rewritten)
+        self.assertIn("ext.hillclimb.framesSettled", rewritten)

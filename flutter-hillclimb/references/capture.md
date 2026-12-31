@@ -172,22 +172,19 @@ different. The script refuses a phantom round (`PHANTOM`) instead of spending a 
 
 ## Probes: did the edit actually reach the screen?
 
-A screenshot can look stale for two reasons: the app had not settled, or the edit never reached it. Two debug-only
-VM Service extensions answer both, and `hc probe` calls them:
+A screenshot can look stale because the app had not settled. One debug-only VM Service extension answers that, and
+`hc probe` calls it:
 
 ```sh
 hc probe --install --src lib     # once: writes lib/app/hillclimb_debug_probe.dart and wires it before runApp(
-hc reload --restart              # so the extensions register
-hc probe --label 0               # settle + hash for round 0
+hc reload --restart              # so the extension registers
+hc probe --label 0               # settle the frames for round 0
 ```
 
 `ext.hillclimb.framesSettled` pumps frames until nothing is scheduled, no animation or ticker is pending and the
-frame timestamp stops moving for 500ms (`--quiet-ms`), up to `--timeout-ms` (20s). `ext.hillclimb.treeHash` hashes
-each widget's runtime type plus its text. The hash is stored in `rounds/<label>/widget_tree.json` and compared with
-the nearest earlier round; an identical hash prints `WIDGET TREE UNCHANGED` and means the screenshots in front of
-the reviewer may not contain the edit at all. A colour-only change leaves the hash identical, so it is a warning,
-not a block.
+frame timestamp stops moving for 500ms (`--quiet-ms`), up to `--timeout-ms` (20s). It reports time and frames only:
+whether the edit reached the screen is the reviewer's question, and the probe makes no claim about it.
 
-Both are registered under `kDebugMode` only and need nothing but the VM Service URI, so they behave the same with
-`flutter-run`, `dds` and `manual`. `hc start --probe` runs the pair before the capture; without the extensions the
+It is registered under `kDebugMode` only and needs nothing but the VM Service URI, so it behaves the same with
+`flutter-run`, `dds` and `manual`. `hc start --probe` runs it before the capture; without the extension the
 capture is unchanged.
