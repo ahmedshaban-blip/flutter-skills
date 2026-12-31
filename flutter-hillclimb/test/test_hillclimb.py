@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -2654,3 +2655,98 @@ class ProbeWiring(Fixture):
         rewritten = open(helper, encoding="utf-8").read()
         self.assertNotIn("treeHash", rewritten)
         self.assertIn("ext.hillclimb.framesSettled", rewritten)
+
+
+class MotionCaptureTest(unittest.TestCase):
+    """--motion records beside the stills: Pillow composes the frames, ffmpeg is never involved."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.run = os.path.join(self.tmp, "run")
+        os.makedirs(self.run, exist_ok=True)
+
+    def _frames(self):
+        colors = [(i * 20, 40, 200 - i * 20) for i in range(8)]
+        return [png_bytes(rgb=color, w=16, h=24) for color in colors]
+
+    def test_off_writes_nothing(self):
+        self.assertIsNone(hc._capture_motion(self.run, "0", None, "off"))
+        self.assertFalse(os.path.exists(hc._motion_dir(self.run, "0")))
+
+    def test_filmstrip_writes_eight_frames_and_one_image(self):
+        if not hc._has_pillow():
+            self.skipTest("Pillow not installed")
+        with mock.patch.object(hc, "_adb_screencap", side_effect=self._frames()):
+            out = hc._capture_motion(self.run, "0", None, "filmstrip")
+        motion = hc._motion_dir(self.run, "0")
+        frames = sorted(f for f in os.listdir(motion) if f.startswith("frame-"))
+        self.assertEqual(len(frames), 8)
+        self.assertEqual(frames[0], "frame-01.png")
+        self.assertTrue(out.endswith("filmstrip.png"))
+        from PIL import Image
+        strip = Image.open(out)
+        self.assertGreater(strip.width, 16 * 8)   # wider than a single frame
+        self.assertEqual(strip.height, 24)
+
+    def test_gif_and_apng_keep_all_eight_frames(self):
+        if not hc._has_pillow():
+            self.skipTest("Pillow not installed")
+        from PIL import Image
+        for mode, name, fmt in (("gif", "motion.gif", "GIF"), ("apng", "motion.png", "PNG")):
+            with mock.patch.object(hc, "_adb_screencap", side_effect=self._frames()):
+                out = hc._capture_motion(self.run, mode, None, mode)
+            self.assertTrue(out.endswith(name))
+            image = Image.open(out)
+            self.assertEqual(image.format, fmt)
+            self.assertEqual(getattr(image, "n_frames", 1), 8)
+
+    def test_unknown_mode_is_refused_without_touching_the_device(self):
+        with mock.patch.object(hc, "_adb_screencap", side_effect=AssertionError("device touched")):
+            buf = io.StringIO()
+            with redirect_stderr(buf):
+                out = hc._capture_motion(self.run, "0", None, "webm")
+        self.assertIsNone(out)
+        self.assertIn("unknown mode", buf.getvalue())
+
+    def test_video_without_a_recorder_explains_itself_and_keeps_the_run(self):
+        failed = subprocess.CompletedProcess(args=[], returncode=1, stdout=b"", stderr=b"/system/bin/sh: screenrecord: not found")
+        with mock.patch.object(hc, "adb", return_value=failed):
+            buf = io.StringIO()
+            with redirect_stderr(buf):
+                out = hc._capture_motion(self.run, "0", None, "video")
+        self.assertIsNone(out)
+        self.assertIn("screenrecord", buf.getvalue())
+        self.assertIn("still captures are unaffected", buf.getvalue())
+        self.assertFalse(os.path.exists(os.path.join(hc._motion_dir(self.run, "0"), "screen.mp4")))
+
+    def test_video_pulls_the_mp4_into_the_round_folder(self):
+        ok = subprocess.CompletedProcess(args=[], returncode=0, stdout=b"", stderr=b"")
+
+        def fake_adb(args_list, device=None):
+            if args_list[0] == "pull":
+                with open(args_list[2], "wb") as fh:
+                    fh.write(b"\x00\x00\x00\x18ftypmp42")
+            return ok
+
+        with mock.patch.object(hc, "adb", side_effect=fake_adb) as patched:
+            out = hc._capture_motion(self.run, "0", None, "video")
+        self.assertTrue(out.endswith(os.path.join("rounds", "0", "motion", "screen.mp4")))
+        self.assertTrue(os.path.exists(out))
+        calls = [call.args[0] for call in patched.call_args_list]
+        self.assertEqual(calls[0][:2], ["shell", "screenrecord"])
+        self.assertEqual(calls[1][0], "pull")
+
+    def test_plan_stores_the_mode_and_prints_it(self):
+        code, out = run_cli("plan", self.run, "--screen", "Settings", "--criteria", "a,b", "--motion", "gif")
+        self.assertEqual(code, 0, out)
+        self.assertIn("motion   : gif", out)
+        with open(os.path.join(self.run, "config.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh).get("motion"), "gif")
+
+    def test_plan_defaults_to_off(self):
+        code, out = run_cli("plan", self.run, "--screen", "Settings", "--criteria", "a,b")
+        self.assertEqual(code, 0, out)
+        self.assertIn("motion   : off", out)
+        with open(os.path.join(self.run, "config.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh).get("motion"), "off")
