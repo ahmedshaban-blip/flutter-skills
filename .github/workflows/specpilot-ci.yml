@@ -1,0 +1,54 @@
+name: specpilot
+
+# Two things break this skill: a placeholder that never got resolved, and a script
+# that stops running on the Python the reader has. The tests cover the first, the
+# e2e run covers the second, on Linux and on Windows where the paths differ.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'specpilot/**'
+      - '.github/workflows/specpilot-ci.yml'
+  pull_request:
+    paths:
+      - 'specpilot/**'
+      - '.github/workflows/specpilot-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: frontmatter, placeholders, links, bootstrap, scripts
+        working-directory: specpilot
+        run: python3 -m unittest discover -s tests -v
+
+  e2e:
+    name: e2e ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: bootstrap, pipeline scripts, sample feature, git extension
+        working-directory: specpilot
+        shell: bash
+        run: bash tests/e2e/run-e2e.sh

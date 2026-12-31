@@ -1,6 +1,6 @@
 # flutter-skills
 
-Agent skills for Flutter work, as `SKILL.md` folders you drop into a coding agent. They cover the whole loop a Flutter task goes through: driving a running app and looking at its screen, turning a reference screenshot into a measured layout spec and a real screen, improving a screen in judged rounds, auditing an app before release, and the everyday architecture, state, testing, performance and release rules that keep the code honest. Every skill here is Flutter-only; the web equivalents live in `web-skills` and the framework-agnostic ones in `general-skills`.
+Agent skills for Flutter work, as `SKILL.md` folders you drop into a coding agent. They cover the whole loop a Flutter task goes through: driving a running app and looking at its screen, turning a reference screenshot into a measured layout spec and a real screen, improving a screen in judged rounds, auditing an app before release, and the everyday architecture, state, testing, performance and release rules that keep the code honest. Every skill here is Flutter-only except `specpilot`, which is framework-agnostic (a port of github/spec-kit); the web equivalents live in `web-skills` and the other framework-agnostic ones in `general-skills`.
 
 ## Install
 
@@ -92,6 +92,7 @@ A few skills came from a staging folder in the source tree called `New folder` a
 - [`flutter-ui-screenshot`](#flutter-ui-screenshot) - Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS and Linux - from a reference screenshot ...
 - [`game-anything`](#game-anything) - Turn a topic into a playable browser game, then carry it to a release: kickoff interview, design, art, level, narrative, audio, controls, QA, playtesting and release, with every claim checked by a real run of the build.
 - [`live-check`](#live-check) - CI harness for flutter-pilot, not a skill.
+- [`specpilot`](#specpilot) - Spec-driven development from a written spec: constitution, spec, clarify, plan, tasks, analyze, checklist, implement and converge, plus bug triage and idea assessment. A packaging of github/spec-kit's own commands, templates and scripts, with the same `.specify/` artifacts and the same verdicts.
 
 ## Skills
 
@@ -214,3 +215,13 @@ Turns a topic into a playable browser game where the knowledge lives in the rule
 ### `live-check`
 
 Not a skill. This folder is the small Flutter app and `run-live.sh` harness that the `fp-live-check` workflow drives; it is here because that workflow needs it at this path.
+
+### `specpilot`
+
+Spec-driven development, with the written spec as the thing the plan, the tasks, the code and the convergence check are all measured against. This is [github/spec-kit](https://github.com/github/spec-kit) repackaged rather than reimplemented: the 22 command bodies, the five page templates and the Python/Bash/PowerShell scripts are upstream's own at a pinned commit, and `DIFFERENCES.md` lists every deviation. It runs the whole loop: a project constitution once, then specify, clarify, plan, tasks, analyze, checklist, implement and converge per feature, with a bug path (assess, fix, verify) and an idea path (intake, research, define, shape, go/needs-clarification/kill) beside it. Convergence has two outcomes and both are real: `tasks_appended` when code and spec disagree, `converged` when `tasks.md` comes back byte-for-byte unchanged.
+
+- **Invoke:** commands `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-checklist`, `/speckit-implement`, `/speckit-converge`, `/speckit-git-feature`, `/speckit-bug-assess`, `/speckit-assess-decide` and the rest of the set; or say what you want and the skill routes it
+- **Requires:** **Python 3.9+**, standard library only. A git repository for the `git.*` commands; nothing else works without one. No network, no keys, no installs.
+- **Produces:** `.specify/` in the project (constitution, templates, scripts, extension scripts) and `specs/NNN-slug/` with `spec.md`, `plan.md`, `tasks.md`, `research.md`, `data-model.md`, `contracts/`, `quickstart.md` and `checklists/`; `.specify/bugs/<slug>/` and `.specify/assessments/<slug>/` for the other two paths
+- **Limits:** No `specify` CLI: init, upgrade, integration switching, catalog installs, presets, bundles and workflows are out of scope, and `sp_init.py` replaces only the one thing a project needs from `specify init`. Bundled extensions are `git`, `bug` and `assess`; `github`, `agent-context` and the community catalogs are not included. Hooks in `.specify/extensions.yml` are read and obeyed by the agent, with no hook runtime and no `condition` evaluation. `implement` writes real code, and `git.commit` stages everything in the tree, so it runs only when asked.
+- **Standalone:** yes, nothing else in this repo has to be installed for it to work, and it does not assume Flutter.
