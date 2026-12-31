@@ -26,7 +26,7 @@ Whole app, one pass, read-only. Findings leave as fix prompts; this skill never 
 
 ## Run order
 
-**0. Lessons.** Read [lessons.md](lessons.md) and `lessons.local.md` if it exists, before anything else, and write every new lesson to `lessons.local.md` in the shape [LESSONS.md](../LESSONS.md) gives. A run that skipped this is incomplete, so it is a step here, not a note above the steps.
+**0. Lessons.** Read `lessons.md` and `lessons.local.md` if it exists, before anything else, and write every new lesson to `lessons.local.md` in the shape [LESSONS.md](../LESSONS.md) gives. A run that skipped this is incomplete, so it is a step here, not a note above the steps.
 
 **1. Scope, before anything is written.** Read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `docs/architecture.md`, `README` and CI, and apply the rules they state as written: a file cap, a layering, where state lives, what may not be hardcoded. Those rules are checked, not your defaults. Record `git rev-parse --short HEAD` and `git status --short` now, while the tree is still clean; when the project is not a git repository, record the directory name and today's date instead and say so in the report. Add `.agent/` to the project's `.gitignore` here, creating the file if it is missing, so the audit's own working files never reach a commit. Name the platforms, flavors and areas in scope.
 
