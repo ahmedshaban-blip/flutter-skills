@@ -1,0 +1,56 @@
+name: specpilot-v2
+
+# The nine skills are generated and installed side by side with one shared bundle, so the
+# things that break are drift between a SKILL.md and its source command, and a bundle path
+# that only resolves inside the repository. Both are checked here.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'specpilot-v2/**'
+      - 'specpilot/commands/**'
+      - '.github/workflows/specpilot-v2-ci.yml'
+  pull_request:
+    paths:
+      - 'specpilot-v2/**'
+      - 'specpilot/commands/**'
+      - '.github/workflows/specpilot-v2-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: frontmatter, bundle paths, generator drift, install
+        working-directory: specpilot-v2
+        run: python3 -m unittest discover -s tests -v
+
+  e2e:
+    name: e2e ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: install, bootstrap, run speckit-specify from the installed copy
+        working-directory: specpilot-v2
+        shell: bash
+        run: bash tests/e2e/run-e2e.sh
