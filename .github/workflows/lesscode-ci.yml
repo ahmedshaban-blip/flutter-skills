@@ -1,0 +1,39 @@
+name: lesscode
+
+# The skill is guidance, so its tests check the two things that can break it:
+# the wrapper (frontmatter, triggers, the one lessons pointer, links that
+# resolve, the licence travelling with the folder) and the product itself, the
+# rule sentences, checked character for character against the skill it was
+# ported from, so a rule cannot be edited without the port drifting.
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'lesscode/**'
+      - '.github/workflows/lesscode-ci.yml'
+  pull_request:
+    paths:
+      - 'lesscode/**'
+      - '.github/workflows/lesscode-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: py${{ matrix.python }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.9', '3.10', '3.11', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: parity with the source rules, the wrapper, the licence
+        working-directory: lesscode
+        run: python3 -m unittest discover -s tests -v

@@ -65,6 +65,7 @@ Carried over from the source repo and pointed at the same paths, which are still
 - `.github/workflows/flutter-page-doctor-ci.yml` - checks the `flutter-page-doctor` skill's frontmatter, links, routing costs, house rules, and the rules the skill exists for, on Python 3.9-3.12
 - `.github/workflows/flutter-ads-integration-ci.yml` - checks the `flutter-ads-integration` skill's frontmatter, links, routing costs, current package versions, honest scope and the rules the skill exists for, on Python 3.9-3.12
 - `.github/workflows/flutter-security-audit-ci.yml` - runs the `flutter-security-audit` suite on Python 3.9-3.12: frontmatter, links, routing costs, the three rules the skill exists for, every check against a planted fixture and its clean twin, the CLI exit codes, and the diff guard
+- `.github/workflows/lesscode-ci.yml` - checks `lesscode` on Python 3.9-3.12: the wrapper (frontmatter, every trigger, the one lessons pointer, links), the licence travelling with the folder, and every rule sentence character for character against the skill it was ported from
 
 ## Where these skills came from
 
@@ -91,6 +92,7 @@ A few skills came from a staging folder in the source tree called `New folder` a
 - [`flutter-security-audit`](#flutter-security-audit) - Audit a Flutter app's security against OWASP MASVS: 50 checks across the eight MASVS groups, a read-only scanner that returns evidence with `file:line`, every finding mapped to its MASVS control, MASWE weakness, Mobile Top 10 tag and MAS profile, a fix mode with a diff guard, a CI gate, and JSON. Never changes app logic.
 - [`flutter-ui-screenshot`](#flutter-ui-screenshot) - Rebuild a screen in Flutter - mobile, Flutter web, or desktop on Windows, macOS and Linux - from a reference screenshot ...
 - [`game-anything`](#game-anything) - Turn a topic into a playable browser game, then carry it to a release: kickoff interview, design, art, level, narrative, audio, controls, QA, playtesting and release, with every claim checked by a real run of the build.
+- [`lesscode`](#lesscode) - Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. Ports github.com/dietrichgebert/ponytail with its rules kept verbatim: the ladder from "does it need to exist" to "the minimum code that works", the one-line-fix and root-cause rules, the test rule for non-trivial logic, and the `shortcut:` deferral format.
 - [`live-check`](#live-check) - CI harness for flutter-pilot, not a skill.
 - [`specpilot`](#specpilot) - Spec-driven development from a written spec: constitution, spec, clarify, plan, tasks, analyze, checklist, implement and converge, plus bug triage and idea assessment. A packaging of github/spec-kit's own commands, templates and scripts, with the same `.specify/` artifacts and the same verdicts.
 
@@ -210,6 +212,15 @@ Turns a topic into a playable browser game where the knowledge lives in the rule
 - **Invoke:** commands `ga --version`; `npx game-anything --version`; `node scripts/verify.mjs <game-dir>`
 - **Requires:** Node.js 20.10 or newer, npm and git for the local `ga` CLI. The fallback verifier needs Node 20+ and one Playwright Chromium download, about 150 MB, installed only with a yes.
 - **Limits:** Skills carry no line cap (see [LESSONS.md](LESSONS.md)); this folder keeps its authored files short by choice, and `references/` holds the upstream skills converted to plain reference files. A build nobody ran is **Not verified**, however careful the reading.
+- **Standalone:** yes, nothing else in this repo has to be installed for it to work.
+
+### `lesscode`
+
+Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. On any coding task (writing, fixing, refactoring, reviewing, choosing dependencies), it takes the first option of a six-step ladder that fully works: does it need to exist, is it already in the codebase, does the standard library or the platform do it, is it an installed dependency, can it be one line, and only then the minimum code that works. It fixes a bug once at the root cause after grepping every caller, keeps error handling in code it moves, and leaves one small test behind non-trivial logic. A deliberate simplification is marked `shortcut: <the limit>, <when to upgrade>`. Levels: lite, full (default), ultra.
+
+- **Invoke:** say "lesscode" or "be lazy", or complain about over-engineering; `lesscode lite`, `lesscode full`, `lesscode ultra` switch the level, and "stop lesscode" or "normal mode" ends it.
+- **Ported from:** [`dietrichgebert/ponytail`](https://github.com/dietrichgebert/ponytail), MIT, copyright DietrichGebert. The instruction body is the original text word for word; only the name, the description and the invocation are new. Every deviation is listed in [`lesscode/DIFFERENCES.md`](lesscode/DIFFERENCES.md), and [`lesscode/tests/test_skill.py`](lesscode/tests/test_skill.py) fails if a rule sentence drifts.
+- **Limits:** the six sibling skills of the source (`ponytail-audit`, `ponytail-review`, `ponytail-debt`, `ponytail-gain`, `ponytail-help`, `ponytail-task-to-pr`) and its host plugins are not ported; `DIFFERENCES.md` says why. Nothing here measures anything: the savings claims stay in the source repository's benchmark.
 - **Standalone:** yes, nothing else in this repo has to be installed for it to work.
 
 ### `live-check`
