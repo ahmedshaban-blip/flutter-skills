@@ -155,9 +155,10 @@ class DetectorFalsePositiveTest(unittest.TestCase):
                    "  Semantics(label: 'Next prayer', child: Icon(Icons.timer)),\n"
                    "  Text(kFallback),\n"
                    "  TextSpan(text: 'Updated at'),\n"
+                   "  IconButton(tooltip: 'Refresh the list', onPressed: null),\n"
                    "]);\n")
         counts = {item["file"]: item["count"] for item in self.detect()["l10n"]["hardcoded"]}
-        self.assertEqual(counts.get("lib/features/home/probe.dart"), 5)
+        self.assertEqual(counts.get("lib/features/home/probe.dart"), 6)
 
     def test_a_const_string_nothing_shows_is_not_copy(self):
         self.write("lib/features/home/keys.dart",
