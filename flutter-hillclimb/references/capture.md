@@ -169,3 +169,22 @@ different. The script refuses a phantom round (`PHANTOM`) instead of spending a 
 - No private data, no version numbers, no clock that gives away which is newer, no toasts or snackbars that will be gone by the next capture.
 - Inspect every image. A blank or half-rendered frame costs a reviewer pass and tells you nothing.
 - Shrink before uploading: `python3 scripts/hillclimb.py size <img> 1100`. Keep the originals in `shots/<label>/` untouched.
+
+## Probes: did the edit actually reach the screen?
+
+A screenshot can look stale because the app had not settled. One debug-only VM Service extension answers that, and
+`hc probe` calls it:
+
+```sh
+hc probe --install --src lib     # once: writes lib/app/hillclimb_debug_probe.dart and wires it before runApp(
+hc reload --restart              # so the extension registers
+hc probe --label 0               # settle the frames for round 0
+```
+
+`ext.hillclimb.framesSettled` pumps frames until nothing is scheduled, no animation or ticker is pending and the
+frame timestamp stops moving for 500ms (`--quiet-ms`), up to `--timeout-ms` (20s). It reports time and frames only:
+whether the edit reached the screen is the reviewer's question, and the probe makes no claim about it.
+
+It is registered under `kDebugMode` only and needs nothing but the VM Service URI, so it behaves the same with
+`flutter-run`, `dds` and `manual`. `hc start --probe` runs it before the capture; without the extension the
+capture is unchanged.

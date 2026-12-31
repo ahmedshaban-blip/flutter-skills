@@ -237,12 +237,27 @@ hc finish <round> --skeptic <reply-file>   # contested round: one skeptic follow
 hc settle "<decision>"                     # record a settled design decision so reviewer stops flagging it
 hc next | hc status | hc logs
 hc html [round] [--summary] [--embed] [--open]  # Slider + Hold + 2-Color Diff report (auto-summarizes 0 vs final at end)
+hc probe [--label 0]                        # settle the frame loop before capturing (debug extension)
+hc probe --install --src lib                # write the debug-only probe file and wire it next to runApp(
 ```
 
 Use `hc logs` before reporting a round: it lists each round's state, the blind pick, the named regressions, and
 every finding that is still open. Use `hc html` at the end of a climb to generate `review-summary.html` comparing
 the baseline (`round 0`) against the final kept build with the full progression timeline and multi-state gallery;
 pass `hc html <round>` to inspect a single round. `--embed` makes one shareable file, `--open` opens it.
+
+**A debug-only probe, for when a screenshot looks stale.** `hc probe` waits for the app's frame loop over the VM
+Service before anything is captured:
+
+- **`ext.hillclimb.framesSettled`** waits for the frame loop to go quiet: it pumps frames until no frame is scheduled,
+  no transient callback (animation, ticker) is pending and the frame timestamp stops moving, for 500ms
+  (`--quiet-ms`) or until the ceiling (`--timeout-ms`, 20s). It prints `frames : settled in 0.4s (3 frame(s))`, and
+  `frames : still busy after 20.0s` with a non-zero exit when the app never settles.
+
+The extension is registered in `kDebugMode` only, from `lib/app/hillclimb_debug_probe.dart`, wired additively next
+to `runApp(` — the navigate hook file is left untouched. It needs only the VM Service URI, so it works the same
+with every reload method: `flutter-run`, `dds` and `manual`. `hc start --probe` runs it before the capture, and
+when the extension is not registered the capture runs exactly as before, silently.
 
 Without the wrapper:
 
