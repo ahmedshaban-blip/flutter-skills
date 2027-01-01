@@ -99,7 +99,8 @@ export async function main(argv, { home = os.homedir(), ask = null, packageFile 
   const repo = resolveRepo(options.target);
   const skills = listSkills(repo.root);
   if (!skills.length) throw new Error(`no skills found in ${repo.root}`);
-  console.log(`repository: ${repo.source}${repo.cloned ? ' (cloned)' : ''}`);
+  console.log(`repository: ${repo.source}${repo.cloned ? ' (cloned)' : repo.refreshed ? ' (refreshed)' : ''}`);
+  if (repo.warning) console.log(`warning: ${repo.warning}`);
   console.log(`skills: ${skills.map((s) => s.name).join(', ')}`);
   if (options.list) return 0;
 
@@ -145,9 +146,12 @@ export async function main(argv, { home = os.homedir(), ask = null, packageFile 
       const target = path.join(agent.skillsPath, skill.name);
       const result = installSkill({ sourceDir: skill.dir, targetPath: target, mode, update: options.update });
       const check = verifySkill(target);
+      // The shape on disk, not the mode that was asked for: --update refreshes a
+      // copy it finds without being told again, and the line should say so.
+      const shape = result.shape || mode;
       const state = result.updated
-        ? `updated (${mode}${result.preserved ? ', lessons.local.md kept' : ''})`
-        : (result.installed ? `installed (${mode})` : result.reason);
+        ? `updated (${shape}${result.preserved ? ', lessons.local.md kept' : ''})`
+        : (result.installed ? `installed (${shape})` : result.reason);
       if (check.ok) {
         console.log(`ok    ${agent.name}: ${skill.name} -> ${target} [${state}]`);
         continue;
